@@ -295,3 +295,84 @@ export function buildMonthCalendarGrid(
   }
   return cells;
 }
+
+export function addCalendarDays(dateKey: string, deltaDays: number): string {
+  const base = dateKeyToLocalDate(dateKey);
+  if (!base) return dateKey;
+  const shifted = new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate() + deltaDays,
+  );
+  return toLocalDateKey(shifted);
+}
+
+/**
+ * Generates weekly practicum dates starting from `startDateKey` for `sessionCount` sessions.
+ * Example: start 2026-12-01 + 7 sessions -> 2026-12-01, 2026-12-08, ..., 2027-01-12.
+ */
+export function computeWeeklySessionDates(
+  startDateKey: string,
+  sessionCount: number,
+): string[] {
+  const safeCount = Math.max(1, Math.min(52, Math.floor(sessionCount || 1)));
+  if (!dateKeyToLocalDate(startDateKey)) return [];
+  const dates: string[] = [];
+  for (let i = 0; i < safeCount; i++) {
+    dates.push(addCalendarDays(startDateKey, i * 7));
+  }
+  return dates;
+}
+
+export function computeWeeklyEndDateKey(
+  startDateKey: string,
+  sessionCount: number,
+): string {
+  const safeCount = Math.max(1, Math.min(52, Math.floor(sessionCount || 1)));
+  return addCalendarDays(startDateKey, (safeCount - 1) * 7);
+}
+
+export function getIndonesianWeekdayName(dateKey: string): string {
+  const date = dateKeyToLocalDate(dateKey);
+  if (!date) return '';
+  return INDONESIAN_DAYS_FULL[date.getDay()];
+}
+
+export function formatMinutesToHHmm(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(totalMinutes)));
+  const hours = Math.floor(clamped / 60);
+  const minutes = clamped % 60;
+  return `${pad2(hours)}:${pad2(minutes)}`;
+}
+
+export function parseTimeRange(rawTime?: string | null): {
+  startMinutes: number;
+  endMinutes: number;
+} {
+  const fallback = { startMinutes: 8 * 60, endMinutes: 10 * 60 };
+  if (!rawTime) return fallback;
+  const match =
+    /^([01]\d|2[0-3]):([0-5]\d)\s*[-–]\s*([01]\d|2[0-3]):([0-5]\d)$/.exec(
+      rawTime.trim(),
+    );
+  if (!match) return fallback;
+  const startMinutes = Number(match[1]) * 60 + Number(match[2]);
+  const endMinutes = Number(match[3]) * 60 + Number(match[4]);
+  return { startMinutes, endMinutes };
+}
+
+export function formatTimeRange(
+  startMinutes: number,
+  endMinutes: number,
+): string {
+  return `${formatMinutesToHHmm(startMinutes)} - ${formatMinutesToHHmm(endMinutes)}`;
+}
+
+export function formatDurationLabel(durationMinutes: number): string {
+  if (durationMinutes <= 0) return 'Waktu selesai harus setelah waktu mulai';
+  const hours = Math.floor(durationMinutes / 60);
+  const mins = durationMinutes % 60;
+  if (hours > 0 && mins > 0) return `${hours} jam ${mins} menit`;
+  if (hours > 0) return `${hours} jam`;
+  return `${mins} menit`;
+}

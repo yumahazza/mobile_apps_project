@@ -22,6 +22,7 @@ import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
 import { CustomButton } from '@/components/CustomButton';
 import { InteractiveScheduleCalendar } from '@/components/InteractiveScheduleCalendar';
+import { ScheduleDateTimePicker } from '@/components/ScheduleDateTimePicker';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   dateKeyToLocalDate,
@@ -87,6 +88,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
   const [modalVisible, setModalVisible] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<PracticumSchedule | null>(null);
   const [form, setForm] = useState<ScheduleInput>(() => emptyForm(todayKey));
+  const [sessionCount, setSessionCount] = useState<number>(1);
   const [students, setStudents] = useState<StudentOption[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -171,6 +173,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     setActionError(null);
     setFormError(null);
     setEditingSchedule(null);
+    setSessionCount(1);
     setForm(emptyForm(selectedDateKey));
     setModalVisible(true);
     loadStudents();
@@ -180,6 +183,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     setActionError(null);
     setFormError(null);
     setEditingSchedule(schedule);
+    setSessionCount(1);
     const matchedLab = resolveLaboratoryForSchedule(schedule, laboratories);
     setForm({
       courseName: schedule.courseName,
@@ -581,17 +585,14 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                 onChangeText={(value) => updateField('room', value)}
                 placeholder="Contoh: Lab Komputer 1"
               />
-              <FormField
-                label="Tanggal (YYYY-MM-DD)"
-                value={form.date}
-                onChangeText={(value) => updateField('date', value)}
-                placeholder="2026-11-20"
-              />
-              <FormField
-                label="Waktu (HH:mm - HH:mm)"
-                value={form.time}
-                onChangeText={(value) => updateField('time', value)}
-                placeholder="08:00 - 10:00"
+              <ScheduleDateTimePicker
+                date={form.date}
+                time={form.time}
+                sessionCount={sessionCount}
+                showSessionCount={!editingSchedule}
+                onChangeDate={(value) => updateField('date', value)}
+                onChangeTime={(value) => updateField('time', value)}
+                onChangeSessionCount={setSessionCount}
               />
               <Text style={styles.fieldLabel}>Peserta Praktikum</Text>
               {loadingStudents ? (
