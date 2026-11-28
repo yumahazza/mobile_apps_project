@@ -54,7 +54,7 @@ interface StudentAttendanceScreenProps {
 export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = ({
   navigation,
 }) => {
-  const { activeUser, activeScheduleId, activeRole } = useApp();
+  const { activeUser, activeScheduleId } = useApp();
 
   // Ambil scheduleId dari navigasi params atau context
   const targetScheduleId = navigation.params?.scheduleId || activeScheduleId;
@@ -67,7 +67,7 @@ export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = (
     schedules.find((s) => s.id === targetScheduleId) || schedules[0];
 
   // Langganan data laboratorium
-  const { laboratories, loading: labsLoading, error: labsError } = useLaboratories();
+  const { laboratories } = useLaboratories();
 
   // Sinkronisasi status kehadiran praktikan pada sesi ini
   const attendanceSubKey =
@@ -555,7 +555,7 @@ export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = (
               }
             />
             <Text style={styles.checkItemText}>
-              Status sesi praktikum: {currentSchedule.status}
+              Status sesi praktikum: {currentSchedule.status.replace(/_/g, ' ')}
               {currentSchedule.status !== 'DIBUKA' && ' (Sesi belum/tidak dibuka)'}
             </Text>
           </View>
@@ -624,7 +624,7 @@ export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = (
                   ? 'Menunggu Lokasi...'
                   : 'Kirim Presensi Sekarang'
               }
-              variant="primary"
+              variant="accent"
               size="lg"
               disabled={
                 isSubmitting ||
@@ -637,7 +637,11 @@ export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = (
                   <Ionicons
                     name="checkmark-done-circle-outline"
                     size={20}
-                    color={APP_COLORS.white}
+                    color={
+                      eligibility.eligible
+                        ? APP_COLORS.tetsuKon
+                        : APP_COLORS.textMuted
+                    }
                   />
                 ) : undefined
               }

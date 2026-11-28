@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   },
   accountStudent: {
     backgroundColor: APP_COLORS.openedSoft,
-    borderColor: '#BBF7D0',
+    borderColor: APP_COLORS.openedBorder,
   },
   roleText: {
     fontFamily: APP_FONTS.semiBold,

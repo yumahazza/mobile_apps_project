@@ -60,15 +60,15 @@ const styles = StyleSheet.create({
   },
   tileHadir: {
     backgroundColor: APP_COLORS.openedSoft,
-    borderColor: '#BBF7D0',
+    borderColor: APP_COLORS.openedBorder,
   },
   tileIzin: {
     backgroundColor: APP_COLORS.notOpenedSoft,
-    borderColor: '#FDE68A',
+    borderColor: APP_COLORS.warningBorder,
   },
   tileAlfa: {
     backgroundColor: APP_COLORS.dangerSoft,
-    borderColor: '#FECACA',
+    borderColor: APP_COLORS.dangerBorder,
   },
   tileTotal: {
     backgroundColor: APP_COLORS.white,

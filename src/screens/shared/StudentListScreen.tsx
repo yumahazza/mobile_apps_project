@@ -179,6 +179,7 @@ export const StudentListScreen: React.FC<StudentListScreenProps> = ({
                   style={({ pressed }) => [
                     styles.tableRow,
                     index % 2 === 1 && styles.tableRowAlt,
+                    index === filteredLogs.length - 1 && styles.tableRowLast,
                     pressed && styles.pressed,
                   ]}>
                   <Text style={[styles.cellText, styles.colNo]}>{index + 1}</Text>
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     borderColor: APP_COLORS.border,
     borderRadius: APP_RADIUS.md,
     paddingHorizontal: APP_SPACING.md,
-    height: 46,
+    height: 48,
     marginBottom: APP_SPACING.md,
   },
   searchInput: {
@@ -301,6 +302,7 @@ const styles = StyleSheet.create({
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 54,
     paddingVertical: 12,
     paddingHorizontal: APP_SPACING.md,
     borderBottomWidth: 1,
@@ -308,6 +310,9 @@ const styles = StyleSheet.create({
   },
   tableRowAlt: {
     backgroundColor: APP_COLORS.surfaceSubtle,
+  },
+  tableRowLast: {
+    borderBottomWidth: 0,
   },
   colNo: {
     width: 28,

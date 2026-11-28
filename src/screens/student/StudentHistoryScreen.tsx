@@ -245,8 +245,10 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
           />
         ) : (
           <View style={styles.historyList}>
-            {filteredLogs.map((log) => {
+            {filteredLogs.map((log, index) => {
               const isExcused = log.status === 'Izin';
+              const isFirst = index === 0;
+              const isLast = index === filteredLogs.length - 1;
               return (
                 <View key={log.id} style={styles.timelineItem}>
                   <View style={styles.timelineRail}>
@@ -260,7 +262,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
                         },
                       ]}
                     />
-                    <View style={styles.timelineLine} />
+                    {!isLast && <View style={styles.timelineLine} />}
                   </View>
 
                   <Pressable
@@ -272,6 +274,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
                     }
                     style={({ pressed }) => [
                       styles.historyCard,
+                      isFirst && styles.historyCardLatest,
                       pressed && styles.pressed,
                     ]}>
                     <View style={styles.historyRow}>
@@ -284,6 +287,11 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
                         </Text>
                       </View>
                       <StatusBadge status={log.status} size="sm" />
+                      <Ionicons
+                        name="chevron-forward"
+                        size={15}
+                        color={APP_COLORS.textMuted}
+                      />
                     </View>
                   </Pressable>
                 </View>
@@ -348,13 +356,13 @@ const styles = StyleSheet.create({
   profileMeta: {
     fontFamily: APP_FONTS.medium,
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: APP_COLORS.heroTextMuted,
     marginTop: 1,
   },
   metricsStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
     borderRadius: APP_RADIUS.md,
     paddingVertical: 10,
   },
@@ -365,7 +373,7 @@ const styles = StyleSheet.create({
   metricDivider: {
     width: 1,
     height: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: APP_COLORS.heroBorderSoft,
   },
   metricVal: {
     fontFamily: APP_FONTS.bold,
@@ -378,7 +386,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     fontFamily: APP_FONTS.medium,
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: APP_COLORS.heroTextMuted,
     marginTop: 1,
   },
   searchBox: {
@@ -458,6 +466,9 @@ const styles = StyleSheet.create({
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+  },
+  historyCardLatest: {
+    borderColor: APP_COLORS.primary,
   },
   historyRow: {
     flexDirection: 'row',

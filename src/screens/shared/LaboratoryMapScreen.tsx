@@ -36,6 +36,7 @@ import {
 import type { LocationServiceError } from '@/types/location';
 import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import { BottomNavigation } from '@/components/BottomNavigation';
+import { StatusBadge } from '@/components/StatusBadge';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_COLORS,
@@ -226,9 +227,9 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
             <Text style={styles.activityMeta}>
               {schedule.className} · {schedule.date} · {schedule.time}
             </Text>
-            <Text style={styles.activityStatus}>
-              {schedule.status.replace(/_/g, ' ')}
-            </Text>
+            <View style={styles.activityBadgeWrap}>
+              <StatusBadge status={schedule.status} size="sm" />
+            </View>
           </>
         ) : (
           <Text style={styles.emptyActivity}>{emptyMessage}</Text>
@@ -406,7 +407,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
         />
         <View style={styles.mapLegend}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#D97706' }]} />
+            <View style={[styles.legendDot, styles.legendDotLab]} />
             <Text style={styles.legendText}>Laboratorium</Text>
           </View>
           <View style={styles.legendItem}>
@@ -414,7 +415,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
             <Text style={styles.legendText}>Lab terpilih</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#2563EB' }]} />
+            <View style={[styles.legendDot, styles.legendDotUser]} />
             <Text style={styles.legendText}>Lokasi Anda</Text>
           </View>
         </View>
@@ -428,6 +429,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
       </View>
 
       <View style={styles.infoPanel}>
+        <View style={styles.sheetHandle} />
         <View style={styles.panelHeading}>
           <View style={styles.panelHeadingText}>
             <Text style={styles.panelTitle}>
@@ -577,19 +579,20 @@ const styles = StyleSheet.create({
   title: {
     color: APP_COLORS.inkPrimary,
     fontFamily: APP_FONTS.bold,
-    fontSize: 21,
-    marginTop: 2,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.3,
   },
   subtitle: {
     color: APP_COLORS.textSecondary,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    marginTop: 3,
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    marginTop: 2,
   },
   locationButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: APP_COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
@@ -605,18 +608,19 @@ const styles = StyleSheet.create({
     marginBottom: APP_SPACING.sm,
   },
   chipRow: {
-    paddingHorizontal: APP_SPACING.md,
+    paddingHorizontal: APP_SPACING.lg,
     gap: 8,
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 38,
     gap: 6,
     borderRadius: APP_RADIUS.pill,
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 7,
   },
   chipActive: {
@@ -627,68 +631,75 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: '#D97706',
+    backgroundColor: APP_COLORS.mapLabPin,
   },
   chipDotActive: {
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: APP_COLORS.white,
   },
   chipText: {
     fontFamily: APP_FONTS.semiBold,
     color: APP_COLORS.inkPrimary,
-    fontSize: 11,
+    fontSize: 12,
   },
   chipTextActive: {
     color: APP_COLORS.white,
   },
+  legendDotLab: {
+    backgroundColor: APP_COLORS.mapLabPin,
+  },
+  legendDotUser: {
+    backgroundColor: APP_COLORS.mapUserPin,
+  },
   legendDotSelected: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: APP_COLORS.mapLabSelected,
     borderWidth: 2,
-    borderColor: '#17184B',
+    borderColor: APP_COLORS.tetsuKon,
   },
   pickBanner: {
     position: 'absolute',
     bottom: 12,
     left: 12,
     right: 12,
-    backgroundColor: '#DC2626',
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    backgroundColor: APP_COLORS.danger,
+    borderRadius: APP_RADIUS.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
   pickBannerText: {
-    color: '#fff',
+    color: APP_COLORS.white,
     fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
+    fontSize: 12,
     textAlign: 'center',
   },
   pickActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 6,
+    marginTop: 8,
   },
   saveButton: {
     alignSelf: 'flex-start',
-    marginTop: 6,
+    minHeight: 40,
+    justifyContent: 'center',
     borderRadius: APP_RADIUS.pill,
     backgroundColor: APP_COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   saveButtonText: {
     fontFamily: APP_FONTS.semiBold,
     color: APP_COLORS.white,
-    fontSize: 10,
+    fontSize: 12,
   },
   buttonDisabled: {
-    opacity: 0.4,
+    opacity: 0.45,
   },
   mapContainer: {
     flex: 1,
     minHeight: 220,
-    marginHorizontal: APP_SPACING.md,
-    borderRadius: APP_RADIUS.lg,
+    marginHorizontal: APP_SPACING.lg,
+    borderRadius: APP_RADIUS.hero,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: APP_COLORS.border,
@@ -697,10 +708,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 12,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: APP_RADIUS.md,
     gap: 6,
   },
   legendItem: {
@@ -716,18 +729,28 @@ const styles = StyleSheet.create({
   legendText: {
     color: APP_COLORS.inkPrimary,
     fontFamily: APP_FONTS.medium,
-    fontSize: 10,
+    fontSize: 11,
   },
   infoPanel: {
     backgroundColor: APP_COLORS.white,
-    borderTopLeftRadius: APP_RADIUS.lg,
-    borderTopRightRadius: APP_RADIUS.lg,
+    borderTopLeftRadius: APP_RADIUS.modal,
+    borderTopRightRadius: APP_RADIUS.modal,
+    borderTopWidth: 1,
+    borderColor: APP_COLORS.border,
     marginTop: APP_SPACING.sm,
     paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.md,
-    paddingBottom: APP_SPACING.sm,
-    maxHeight: 300,
-    minHeight: 190,
+    paddingTop: APP_SPACING.sm,
+    paddingBottom: APP_SPACING.md,
+    maxHeight: 320,
+    minHeight: 196,
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: APP_COLORS.neutral300,
+    marginBottom: APP_SPACING.sm,
   },
   panelHeading: {
     flexDirection: 'row',
@@ -742,24 +765,24 @@ const styles = StyleSheet.create({
   panelTitle: {
     fontFamily: APP_FONTS.bold,
     color: APP_COLORS.inkPrimary,
-    fontSize: 15,
+    fontSize: 16,
   },
   panelSubtitle: {
-    fontFamily: APP_FONTS.regular,
+    fontFamily: APP_FONTS.medium,
     color: APP_COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   radiusBadge: {
     borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 9,
+    backgroundColor: APP_COLORS.nordicBreeze,
+    paddingHorizontal: 11,
     paddingVertical: 5,
   },
   radiusText: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.primary,
-    fontSize: 9,
+    fontFamily: APP_FONTS.bold,
+    color: APP_COLORS.tetsuKon,
+    fontSize: 11,
   },
   activityList: {
     flexGrow: 0,
@@ -771,11 +794,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
   },
   activityIcon: {
-    width: 30,
-    height: 30,
+    width: 34,
+    height: 34,
     borderRadius: 10,
     backgroundColor: APP_COLORS.softBlue,
     alignItems: 'center',
@@ -787,37 +810,34 @@ const styles = StyleSheet.create({
   activityLabel: {
     fontFamily: APP_FONTS.bold,
     color: APP_COLORS.textSecondary,
-    fontSize: 9,
-    letterSpacing: 0.5,
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
   activityTitle: {
     fontFamily: APP_FONTS.semiBold,
     color: APP_COLORS.inkPrimary,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   activityMeta: {
     fontFamily: APP_FONTS.regular,
     color: APP_COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
-  activityStatus: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.opened,
-    fontSize: 9,
-    marginTop: 2,
+  activityBadgeWrap: {
+    marginTop: 4,
   },
   emptyActivity: {
     fontFamily: APP_FONTS.regular,
     color: APP_COLORS.textSecondary,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 18,
   },
   separator: {
     height: 1,
     backgroundColor: APP_COLORS.divider,
-    marginVertical: 3,
+    marginVertical: 4,
   },
   inlineLoading: {
     flexDirection: 'row',
@@ -826,31 +846,34 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   errorText: {
-    fontFamily: APP_FONTS.regular,
+    fontFamily: APP_FONTS.medium,
     color: APP_COLORS.dangerText,
-    fontSize: 11,
+    fontSize: 12,
   },
   locationHint: {
-    fontFamily: APP_FONTS.regular,
+    fontFamily: APP_FONTS.medium,
     color: APP_COLORS.textSecondary,
-    fontSize: 9,
-    marginTop: 5,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 6,
   },
   locationHintError: {
     color: APP_COLORS.dangerText,
   },
   settingsButton: {
     alignSelf: 'flex-start',
-    marginTop: 6,
+    minHeight: 40,
+    justifyContent: 'center',
+    marginTop: 8,
     borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: APP_COLORS.nordicBreeze,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   settingsButtonText: {
     fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.primary,
-    fontSize: 10,
+    color: APP_COLORS.tetsuKon,
+    fontSize: 12,
   },
 });
 

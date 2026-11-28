@@ -487,7 +487,10 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
               <Card
                 key={item.id}
                 onPress={item.onPress}
-                style={styles.notifCard}>
+                style={[
+                  styles.notifCard,
+                  item.unread && styles.notifCardUnread,
+                ]}>
                 <View style={styles.notifRow}>
                   <View
                     style={[
@@ -563,6 +566,10 @@ const styles = StyleSheet.create({
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+  },
+  notifCardUnread: {
+    backgroundColor: APP_COLORS.softBlue,
+    borderColor: APP_COLORS.infoBorder,
   },
   notifRow: {
     flexDirection: 'row',
@@ -641,8 +648,10 @@ const styles = StyleSheet.create({
   },
   pushActionPrimary: {
     backgroundColor: APP_COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: APP_RADIUS.sm,
   },
   pushActionPrimaryText: {
@@ -654,8 +663,10 @@ const styles = StyleSheet.create({
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: APP_RADIUS.sm,
   },
   pushActionSecondaryText: {

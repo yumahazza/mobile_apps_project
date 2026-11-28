@@ -275,7 +275,7 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
               {isNotOpened && (
                 <CustomButton
                   title="Buka Sesi Presensi"
-                  variant="primary"
+                  variant="accent"
                   size="lg"
                   loading={isSaving}
                   disabled={isSaving || schedulesLoading}
@@ -283,7 +283,7 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
                     <Ionicons
                       name="play-circle-outline"
                       size={18}
-                      color={APP_COLORS.white}
+                      color={APP_COLORS.tetsuKon}
                     />
                   }
                   onPress={() => setConfirmModal({ visible: true, action: 'open' })}

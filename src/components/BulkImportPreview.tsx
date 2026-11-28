@@ -1181,7 +1181,7 @@ const styles = StyleSheet.create({
   modalInputError: {
     borderWidth: 1.5,
     borderColor: APP_COLORS.danger,
-    backgroundColor: '#FFFBFB',
+    backgroundColor: APP_COLORS.inputErrorBg,
   },
   modalFieldErrorText: {
     fontFamily: APP_FONTS.medium,

@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,7 +21,14 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
 import { CustomButton } from '@/components/CustomButton';
+import { InteractiveScheduleCalendar } from '@/components/InteractiveScheduleCalendar';
 import { NavigationProp } from '@/navigation/navigationTypes';
+import {
+  dateKeyToLocalDate,
+  formatFullIndonesianDate,
+  parseScheduleDateKey,
+  toLocalDateKey,
+} from '@/utils/scheduleDateUtils';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useLaboratories } from '@/hooks/useLaboratories';
 import { resolveLaboratoryForSchedule } from '@/services/laboratoryService';
@@ -44,12 +53,12 @@ interface ScheduleScreenProps {
   navigation: NavigationProp;
 }
 
-const emptyForm = (): ScheduleInput => ({
+const emptyForm = (defaultDate?: string): ScheduleInput => ({
   courseName: '',
   className: '',
   room: '',
   laboratoryId: null,
-  date: new Date().toISOString().slice(0, 10),
+  date: defaultDate || toLocalDateKey(),
   time: '08:00 - 10:00',
   enrolledStudents: [],
 });
@@ -65,9 +74,19 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     isAssistant ? activeUser.id : undefined,
   );
 
+  const todayKey = useMemo(() => toLocalDateKey(), []);
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
+  const [displayedMonth, setDisplayedMonth] = useState<{
+    year: number;
+    month: number;
+  }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+
   const [modalVisible, setModalVisible] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<PracticumSchedule | null>(null);
-  const [form, setForm] = useState<ScheduleInput>(emptyForm);
+  const [form, setForm] = useState<ScheduleInput>(() => emptyForm(todayKey));
   const [students, setStudents] = useState<StudentOption[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -83,6 +102,62 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
       ),
     [schedules],
   );
+
+  const scheduleCountByDate = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of schedules) {
+      const key = parseScheduleDateKey(item.date);
+      if (key) {
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [schedules]);
+
+  const selectedDateSchedules = useMemo(
+    () =>
+      sortedSchedules.filter(
+        (item) => parseScheduleDateKey(item.date) === selectedDateKey,
+      ),
+    [sortedSchedules, selectedDateKey],
+  );
+
+  const handleSelectDate = (dateKey: string) => {
+    setSelectedDateKey(dateKey);
+    const parsed = dateKeyToLocalDate(dateKey);
+    if (
+      parsed &&
+      (parsed.getFullYear() !== displayedMonth.year ||
+        parsed.getMonth() !== displayedMonth.month)
+    ) {
+      setDisplayedMonth({
+        year: parsed.getFullYear(),
+        month: parsed.getMonth(),
+      });
+    }
+  };
+
+  const handlePrevMonth = () => {
+    setDisplayedMonth((prev) =>
+      prev.month === 0
+        ? { year: prev.year - 1, month: 11 }
+        : { year: prev.year, month: prev.month - 1 },
+    );
+  };
+
+  const handleNextMonth = () => {
+    setDisplayedMonth((prev) =>
+      prev.month === 11
+        ? { year: prev.year + 1, month: 0 }
+        : { year: prev.year, month: prev.month + 1 },
+    );
+  };
+
+  const handleJumpToday = () => {
+    const now = new Date();
+    setDisplayedMonth({ year: now.getFullYear(), month: now.getMonth() });
+    setSelectedDateKey(todayKey);
+  };
 
   const loadStudents = () => {
     if (!isAssistant) return;
@@ -102,7 +177,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     setActionError(null);
     setFormError(null);
     setEditingSchedule(null);
-    setForm(emptyForm());
+    setForm(emptyForm(selectedDateKey));
     setModalVisible(true);
     loadStudents();
   };
@@ -232,38 +307,58 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
+        {isAssistant && (
+          <View style={styles.assistantToolbar}>
+            <CustomButton
+              title="Kelola Lab"
+              variant="secondary"
+              size="sm"
+              fullWidth={false}
+              leftIcon={
+                <Ionicons
+                  name="location-outline"
+                  size={15}
+                  color={APP_COLORS.tetsuKon}
+                />
+              }
+              onPress={() =>
+                navigation.navigate('LaboratoryManagement', {
+                  fromTab: 'ScheduleList',
+                })
+              }
+            />
+            <CustomButton
+              title="Jadwal Baru"
+              variant="primary"
+              size="sm"
+              fullWidth={false}
+              leftIcon={<Ionicons name="add" size={16} color={APP_COLORS.white} />}
+              onPress={openCreate}
+            />
+          </View>
+        )}
+
+        <InteractiveScheduleCalendar
+          displayedYear={displayedMonth.year}
+          displayedMonth={displayedMonth.month}
+          selectedDateKey={selectedDateKey}
+          todayKey={todayKey}
+          scheduleCountByDate={scheduleCountByDate}
+          onSelectDate={handleSelectDate}
+          onPrevMonth={handlePrevMonth}
+          onNextMonth={handleNextMonth}
+          onJumpToday={handleJumpToday}
+        />
+
         <View style={styles.headingRow}>
-          <Text style={styles.heading}>Semua Sesi</Text>
-          {isAssistant && (
-            <View style={styles.headingActions}>
-              <CustomButton
-                title="Kelola Lab"
-                variant="secondary"
-                size="sm"
-                fullWidth={false}
-                leftIcon={
-                  <Ionicons
-                    name="location-outline"
-                    size={15}
-                    color={APP_COLORS.tetsuKon}
-                  />
-                }
-                onPress={() =>
-                  navigation.navigate('LaboratoryManagement', {
-                    fromTab: 'ScheduleList',
-                  })
-                }
-              />
-              <CustomButton
-                title="Jadwal Baru"
-                variant="primary"
-                size="sm"
-                fullWidth={false}
-                leftIcon={<Ionicons name="add" size={16} color={APP_COLORS.white} />}
-                onPress={openCreate}
-              />
-            </View>
-          )}
+          <Text style={styles.heading} numberOfLines={2}>
+            {formatFullIndonesianDate(selectedDateKey)}
+          </Text>
+          <View style={styles.dayCountPill}>
+            <Text style={styles.dayCountText}>
+              {selectedDateSchedules.length} sesi
+            </Text>
+          </View>
         </View>
 
         {!!actionError && (
@@ -292,25 +387,26 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
           />
         )}
 
-        {!loading && !error && sortedSchedules.length === 0 && (
+        {!loading && !error && selectedDateSchedules.length === 0 && (
           <EmptyState
-            icon="calendar-outline"
-            title="Belum Ada Jadwal"
-            description={
-              isAssistant
-                ? 'Tambahkan sesi praktikum pertama Anda.'
-                : 'Belum ada jadwal untuk akun Anda.'
-            }
+            icon="calendar-clear-outline"
+            title="Tidak ada praktikum"
+            description={`Tidak ada jadwal praktikum pada ${formatFullIndonesianDate(
+              selectedDateKey,
+            )}.`}
+            actionTitle={isAssistant ? 'Tambah Jadwal' : undefined}
+            onActionPress={isAssistant ? openCreate : undefined}
           />
         )}
 
         <View style={styles.list}>
-          {sortedSchedules.map((schedule, idx) => (
+          {selectedDateSchedules.map((schedule, idx) => (
             <View
               key={schedule.id}
               style={[
                 styles.scheduleCard,
-                idx % 2 === 1 && styles.scheduleCardTint,
+                idx % 3 === 1 && styles.scheduleCardTint,
+                idx % 3 === 2 && styles.scheduleCardViolet,
               ]}>
               <Pressable
                 onPress={() => {
@@ -339,8 +435,17 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                     />
                     <Text style={styles.dateText}>{schedule.date}</Text>
                   </View>
-                  <View style={styles.timeBadge}>
-                    <Text style={styles.timeText}>{schedule.time}</Text>
+                  <View style={styles.cardFooterRight}>
+                    <View style={styles.timeBadge}>
+                      <Text style={styles.timeText}>{schedule.time}</Text>
+                    </View>
+                    <View style={styles.arrowCircle}>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={14}
+                        color={APP_COLORS.inkPrimary}
+                      />
+                    </View>
                   </View>
                 </View>
               </Pressable>
@@ -385,7 +490,9 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
         animationType="slide"
         transparent
         onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
@@ -552,7 +659,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
               />
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <ConfirmModal
@@ -617,6 +724,14 @@ const styles = StyleSheet.create({
     paddingTop: APP_SPACING.xs,
     paddingBottom: APP_SPACING.xxl,
   },
+  assistantToolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: APP_SPACING.sm,
+    marginBottom: APP_SPACING.md,
+  },
   headingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -624,14 +739,20 @@ const styles = StyleSheet.create({
     gap: APP_SPACING.sm,
     marginBottom: APP_SPACING.md,
   },
-  headingActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
+  dayCountPill: {
+    backgroundColor: APP_COLORS.softBlue,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: APP_RADIUS.pill,
+  },
+  dayCountText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 11,
+    color: APP_COLORS.primary,
   },
   heading: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 17,
+    fontSize: 16,
     color: APP_COLORS.inkPrimary,
     flex: 1,
   },
@@ -648,6 +769,10 @@ const styles = StyleSheet.create({
   scheduleCardTint: {
     backgroundColor: APP_COLORS.nordicBreeze,
     borderColor: APP_COLORS.nordicBreeze,
+  },
+  scheduleCardViolet: {
+    backgroundColor: APP_COLORS.lightViolet,
+    borderColor: APP_COLORS.lightViolet,
   },
   cardTop: {
     flexDirection: 'row',
@@ -683,16 +808,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: APP_COLORS.textSecondary,
   },
+  cardFooterRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   timeBadge: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: APP_RADIUS.sm,
+    borderRadius: APP_RADIUS.pill,
   },
   timeText: {
     fontFamily: APP_FONTS.semiBold,
     fontSize: 11,
     color: APP_COLORS.inkPrimary,
+  },
+  arrowCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actionRow: {
     flexDirection: 'row',
@@ -708,9 +850,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.softBlue,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
   },
   editText: {
     fontFamily: APP_FONTS.bold,
@@ -722,7 +866,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: APP_RADIUS.md,
     backgroundColor: APP_COLORS.dangerSoft,
@@ -750,7 +894,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(23, 24, 75, 0.5)',
+    backgroundColor: APP_COLORS.scrim,
     justifyContent: 'flex-end',
   },
   modalCard: {

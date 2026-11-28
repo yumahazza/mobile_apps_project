@@ -10,15 +10,29 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import {
   registerWithEmail,
   signInWithEmail,
 } from '@/services/authService';
 import { useApp } from '@/context/AppContext';
-import { APP_COLORS, APP_FONTS, APP_RADIUS, APP_SPACING } from '@/constants/theme';
+import {
+  APP_COLORS,
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SPACING,
+} from '@/constants/theme';
 
 type AuthMode = 'login' | 'register';
+type AuthFieldKey =
+  | 'name'
+  | 'nim'
+  | 'department'
+  | 'email'
+  | 'password'
+  | 'confirmPassword';
 
 export const AuthScreen: React.FC = () => {
   const { authError } = useApp();
@@ -32,6 +46,7 @@ export const AuthScreen: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<AuthFieldKey | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -85,14 +100,11 @@ export const AuthScreen: React.FC = () => {
       }
     } catch (error) {
       const code =
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error
+        typeof error === 'object' && error !== null && 'code' in error
           ? String(error.code)
           : '';
 
-      const message =
-        error instanceof Error ? error.message : '';
+      const message = error instanceof Error ? error.message : '';
 
       if (code.includes('email-already-in-use')) {
         setErrorMessage('Email ini sudah terdaftar.');
@@ -126,182 +138,265 @@ export const AuthScreen: React.FC = () => {
     setMode(isRegister ? 'login' : 'register');
     setErrorMessage('');
     setConfirmPassword('');
+    setFocusedField(null);
   };
 
+  const activeError = errorMessage || authError;
+
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>
-          <Text style={styles.title}>
-            {isRegister ? 'Daftar Akun' : 'Presensi Praktikum'}
-          </Text>
-          <Text style={styles.description}>
-            {isRegister
-              ? 'Lengkapi data akun praktikan.'
-              : 'Masuk dengan akun terdaftar.'}
-          </Text>
-
-          {isRegister && (
-            <>
-              <Text style={styles.label}>Nama Lengkap</Text>
-              <TextInput
-                style={styles.input}
-                value={name}
-                onChangeText={setName}
-                placeholder="Nama lengkap"
-                placeholderTextColor={APP_COLORS.neutral400}
-                autoCapitalize="words"
-                editable={!loading}
-              />
-
-              <Text style={styles.label}>NIM (Opsional)</Text>
-              <TextInput
-                style={styles.input}
-                value={nim}
-                onChangeText={setNim}
-                placeholder="Nomor Induk Mahasiswa"
-                placeholderTextColor={APP_COLORS.neutral400}
-                editable={!loading}
-              />
-
-              <Text style={styles.label}>Program Studi (Opsional)</Text>
-              <TextInput
-                style={styles.input}
-                value={department}
-                onChangeText={setDepartment}
-                placeholder="Contoh: Informatika"
-                placeholderTextColor={APP_COLORS.neutral400}
-                editable={!loading}
-              />
-            </>
-          )}
-
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="nama@email.com"
-            placeholderTextColor={APP_COLORS.neutral400}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!loading}
-          />
-
-          <Text style={styles.label}>Password</Text>
-          <View style={styles.passwordWrapper}>
-            <TextInput
-              style={styles.passwordInput}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Minimal 6 karakter"
-              placeholderTextColor={APP_COLORS.neutral400}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              editable={!loading}
-            />
-            <Pressable
-              onPress={() => setShowPassword((prev) => !prev)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={
-                showPassword ? 'Sembunyikan password' : 'Tampilkan password'
-              }
-              style={styles.eyeButton}>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top', 'bottom', 'left', 'right']}>
+      <StatusBar style="dark" />
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.card}>
+            {/* Clean Academic Brand Emblem (ref: assets/references/image13.jpg) */}
+            <View style={styles.brandMark}>
               <Ionicons
-                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={APP_COLORS.textSecondary}
+                name="school-outline"
+                size={22}
+                color={APP_COLORS.durantaYellow}
               />
-            </Pressable>
-          </View>
+            </View>
 
-          {isRegister && (
-            <>
-              <Text style={styles.label}>Konfirmasi Password</Text>
-              <View style={styles.passwordWrapper}>
-                <TextInput
-                  style={styles.passwordInput}
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  placeholder="Ulangi password"
-                  placeholderTextColor={APP_COLORS.neutral400}
-                  secureTextEntry={!showConfirmPassword}
-                  autoCapitalize="none"
-                  editable={!loading}
-                />
-                <Pressable
-                  onPress={() => setShowConfirmPassword((prev) => !prev)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    showConfirmPassword
-                      ? 'Sembunyikan konfirmasi password'
-                      : 'Tampilkan konfirmasi password'
-                  }
-                  style={styles.eyeButton}>
-                  <Ionicons
-                    name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
-                    size={20}
-                    color={APP_COLORS.textSecondary}
-                  />
-                </Pressable>
-              </View>
-            </>
-          )}
-
-          {(errorMessage || authError) && (
-            <Text style={styles.error}>{errorMessage || authError}</Text>
-          )}
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.primaryButton,
-              loading && styles.disabledButton,
-              pressed && !loading && styles.pressed,
-            ]}
-            onPress={handleSubmit}
-            disabled={loading}>
-            {loading ? (
-              <ActivityIndicator color={APP_COLORS.white} />
-            ) : (
-              <Text style={styles.primaryButtonText}>
-                {isRegister ? 'Daftar' : 'Masuk'}
-              </Text>
-            )}
-          </Pressable>
-
-          <View style={styles.switchRow}>
-            <Text style={styles.switchText}>
-              {isRegister ? 'Sudah punya akun? ' : 'Belum punya akun? '}
+            <Text style={styles.title}>
+              {isRegister ? 'Daftar Akun' : 'Presensi Praktikum'}
+            </Text>
+            <Text style={styles.description}>
+              {isRegister
+                ? 'Lengkapi data akun praktikan untuk mengikuti sesi laboratorium.'
+                : 'Masuk dengan akun praktikan atau asisten terdaftar.'}
             </Text>
 
-            <Pressable onPress={changeMode} disabled={loading} hitSlop={8}>
-              <Text style={styles.switchAction}>
-                {isRegister ? 'Masuk' : 'Daftar'}
+            {isRegister && (
+              <>
+                <Text style={styles.label}>Nama Lengkap</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    focusedField === 'name' && styles.inputFocused,
+                  ]}
+                  value={name}
+                  onChangeText={setName}
+                  onFocus={() => setFocusedField('name')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="Nama lengkap"
+                  placeholderTextColor={APP_COLORS.neutral400}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  editable={!loading}
+                />
+
+                <Text style={styles.label}>NIM (Opsional)</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    focusedField === 'nim' && styles.inputFocused,
+                  ]}
+                  value={nim}
+                  onChangeText={setNim}
+                  onFocus={() => setFocusedField('nim')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="Nomor Induk Mahasiswa"
+                  placeholderTextColor={APP_COLORS.neutral400}
+                  returnKeyType="next"
+                  editable={!loading}
+                />
+
+                <Text style={styles.label}>Program Studi (Opsional)</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    focusedField === 'department' && styles.inputFocused,
+                  ]}
+                  value={department}
+                  onChangeText={setDepartment}
+                  onFocus={() => setFocusedField('department')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="Contoh: Informatika"
+                  placeholderTextColor={APP_COLORS.neutral400}
+                  returnKeyType="next"
+                  editable={!loading}
+                />
+              </>
+            )}
+
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={[
+                styles.input,
+                focusedField === 'email' && styles.inputFocused,
+              ]}
+              value={email}
+              onChangeText={setEmail}
+              onFocus={() => setFocusedField('email')}
+              onBlur={() => setFocusedField(null)}
+              placeholder="nama@email.com"
+              placeholderTextColor={APP_COLORS.neutral400}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="emailAddress"
+              autoComplete="email"
+              returnKeyType="next"
+              editable={!loading}
+            />
+
+            <Text style={styles.label}>Password</Text>
+            <View
+              style={[
+                styles.passwordWrapper,
+                focusedField === 'password' && styles.inputFocused,
+              ]}>
+              <TextInput
+                style={styles.passwordInput}
+                value={password}
+                onChangeText={setPassword}
+                onFocus={() => setFocusedField('password')}
+                onBlur={() => setFocusedField(null)}
+                placeholder="Minimal 6 karakter"
+                placeholderTextColor={APP_COLORS.neutral400}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                textContentType={isRegister ? 'newPassword' : 'password'}
+                returnKeyType={isRegister ? 'next' : 'done'}
+                onSubmitEditing={isRegister ? undefined : handleSubmit}
+                editable={!loading}
+              />
+              <Pressable
+                onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showPassword ? 'Sembunyikan password' : 'Tampilkan password'
+                }
+                style={styles.eyeButton}>
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color={APP_COLORS.textSecondary}
+                />
+              </Pressable>
+            </View>
+
+            {isRegister && (
+              <>
+                <Text style={styles.label}>Konfirmasi Password</Text>
+                <View
+                  style={[
+                    styles.passwordWrapper,
+                    focusedField === 'confirmPassword' && styles.inputFocused,
+                  ]}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    onFocus={() => setFocusedField('confirmPassword')}
+                    onBlur={() => setFocusedField(null)}
+                    placeholder="Ulangi password"
+                    placeholderTextColor={APP_COLORS.neutral400}
+                    secureTextEntry={!showConfirmPassword}
+                    autoCapitalize="none"
+                    returnKeyType="done"
+                    onSubmitEditing={handleSubmit}
+                    editable={!loading}
+                  />
+                  <Pressable
+                    onPress={() => setShowConfirmPassword((prev) => !prev)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      showConfirmPassword
+                        ? 'Sembunyikan konfirmasi password'
+                        : 'Tampilkan konfirmasi password'
+                    }
+                    style={styles.eyeButton}>
+                    <Ionicons
+                      name={
+                        showConfirmPassword ? 'eye-off-outline' : 'eye-outline'
+                      }
+                      size={20}
+                      color={APP_COLORS.textSecondary}
+                    />
+                  </Pressable>
+                </View>
+              </>
+            )}
+
+            {activeError ? (
+              <View style={styles.errorBox}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={17}
+                  color={APP_COLORS.dangerText}
+                />
+                <Text style={styles.error}>{activeError}</Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.primaryButton,
+                loading && styles.disabledButton,
+                pressed && !loading && styles.pressed,
+              ]}
+              accessibilityRole="button"
+              onPress={handleSubmit}
+              disabled={loading}>
+              {loading ? (
+                <ActivityIndicator color={APP_COLORS.tetsuKon} />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  {isRegister ? 'Daftar Akun' : 'Masuk'}
+                </Text>
+              )}
+            </Pressable>
+
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>atau</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <Pressable
+              onPress={changeMode}
+              disabled={loading}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                loading && styles.disabledButton,
+                pressed && !loading && styles.pressed,
+              ]}>
+              <Text style={styles.secondaryButtonText}>
+                {isRegister ? 'Masuk dengan Akun Terdaftar' : 'Daftar Akun Baru'}
               </Text>
             </Pressable>
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: {
+  safeArea: {
     flex: 1,
     backgroundColor: APP_COLORS.background,
+  },
+  screen: {
+    flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: APP_SPACING.xl,
+    paddingHorizontal: APP_SPACING.lg,
+    paddingVertical: APP_SPACING.xl,
   },
   card: {
     width: '100%',
@@ -314,11 +409,21 @@ const styles = StyleSheet.create({
     padding: APP_SPACING.xxl,
     gap: 8,
   },
+  brandMark: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: APP_COLORS.intergalactic,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: APP_SPACING.xs,
+  },
   title: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 23,
+    lineHeight: 30,
     color: APP_COLORS.inkPrimary,
+    letterSpacing: -0.3,
   },
   description: {
     fontFamily: APP_FONTS.regular,
@@ -342,6 +447,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 14,
     color: APP_COLORS.inkPrimary,
+    backgroundColor: APP_COLORS.surfaceSubtle,
+  },
+  inputFocused: {
+    borderColor: APP_COLORS.primary,
+    borderWidth: 1.5,
     backgroundColor: APP_COLORS.white,
   },
   passwordWrapper: {
@@ -351,9 +461,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: APP_COLORS.border,
     borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
+    backgroundColor: APP_COLORS.surfaceSubtle,
     paddingLeft: 14,
-    paddingRight: 6,
+    paddingRight: 4,
   },
   passwordInput: {
     flex: 1,
@@ -363,53 +473,75 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   eyeButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: APP_SPACING.sm,
+    backgroundColor: APP_COLORS.errorSoft,
+    borderWidth: 1,
+    borderColor: APP_COLORS.dangerBorder,
+    borderRadius: APP_RADIUS.md,
+    padding: APP_SPACING.md,
+    marginTop: 6,
+  },
   error: {
+    flex: 1,
     fontFamily: APP_FONTS.medium,
     color: APP_COLORS.dangerText,
     fontSize: 13,
     lineHeight: 19,
-    marginTop: 4,
   },
   primaryButton: {
-    minHeight: 48,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.primary,
+    minHeight: 52,
+    borderRadius: APP_RADIUS.lg,
+    backgroundColor: APP_COLORS.durantaYellow,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
   },
+  secondaryButton: {
+    minHeight: 48,
+    borderRadius: APP_RADIUS.lg,
+    backgroundColor: APP_COLORS.tetsuKon,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   disabledButton: {
-    opacity: 0.65,
+    opacity: 0.6,
   },
   pressed: {
     opacity: 0.82,
   },
   primaryButtonText: {
     fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.white,
+    color: APP_COLORS.tetsuKon,
     fontSize: 15,
   },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    marginTop: 10,
-  },
-  switchText: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.textSecondary,
-    fontSize: 13,
-  },
-  switchAction: {
+  secondaryButtonText: {
     fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.primary,
-    fontSize: 13,
+    color: APP_COLORS.white,
+    fontSize: 14,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: APP_SPACING.sm,
+    marginVertical: 6,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: APP_COLORS.divider,
+  },
+  dividerText: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textMuted,
   },
 });
 

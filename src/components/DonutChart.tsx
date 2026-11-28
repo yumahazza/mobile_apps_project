@@ -69,7 +69,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
               fill="none"
               strokeDasharray={`${circumference} ${circumference}`}
               strokeDashoffset={strokeDashoffset}
-              strokeLinecap="butt"
+              strokeLinecap="round"
               transform={`rotate(-90 ${center} ${center})`}
             />
           )}
@@ -79,6 +79,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           <Text style={styles.percentText}>
             {Math.round(safePercentage)}%
           </Text>
+          <Text style={styles.percentSubLabel}>Hadir</Text>
         </View>
       </View>
 
@@ -127,7 +128,14 @@ const styles = StyleSheet.create({
   percentText: {
     fontFamily: APP_FONTS.bold,
     fontSize: 22,
+    lineHeight: 26,
     color: APP_COLORS.inkPrimary,
+  },
+  percentSubLabel: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 11,
+    color: APP_COLORS.textSecondary,
+    marginTop: 1,
   },
   legendContainer: {
     justifyContent: 'center',

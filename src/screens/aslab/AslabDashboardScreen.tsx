@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,13 +7,20 @@ import {
   Text,
   View,
 } from 'react-native';
-
+import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '@/components/AppHeader';
-import { ResponsiveContainer } from '@/components/ResponsiveContainer';
 import { CustomButton } from '@/components/CustomButton';
+import { EmptyState } from '@/components/EmptyState';
+import { ResponsiveContainer } from '@/components/ResponsiveContainer';
+import { StatusBadge } from '@/components/StatusBadge';
 import { useAslabDashboard } from '@/hooks/useAslabDashboard';
 import type { NavigationProp } from '@/navigation/navigationTypes';
-import { APP_COLORS, APP_FONTS, APP_SPACING } from '@/constants/theme';
+import {
+  APP_COLORS,
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SPACING,
+} from '@/constants/theme';
 
 interface Props {
   navigation: NavigationProp;
@@ -34,319 +40,683 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
   const [period, setPeriod] = useState<Period>('week');
   const [date] = useState(new Date().toISOString().slice(0, 10));
 
-  const { data, loading, refreshing, error, refresh } =
-    useAslabDashboard(courseId, period, date);
+  const { data, loading, refreshing, error, refresh } = useAslabDashboard(
+    courseId,
+    period,
+    date,
+  );
 
-  const metrics = data
-    ? [
-        {
-          label: 'Total Laboratorium',
-          value: data.totalLaboratories,
-        },
-        {
-          label: 'Praktikan Aktif',
-          value: data.totalActiveStudents,
-        },
-        {
-          label: 'Sesi Berlangsung',
-          value: data.activeSessions,
-        },
-        {
-          label: 'Sesi Mendatang',
-          value: data.upcomingSessions,
-        },
-      ]
-    : [];
+  const periodLabel =
+    period === 'day' ? 'Hari Ini' : period === 'week' ? 'Minggu Ini' : 'Bulan Ini';
 
   return (
-    <View style={styles.root}>
+    <ResponsiveContainer>
       <AppHeader
         title="Dashboard Aslab"
-        subtitle="Operasional laboratorium dan keuangan"
+        subtitle={
+          courseId
+            ? `Cakupan ${courseId} · ${periodLabel}`
+            : 'Operasional laboratorium dan keuangan'
+        }
         onBack={() => navigation.goBack()}
+        rightAction={
+          <Pressable
+            onPress={() => void refresh()}
+            disabled={refreshing}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Perbarui dashboard"
+            style={({ pressed }) => [
+              styles.refreshIconBtn,
+              pressed && styles.pressed,
+              refreshing && styles.disabledBtn,
+            ]}>
+            {refreshing ? (
+              <ActivityIndicator size="small" color={APP_COLORS.primary} />
+            ) : (
+              <Ionicons
+                name="refresh-outline"
+                size={20}
+                color={APP_COLORS.inkPrimary}
+              />
+            )}
+          </Pressable>
+        }
       />
 
-      <ResponsiveContainer>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.period}>
-            {(['day', 'week', 'month'] as const).map((item) => (
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        {/* Segmented Period Selector */}
+        <View style={styles.periodTrack} accessibilityRole="tablist">
+          {(['day', 'week', 'month'] as const).map((item) => {
+            const selected = period === item;
+            const label =
+              item === 'day' ? 'Hari' : item === 'week' ? 'Minggu' : 'Bulan';
+            return (
               <Pressable
                 key={item}
                 onPress={() => setPeriod(item)}
-                style={[
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
                   styles.periodBtn,
-                  period === item && styles.selected,
-                ]}
-              >
+                  selected && styles.periodBtnActive,
+                  pressed && !selected && styles.pressed,
+                ]}>
                 <Text
                   style={[
                     styles.periodText,
-                    period === item && styles.selectedText,
-                  ]}
-                >
-                  {item === 'day'
-                    ? 'Hari'
-                    : item === 'week'
-                      ? 'Minggu'
-                      : 'Bulan'}
+                    selected && styles.periodTextActive,
+                  ]}>
+                  {label}
                 </Text>
               </Pressable>
-            ))}
+            );
+          })}
+        </View>
+
+        {loading && !data ? (
+          <View style={styles.stateCard}>
+            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <Text style={styles.stateText}>Memuat ringkasan laboratorium...</Text>
           </View>
-
-          {loading && !data ? (
-            <ActivityIndicator
-              size="large"
-              color={APP_COLORS.primary}
-            />
-          ) : error ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.error}>{error}</Text>
-              <CustomButton
-                title="Coba Lagi"
-                onPress={() => void refresh()}
-              />
-            </View>
-          ) : data ? (
-            <>
-              <View style={styles.metrics}>
-                {metrics.map((item) => (
-                  <View key={item.label} style={styles.metric}>
-                    <Text style={styles.metricValue}>
-                      {item.value}
-                    </Text>
-                    <Text style={styles.metricLabel}>
-                      {item.label}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              <Text style={styles.heading}>
-                Status Laboratorium
-              </Text>
-
-              {data.sessions.length === 0 ? (
-                <Text style={styles.muted}>
-                  Belum ada sesi pada periode ini.
-                </Text>
-              ) : (
-                data.sessions.map((session) => (
-                  <View key={session.id} style={styles.card}>
-                    <Text style={styles.cardTitle}>
-                      {session.laboratoryName}
-                    </Text>
-
-                    <Text style={styles.muted}>
-                      {session.courseName} · {session.className}
-                    </Text>
-
-                    <Text style={styles.muted}>
-                      {[session.building, session.floor]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      {session.startAt
-                        ? ` · ${session.startAt}`
-                        : ' · Waktu belum ditentukan'}
-                    </Text>
-
-                    <Text style={styles.status}>
-                      {session.status === 'DIBUKA'
-                        ? 'Sedang berlangsung'
-                        : session.status === 'SELESAI'
-                          ? 'Selesai'
-                          : 'Akan datang'}
-                    </Text>
-                  </View>
-                ))
-              )}
-
-              <Text style={styles.heading}>
-                Ringkasan Keuangan
-              </Text>
-
-              <View style={styles.finance}>
-                <View style={styles.financeItem}>
-                  <Text style={styles.muted}>
-                    Pemasukan terverifikasi
-                  </Text>
-                  <Text style={styles.money}>
-                    {rupiah(data.finance.paidTotal)}
-                  </Text>
-                </View>
-
-                <View style={styles.financeItem}>
-                  <Text style={styles.muted}>
-                    Tagihan belum lunas
-                  </Text>
-                  <Text style={styles.money}>
-                    {rupiah(data.finance.outstandingTotal)}
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={styles.muted}>
-                Pembayaran sukses: {data.finance.paidCount}
-                {' · '}
-                Belum lunas: {data.finance.unpaidCount}
-              </Text>
-
-              {data.finance.payments.map((payment) => (
-                <View key={payment.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {payment.studentName}
-                    {payment.nim ? ` · ${payment.nim}` : ''}
-                  </Text>
-
-                  <Text style={styles.muted}>
-                    {payment.sessionName} · {payment.laboratoryName}
-                  </Text>
-
-                  <View style={styles.between}>
-                    <Text style={styles.money}>
-                      {rupiah(payment.amount)}
-                    </Text>
-
-                    <Text style={styles.status}>
-                      {payment.status === 'paid'
-                        ? 'Lunas'
-                        : payment.status === 'waived'
-                          ? 'Dibebaskan'
-                          : 'Belum lunas'}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </>
-          ) : (
-            <Text style={styles.muted}>
-              Belum ada data dashboard.
-            </Text>
-          )}
-
-          <CustomButton
-            title={refreshing ? 'Memuat...' : 'Perbarui Dashboard'}
-            variant="outline"
-            onPress={() => void refresh()}
-            disabled={refreshing}
+        ) : error ? (
+          <EmptyState
+            icon="alert-circle-outline"
+            title="Gagal Memuat Dashboard"
+            description={error}
+            actionTitle="Coba Lagi"
+            onActionPress={() => void refresh()}
           />
-        </ScrollView>
-      </ResponsiveContainer>
-    </View>
+        ) : data ? (
+          <>
+            {/* Single Primary Hero Card (#273287 + #D8E63C) */}
+            <View style={styles.heroCard}>
+              <View style={styles.heroTopRow}>
+                <View style={styles.heroScopePill}>
+                  <Ionicons
+                    name="layers-outline"
+                    size={13}
+                    color={APP_COLORS.white}
+                  />
+                  <Text style={styles.heroScopeText}>
+                    {courseId || 'Cakupan Aslab'} · {periodLabel}
+                  </Text>
+                </View>
+                <Text style={styles.heroDateText}>{date}</Text>
+              </View>
+
+              <View style={styles.heroPrimaryStats}>
+                <View style={styles.heroPrimaryCol}>
+                  <Text style={styles.heroBigNumber}>
+                    {data.totalLaboratories}
+                  </Text>
+                  <Text style={styles.heroBigLabel}>Laboratorium Aktif</Text>
+                </View>
+                <View style={styles.heroVertDivider} />
+                <View style={styles.heroPrimaryCol}>
+                  <Text style={styles.heroBigNumberAccent}>
+                    {data.totalActiveStudents}
+                  </Text>
+                  <Text style={styles.heroBigLabel}>Praktikan Unik</Text>
+                </View>
+              </View>
+
+              <View style={styles.heroStrip}>
+                <View style={styles.heroStripCell}>
+                  <Text style={styles.heroStripVal}>{data.activeSessions}</Text>
+                  <Text style={styles.heroStripLbl}>Berlangsung</Text>
+                </View>
+                <View style={styles.heroStripDivider} />
+                <View style={styles.heroStripCell}>
+                  <Text style={styles.heroStripVal}>
+                    {data.upcomingSessions}
+                  </Text>
+                  <Text style={styles.heroStripLbl}>Mendatang</Text>
+                </View>
+                <View style={styles.heroStripDivider} />
+                <View style={styles.heroStripCell}>
+                  <Text style={styles.heroStripVal}>
+                    {data.completedSessions}
+                  </Text>
+                  <Text style={styles.heroStripLbl}>Selesai</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Status Kegiatan Laboratorium */}
+            <View style={styles.sectionHeader}>
+              <Text style={styles.heading}>Status Laboratorium</Text>
+              <Text style={styles.countMeta}>
+                {data.sessions.length} sesi
+              </Text>
+            </View>
+
+            {data.sessions.length === 0 ? (
+              <EmptyState
+                icon="calendar-clear-outline"
+                title="Belum Ada Sesi"
+                description={`Tidak ada jadwal praktikum tercatat pada periode ${periodLabel.toLowerCase()}.`}
+              />
+            ) : (
+              <View style={styles.sessionList}>
+                {data.sessions.map((session, idx) => {
+                  const locationText = [session.building, session.floor]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return (
+                    <View
+                      key={session.id}
+                      style={[
+                        styles.sessionCard,
+                        idx % 2 === 1 && styles.sessionCardTint,
+                      ]}>
+                      <View style={styles.sessionTopRow}>
+                        <View style={styles.sessionTitleCol}>
+                          <Text style={styles.cardTitle} numberOfLines={1}>
+                            {session.laboratoryName}
+                          </Text>
+                          <Text style={styles.cardSub} numberOfLines={1}>
+                            {session.courseName} · {session.className}
+                          </Text>
+                        </View>
+                        <StatusBadge
+                          status={session.status}
+                          label={
+                            session.status === 'DIBUKA'
+                              ? 'Berlangsung'
+                              : session.status === 'SELESAI'
+                                ? 'Selesai'
+                                : 'Akan Datang'
+                          }
+                          size="sm"
+                        />
+                      </View>
+
+                      <View style={styles.metaRow}>
+                        <Ionicons
+                          name="location-outline"
+                          size={14}
+                          color={APP_COLORS.textSecondary}
+                        />
+                        <Text style={styles.muted} numberOfLines={1}>
+                          {locationText || 'Lokasi belum diisi'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.metaRow}>
+                        <Ionicons
+                          name="time-outline"
+                          size={14}
+                          color={APP_COLORS.textSecondary}
+                        />
+                        <Text style={styles.muted} numberOfLines={1}>
+                          {session.startAt || 'Waktu mulai belum ditentukan'}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+
+            <View style={styles.sectionDivider} />
+
+            {/* Ringkasan Keuangan */}
+            <View style={styles.sectionHeader}>
+              <Text style={styles.heading}>Ringkasan Keuangan</Text>
+              <Text style={styles.countMeta}>
+                {data.finance.paidCount} lunas · {data.finance.unpaidCount} belum
+              </Text>
+            </View>
+
+            <View style={styles.financeRow}>
+              <View style={[styles.financeCard, styles.financePaidCard]}>
+                <View style={styles.financeLabelRow}>
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={16}
+                    color={APP_COLORS.opened}
+                  />
+                  <Text style={styles.financePaidLabel}>Terverifikasi</Text>
+                </View>
+                <Text style={styles.financePaidAmount} numberOfLines={1}>
+                  {rupiah(data.finance.paidTotal)}
+                </Text>
+                <Text style={styles.financeSubMeta}>
+                  {data.finance.paidCount} tagihan lunas
+                </Text>
+              </View>
+
+              <View style={[styles.financeCard, styles.financeOutstandingCard]}>
+                <View style={styles.financeLabelRow}>
+                  <Ionicons
+                    name="time-outline"
+                    size={16}
+                    color={APP_COLORS.warning}
+                  />
+                  <Text style={styles.financeOutstandingLabel}>Outstanding</Text>
+                </View>
+                <Text style={styles.financeOutstandingAmount} numberOfLines={1}>
+                  {rupiah(data.finance.outstandingTotal)}
+                </Text>
+                <Text style={styles.financeSubMeta}>
+                  {data.finance.unpaidCount} belum dibayar
+                </Text>
+              </View>
+            </View>
+
+            {data.finance.payments.length === 0 ? (
+              <EmptyState
+                icon="wallet-outline"
+                title="Belum Ada Riwayat Keuangan"
+                description="Tagihan denda dan transaksi terverifikasi pada cakupan Anda akan tampil di sini."
+              />
+            ) : (
+              <View style={styles.panelList}>
+                {data.finance.payments.map((payment, index) => {
+                  const isLast = index === data.finance.payments.length - 1;
+                  const initial = (payment.studentName || 'P')
+                    .charAt(0)
+                    .toUpperCase();
+                  const badgeStatus =
+                    payment.status === 'paid'
+                      ? 'DITERIMA'
+                      : payment.status === 'waived'
+                        ? 'SELESAI'
+                        : 'MENUNGGU';
+                  const badgeLabel =
+                    payment.status === 'paid'
+                      ? 'Lunas'
+                      : payment.status === 'waived'
+                        ? 'Dibebaskan'
+                        : 'Belum Lunas';
+
+                  return (
+                    <View
+                      key={payment.id}
+                      style={[
+                        styles.paymentRow,
+                        !isLast && styles.paymentRowDivider,
+                      ]}>
+                      <View style={styles.initialAvatar}>
+                        <Text style={styles.initialText}>{initial}</Text>
+                      </View>
+                      <View style={styles.paymentMainCol}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {payment.studentName}
+                          {payment.nim ? ` · ${payment.nim}` : ''}
+                        </Text>
+                        <Text style={styles.muted} numberOfLines={1}>
+                          {payment.sessionName} · {payment.laboratoryName}
+                        </Text>
+                        <View style={styles.paymentFooter}>
+                          <Text style={styles.money}>
+                            {rupiah(payment.amount)}
+                          </Text>
+                          <StatusBadge
+                            status={badgeStatus}
+                            label={badgeLabel}
+                            size="sm"
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </>
+        ) : (
+          <EmptyState
+            icon="stats-chart-outline"
+            title="Belum Ada Data Dashboard"
+            description="Pilih cakupan mata kuliah atau perbarui halaman untuk memuat data terbaru."
+            actionTitle="Perbarui"
+            onActionPress={() => void refresh()}
+          />
+        )}
+
+        <CustomButton
+          title={refreshing ? 'Memperbarui...' : 'Perbarui Dashboard'}
+          variant="outline"
+          size="md"
+          loading={refreshing}
+          disabled={refreshing}
+          onPress={() => void refresh()}
+          style={styles.refreshFooterBtn}
+        />
+      </ScrollView>
+    </ResponsiveContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
   content: {
-    padding: APP_SPACING.lg,
-    gap: 14,
-    paddingBottom: 40,
+    paddingHorizontal: APP_SPACING.lg,
+    paddingTop: APP_SPACING.xs,
+    paddingBottom: APP_SPACING.xxxl,
+    gap: APP_SPACING.md,
   },
-  period: {
+  refreshIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  periodTrack: {
     flexDirection: 'row',
-    gap: 8,
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.lg,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    padding: 4,
+    gap: 4,
   },
   periodBtn: {
     flex: 1,
-    padding: 10,
+    minHeight: 42,
     alignItems: 'center',
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.surface,
+    justifyContent: 'center',
+    borderRadius: APP_RADIUS.md,
   },
-  selected: {
-    backgroundColor: APP_COLORS.primary,
+  periodBtnActive: {
+    backgroundColor: APP_COLORS.tetsuKon,
   },
   periodText: {
-    color: APP_COLORS.textPrimary,
-    fontFamily: APP_FONTS.medium,
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 13,
+    color: APP_COLORS.textSecondary,
   },
-  selectedText: {
-    color: '#FFFFFF',
+  periodTextActive: {
+    color: APP_COLORS.white,
   },
-  metrics: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  metric: {
-    width: '48%',
-    flexGrow: 1,
-    backgroundColor: APP_COLORS.surface,
-    padding: 14,
-    borderRadius: 14,
+  stateCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: APP_SPACING.xxl,
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.card,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+    gap: APP_SPACING.sm,
   },
-  metricValue: {
-    fontSize: 23,
+  stateText: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 13,
+    color: APP_COLORS.textSecondary,
+  },
+  heroCard: {
+    backgroundColor: APP_COLORS.intergalactic,
+    borderRadius: APP_RADIUS.hero,
+    padding: APP_SPACING.xl,
+    gap: APP_SPACING.md,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: APP_SPACING.sm,
+  },
+  heroScopePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: APP_RADIUS.pill,
+  },
+  heroScopeText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 11,
+    color: APP_COLORS.white,
+  },
+  heroDateText: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.heroTextMuted,
+  },
+  heroPrimaryStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: APP_SPACING.xs,
+  },
+  heroPrimaryCol: {
+    flex: 1,
+  },
+  heroVertDivider: {
+    width: 1,
+    height: 44,
+    backgroundColor: APP_COLORS.heroBorderSoft,
+    marginHorizontal: APP_SPACING.lg,
+  },
+  heroBigNumber: {
     fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.textPrimary,
+    fontSize: 28,
+    lineHeight: 34,
+    color: APP_COLORS.white,
   },
-  metricLabel: {
+  heroBigNumberAccent: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 28,
+    lineHeight: 34,
+    color: APP_COLORS.durantaYellow,
+  },
+  heroBigLabel: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.heroTextMuted,
+    marginTop: 2,
+  },
+  heroStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
+    borderRadius: APP_RADIUS.md,
+    paddingVertical: 10,
+  },
+  heroStripCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  heroStripDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: APP_COLORS.heroBorderSoft,
+  },
+  heroStripVal: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 16,
+    color: APP_COLORS.white,
+  },
+  heroStripLbl: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 11,
+    color: APP_COLORS.heroTextMuted,
+    marginTop: 1,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: APP_SPACING.xs,
+  },
+  heading: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 17,
+    color: APP_COLORS.inkPrimary,
+  },
+  countMeta: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textSecondary,
+  },
+  sectionDivider: {
+    height: 1,
+    backgroundColor: APP_COLORS.divider,
+    marginVertical: APP_SPACING.xs,
+  },
+  sessionList: {
+    gap: APP_SPACING.sm,
+  },
+  sessionCard: {
+    padding: APP_SPACING.lg,
+    borderRadius: APP_RADIUS.card,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    gap: 6,
+  },
+  sessionCardTint: {
+    backgroundColor: APP_COLORS.nordicBreeze,
+    borderColor: APP_COLORS.nordicBreeze,
+  },
+  sessionTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: APP_SPACING.sm,
+    marginBottom: 2,
+  },
+  sessionTitleCol: {
+    flex: 1,
+  },
+  cardTitle: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: APP_COLORS.inkPrimary,
+  },
+  cardSub: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textSecondary,
+    marginTop: 2,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  muted: {
+    flex: 1,
+    fontFamily: APP_FONTS.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: APP_COLORS.textSecondary,
+  },
+  financeRow: {
+    flexDirection: 'row',
+    gap: APP_SPACING.sm,
+  },
+  financeCard: {
+    flex: 1,
+    padding: APP_SPACING.lg,
+    borderRadius: APP_RADIUS.card,
+    borderWidth: 1,
+    gap: 4,
+  },
+  financePaidCard: {
+    backgroundColor: APP_COLORS.openedSoft,
+    borderColor: APP_COLORS.openedBorder,
+  },
+  financeOutstandingCard: {
+    backgroundColor: APP_COLORS.notOpenedSoft,
+    borderColor: APP_COLORS.warningBorder,
+  },
+  financeLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  financePaidLabel: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 12,
+    color: APP_COLORS.opened,
+  },
+  financeOutstandingLabel: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 12,
+    color: APP_COLORS.warning,
+  },
+  financePaidAmount: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 17,
+    color: APP_COLORS.inkPrimary,
+    marginTop: 2,
+  },
+  financeOutstandingAmount: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 17,
+    color: APP_COLORS.inkPrimary,
+    marginTop: 2,
+  },
+  financeSubMeta: {
+    fontFamily: APP_FONTS.medium,
     fontSize: 11,
     color: APP_COLORS.textSecondary,
   },
-  heading: {
-    fontSize: 17,
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.textPrimary,
-    marginTop: 6,
-  },
-  card: {
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: APP_COLORS.surface,
+  panelList: {
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.card,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
-    gap: 4,
+    overflow: 'hidden',
   },
-  cardTitle: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.textPrimary,
-  },
-  muted: {
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  status: {
-    fontSize: 12,
-    color: APP_COLORS.success,
-    fontFamily: APP_FONTS.medium,
-  },
-  finance: {
+  paymentRow: {
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'flex-start',
+    gap: APP_SPACING.md,
+    padding: APP_SPACING.lg,
   },
-  financeItem: {
+  paymentRowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: APP_COLORS.divider,
+  },
+  initialAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: APP_COLORS.nordicBreeze,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initialText: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 14,
+    color: APP_COLORS.tetsuKon,
+  },
+  paymentMainCol: {
     flex: 1,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: APP_COLORS.surface,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
+    gap: 3,
+  },
+  paymentFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    gap: APP_SPACING.sm,
   },
   money: {
-    fontSize: 16,
     fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.textPrimary,
+    fontSize: 15,
+    color: APP_COLORS.inkPrimary,
   },
-  between: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
+  refreshFooterBtn: {
+    marginTop: APP_SPACING.xs,
   },
-  errorContainer: {
-    gap: 10,
+  pressed: {
+    opacity: 0.78,
   },
-  error: {
-    color: APP_COLORS.dangerText,
+  disabledBtn: {
+    opacity: 0.5,
   },
 });
+
+export default AslabDashboardScreen;

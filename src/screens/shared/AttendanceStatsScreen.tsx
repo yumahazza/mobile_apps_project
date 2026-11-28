@@ -29,16 +29,17 @@ interface AttendanceStatsScreenProps {
   navigation: NavigationProp;
 }
 
-const SessionProgressItem: React.FC<{ schedule: PracticumSchedule }> = ({
-  schedule,
-}) => {
+const SessionProgressItem: React.FC<{
+  schedule: PracticumSchedule;
+  isLast: boolean;
+}> = ({ schedule, isLast }) => {
   const { stats } = useRealtimeAttendance(
     schedule.id,
     schedule.totalStudents ?? 0,
   );
 
   return (
-    <Card style={styles.barCard}>
+    <View style={[styles.barRowItem, !isLast && styles.barRowDivider]}>
       <View style={styles.barLabelRow}>
         <Text style={styles.barCourseName} numberOfLines={1}>
           {schedule.courseName}
@@ -61,7 +62,7 @@ const SessionProgressItem: React.FC<{ schedule: PracticumSchedule }> = ({
       <Text style={styles.barDetailsText}>
         {stats.hadirCount} hadir · {stats.izinCount} izin · {stats.alfaCount} alfa
       </Text>
-    </Card>
+    </View>
   );
 };
 
@@ -120,19 +121,31 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
           />
         ) : (
           <>
-            <Card style={styles.sessionCard}>
+            {/* Single Hero Summary Card (#273287 + #D8E63C) */}
+            <View style={styles.heroSessionCard}>
               <View style={styles.sessionRow}>
                 <View style={styles.iconBox}>
-                  <Ionicons name="stats-chart" size={18} color={APP_COLORS.primary} />
+                  <Ionicons
+                    name="stats-chart"
+                    size={18}
+                    color={APP_COLORS.tetsuKon}
+                  />
                 </View>
                 <View style={styles.sessionTextCol}>
-                  <Text style={styles.courseName}>{currentSchedule.courseName}</Text>
+                  <Text style={styles.courseName} numberOfLines={2}>
+                    {currentSchedule.courseName}
+                  </Text>
                   <Text style={styles.sessionMeta}>
                     {currentSchedule.time} · {currentSchedule.room}
                   </Text>
                 </View>
+                <View style={styles.heroPctBadge}>
+                  <Text style={styles.heroPctText}>
+                    {stats.attendancePercentage}%
+                  </Text>
+                </View>
               </View>
-            </Card>
+            </View>
 
             <Card style={styles.chartCard}>
               <DonutChart
@@ -146,9 +159,13 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
             <View style={styles.perSessionSection}>
               <Text style={styles.sectionTitle}>Per Sesi</Text>
 
-              <View style={styles.barsList}>
-                {schedules.map((schedule) => (
-                  <SessionProgressItem key={schedule.id} schedule={schedule} />
+              <View style={styles.barsPanel}>
+                {schedules.map((schedule, idx) => (
+                  <SessionProgressItem
+                    key={schedule.id}
+                    schedule={schedule}
+                    isLast={idx === schedules.length - 1}
+                  />
                 ))}
               </View>
             </View>
@@ -186,12 +203,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: APP_COLORS.textSecondary,
   },
-  sessionCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
+  heroSessionCard: {
+    padding: APP_SPACING.xl,
+    borderRadius: APP_RADIUS.hero,
+    backgroundColor: APP_COLORS.intergalactic,
     marginBottom: APP_SPACING.md,
   },
   sessionRow: {
@@ -199,27 +214,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: APP_COLORS.durantaYellow,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: APP_SPACING.md,
   },
   sessionTextCol: {
     flex: 1,
+    marginRight: APP_SPACING.sm,
   },
   courseName: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
+    fontSize: 16,
+    lineHeight: 22,
+    color: APP_COLORS.durantaYellow,
     marginBottom: 2,
   },
   sessionMeta: {
     fontFamily: APP_FONTS.medium,
     fontSize: 12,
-    color: APP_COLORS.textSecondary,
+    color: APP_COLORS.heroTextMuted,
+  },
+  heroPctBadge: {
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: APP_RADIUS.pill,
+  },
+  heroPctText: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 13,
+    color: APP_COLORS.white,
   },
   chartCard: {
     borderRadius: APP_RADIUS.card,
@@ -237,15 +265,19 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
     marginBottom: APP_SPACING.sm,
   },
-  barsList: {
-    gap: APP_SPACING.sm,
-  },
-  barCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
+  barsPanel: {
     backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.card,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+    overflow: 'hidden',
+  },
+  barRowItem: {
+    padding: APP_SPACING.lg,
+  },
+  barRowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: APP_COLORS.divider,
   },
   barLabelRow: {
     flexDirection: 'row',

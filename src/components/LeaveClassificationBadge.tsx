@@ -33,12 +33,12 @@ export const LeaveClassificationBadge: React.FC<LeaveClassificationBadgeProps> =
     textColor = APP_COLORS.notOpened;
     iconName = 'warning-outline';
   } else if (clean.includes('sakit')) {
-    backgroundColor = '#FCE7F3';
-    textColor = '#9D174D';
+    backgroundColor = APP_COLORS.pastelPinkSoft;
+    textColor = APP_COLORS.pastelPinkText;
     iconName = 'medkit-outline';
   } else if (clean.includes('keluarga')) {
-    backgroundColor = '#EDE9FE';
-    textColor = '#5B21B6';
+    backgroundColor = APP_COLORS.pastelVioletSoft;
+    textColor = APP_COLORS.pastelVioletText;
     iconName = 'people-outline';
   } else if (clean.includes('akademik') || clean.includes('lomba')) {
     backgroundColor = APP_COLORS.nordicBreeze;

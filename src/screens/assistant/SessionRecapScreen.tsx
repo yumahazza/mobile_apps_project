@@ -364,6 +364,12 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                         </View>
 
                         <StatusBadge status={log.status} size="sm" />
+                        <Ionicons
+                          name="chevron-forward"
+                          size={15}
+                          color={APP_COLORS.textMuted}
+                          style={styles.rowChevron}
+                        />
                       </Pressable>
                     );
                   })}
@@ -580,7 +586,7 @@ const styles = StyleSheet.create({
   metricsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
     borderRadius: APP_RADIUS.md,
     paddingVertical: 10,
     marginBottom: APP_SPACING.md,
@@ -592,7 +598,7 @@ const styles = StyleSheet.create({
   metricDivider: {
     width: 1,
     height: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: APP_COLORS.heroBorderSoft,
   },
   metricValue: {
     fontFamily: APP_FONTS.bold,
@@ -602,7 +608,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     fontFamily: APP_FONTS.medium,
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: APP_COLORS.heroTextMuted,
     marginTop: 1,
   },
   leaveShortcutBtn: {
@@ -705,6 +711,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: APP_COLORS.textSecondary,
     marginTop: 1,
+  },
+  rowChevron: {
+    marginLeft: 6,
   },
   pressed: {
     opacity: 0.78,
