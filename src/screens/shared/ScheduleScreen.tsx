@@ -153,12 +153,6 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     );
   };
 
-  const handleJumpToday = () => {
-    const now = new Date();
-    setDisplayedMonth({ year: now.getFullYear(), month: now.getMonth() });
-    setSelectedDateKey(todayKey);
-  };
-
   const loadStudents = () => {
     if (!isAssistant) return;
     setLoadingStudents(true);
@@ -347,7 +341,6 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
           onSelectDate={handleSelectDate}
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
-          onJumpToday={handleJumpToday}
         />
 
         <View style={styles.headingRow}>
