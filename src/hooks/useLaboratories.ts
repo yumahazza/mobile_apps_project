@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
-import type { Laboratory } from '@/types/laboratory';
-import { subscribeToLaboratories } from '@/services/laboratoryService';
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  Laboratory,
+  LaboratoryScopeFilterOptions,
+} from '@/types/laboratory';
+import {
+  filterLaboratoriesByScope,
+  subscribeToLaboratories,
+} from '@/services/laboratoryService';
 
 interface LaboratoryState {
   laboratories: Laboratory[];
@@ -11,11 +17,16 @@ interface LaboratoryState {
 /**
  * Langganan real-time koleksi `laboratories` (service milik Yuma).
  * Dipakai bersama oleh Manajemen Lab, Jadwal, Presensi, dan Peta Birela.
- * `_assistantUid` hanya dipertahankan agar pemanggil lama
- * (`useLaboratories(isAssistant ? uid : undefined)`) tetap valid; tidak memengaruhi langganan.
+ *
+ * - `_assistantUid` dipertahankan agar pemanggil lama (`useLaboratories(isAssistant ? uid : undefined)`) tetap kompatibel.
+ * - `scopeOptions` opsional (Sprint 4 — `S4-Y01`) menyaring hasil berdasarkan `courseId`/`courseIds`
+ *   milik Aslab serta menyembunyikan lab arsip maupun lab legacy yang belum dimigrasi.
  */
-export function useLaboratories(_assistantUid?: string): LaboratoryState {
-  const [state, setState] = useState<LaboratoryState>({
+export function useLaboratories(
+  _assistantUid?: string,
+  scopeOptions?: LaboratoryScopeFilterOptions,
+): LaboratoryState {
+  const [rawState, setRawState] = useState<LaboratoryState>({
     laboratories: [],
     loading: true,
     error: null,
@@ -23,10 +34,10 @@ export function useLaboratories(_assistantUid?: string): LaboratoryState {
 
   useEffect(() => {
     const unsubscribe = subscribeToLaboratories(
-      laboratories =>
-        setState({ laboratories, loading: false, error: null }),
-      message =>
-        setState(previous => ({
+      (laboratories) =>
+        setRawState({ laboratories, loading: false, error: null }),
+      (message) =>
+        setRawState((previous) => ({
           ...previous,
           loading: false,
           error: message,
@@ -36,5 +47,17 @@ export function useLaboratories(_assistantUid?: string): LaboratoryState {
     return unsubscribe;
   }, []);
 
-  return state;
+  const filteredLaboratories = useMemo(
+    () =>
+      scopeOptions
+        ? filterLaboratoriesByScope(rawState.laboratories, scopeOptions)
+        : rawState.laboratories,
+    [rawState.laboratories, scopeOptions],
+  );
+
+  return {
+    laboratories: filteredLaboratories,
+    loading: rawState.loading,
+    error: rawState.error,
+  };
 }
