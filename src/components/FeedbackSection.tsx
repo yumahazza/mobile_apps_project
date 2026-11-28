@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '@/components/Card';
@@ -21,6 +22,7 @@ import {
   APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
+  APP_SHADOWS,
   APP_SPACING,
 } from '@/constants/theme';
 
@@ -29,6 +31,8 @@ interface FeedbackSectionProps {
   isSessionFinished: boolean;
   studentId: string;
   studentName: string;
+  /** Jika diisi, menampilkan tombol tutup dan menghapus margin bawah agar pas di dalam pop-up modal. */
+  onClose?: () => void;
 }
 
 export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
@@ -36,6 +40,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   isSessionFinished,
   studentId,
   studentName,
+  onClose,
 }) => {
   const { feedback, loading: feedbackLoading } = useStudentFeedback(
     scheduleId,
@@ -44,6 +49,26 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const isPopup = Boolean(onClose);
+  const cardStyle = isPopup
+    ? [styles.card, styles.popupCard, APP_SHADOWS.modal]
+    : styles.card;
+
+  const renderCloseButton = () =>
+    onClose ? (
+      <Pressable
+        onPress={onClose}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Tutup"
+        style={({ pressed }) => [
+          styles.closeBtn,
+          pressed && styles.closeBtnPressed,
+        ]}>
+        <Ionicons name="close" size={18} color={APP_COLORS.inkPrimary} />
+      </Pressable>
+    ) : null;
 
   const handleSubmit = async () => {
     const trimmed = commentText.trim();
@@ -87,7 +112,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
   if (!isSessionFinished) {
     return (
-      <Card style={styles.card}>
+      <Card style={cardStyle}>
         <View style={styles.headerRow}>
           <View style={styles.iconBox}>
             <Ionicons name="chatbubbles-outline" size={18} color={APP_COLORS.textSecondary} />
@@ -98,6 +123,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               Dibuka setelah sesi ditutup asisten.
             </Text>
           </View>
+          {renderCloseButton()}
         </View>
       </Card>
     );
@@ -105,10 +131,12 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
   if (feedbackLoading) {
     return (
-      <Card style={styles.card}>
+      <Card style={cardStyle}>
         <View style={styles.loadingRow}>
           <ActivityIndicator size="small" color={APP_COLORS.primary} />
           <Text style={styles.loadingText}>Memuat ulasan...</Text>
+          <View style={styles.spacer} />
+          {renderCloseButton()}
         </View>
       </Card>
     );
@@ -116,7 +144,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
   if (feedback) {
     return (
-      <Card style={styles.card}>
+      <Card style={cardStyle}>
         <View style={styles.headerRow}>
           <View style={styles.iconBoxSuccess}>
             <Ionicons name="checkmark-done" size={18} color={APP_COLORS.opened} />
@@ -128,6 +156,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
             </Text>
           </View>
           <SentimentBadge sentiment={feedback.sentiment} size="sm" />
+          {renderCloseButton()}
         </View>
 
         <View style={styles.feedbackDisplayBox}>
@@ -145,17 +174,15 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   }
 
   return (
-    <Card style={styles.card}>
+    <Card style={cardStyle}>
       <View style={styles.headerRow}>
         <View style={styles.iconBoxPrimary}>
           <Ionicons name="chatbubbles-outline" size={18} color={APP_COLORS.primary} />
         </View>
         <View style={styles.titleCol}>
           <Text style={styles.cardTitle}>Pesan & Kesan</Text>
-          <Text style={styles.cardSubtitle}>
-            Berikan evaluasi singkat untuk sesi ini.
-          </Text>
         </View>
+        {renderCloseButton()}
       </View>
 
       <TextInput
@@ -202,6 +229,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: APP_COLORS.border,
     marginBottom: APP_SPACING.md,
+  },
+  popupCard: {
+    marginBottom: 0,
+    borderRadius: APP_RADIUS.modal,
+    width: '100%',
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: APP_COLORS.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeBtnPressed: {
+    opacity: 0.72,
+  },
+  spacer: {
+    flex: 1,
   },
   headerRow: {
     flexDirection: 'row',
