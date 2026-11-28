@@ -1,0 +1,146 @@
+// YUMA — Sprint 4 (S4-Y01 & S4-Y02) Firestore Security Rules Fragment untuk koleksi `laboratories`
+//
+// Diserahkan kepada Hana (pemilik final `firestore.rules` pada S4-H02) untuk digabungkan
+// menggantikan blok `match /laboratories/{laboratoryId}` Sprint 3 setelah migrasi role `aslab` & lab lama selesai.
+//
+// Asumsi helper autentikasi global di `firestore.rules` milik Hana:
+//   function signedIn() { return request.auth != null; }
+//   function userProfile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+//   function isAslab() { return signedIn() && userProfile().role == 'aslab'; }
+//   function aslabManagesCourse(courseId) {
+//     return isAslab()
+//       && courseId is string
+//       && courseId.size() >= 1
+//       && courseId.size() <= 80
+//       && ('courseIds' in userProfile())
+//       && (userProfile().courseIds is list)
+//       && (courseId in userProfile().courseIds);
+//   }
+
+function validLaboratoryCode(code) {
+  return code is string
+    && code.size() >= 2
+    && code.size() <= 20
+    && code.matches('^[A-Z0-9-]{2,20}$')
+    && code.matches('.*[A-Z0-9].*');
+}
+
+function validSprint4LaboratoryFields(data) {
+  return data.courseId is string
+    && data.courseId.size() >= 1
+    && data.courseId.size() <= 80
+    && !data.courseId.matches('.*[\\s/].*')
+    && validLaboratoryCode(data.laboratoryCode)
+    && data.name is string
+    && data.name.size() >= 2
+    && data.name.size() <= 100
+    && data.building is string
+    && data.building.size() >= 1
+    && data.building.size() <= 100
+    && (
+      (data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 50)
+      || data.floor is int
+      || data.floor is float
+    )
+    && (data.latitude is int || data.latitude is float)
+    && data.latitude >= -90
+    && data.latitude <= 90
+    && (data.longitude is int || data.longitude is float)
+    && data.longitude >= -180
+    && data.longitude <= 180
+    && (data.radius is int || data.radius is float)
+    && data.radius >= 5
+    && data.radius <= 5000
+    && data.gracePeriodMinutes is int
+    && data.gracePeriodMinutes >= 0
+    && data.gracePeriodMinutes <= 180
+    && data.fineAmount is int
+    && data.fineAmount >= 10000
+    && data.fineAmount <= 50000
+    && data.active is bool
+    && data.updatedBy is string
+    && data.updatedBy == request.auth.uid;
+}
+
+match /laboratories/{laboratoryId} {
+  // Read diizinkan bagi pengguna terautentikasi agar Praktikan & Asprak tetap dapat
+  // memvalidasi koordinat GPS & peta sesi; pembatasan cakupan manajemen Aslab ditegakkan pada write & query UI.
+  allow read: if signedIn();
+
+  // Create (single maupun batch bulk import):
+  // - Wajib Aslab yang memegang `courseId` terkait
+  // - Wajib memakai ID deterministik `${courseId}_${laboratoryCode}` agar retry tidak membuat duplikat
+  allow create: if signedIn()
+    && request.resource.data.keys().hasAll([
+      'id',
+      'courseId',
+      'laboratoryCode',
+      'name',
+      'building',
+      'floor',
+      'latitude',
+      'longitude',
+      'radius',
+      'gracePeriodMinutes',
+      'fineAmount',
+      'active',
+      'updatedBy',
+      'createdAt',
+      'updatedAt'
+    ])
+    && request.resource.data.keys().hasOnly([
+      'id',
+      'courseId',
+      'laboratoryCode',
+      'name',
+      'building',
+      'floor',
+      'latitude',
+      'longitude',
+      'radius',
+      'gracePeriodMinutes',
+      'fineAmount',
+      'active',
+      'updatedBy',
+      'createdAt',
+      'updatedAt'
+    ])
+    && aslabManagesCourse(request.resource.data.courseId)
+    && validSprint4LaboratoryFields(request.resource.data)
+    && request.resource.data.id == laboratoryId
+    && laboratoryId == (request.resource.data.courseId + '_' + request.resource.data.laboratoryCode)
+    && request.resource.data.active == true
+    && request.resource.data.createdAt == request.time
+    && request.resource.data.updatedAt == request.time;
+
+  // Update (edit data lab, kebijakan grace/denda, maupun arsip/restore `active`):
+  // - Menolak dokumen legacy yang belum memiliki `courseId` (wajib dimigrasi lewat `scripts/migrate-sprint4-labs.js`)
+  // - Mengizinkan ID lama hasil migrasi selama `id`, `courseId`, `laboratoryCode`, dan `createdAt` tidak diubah
+  allow update: if signedIn()
+    && ('courseId' in resource.data)
+    && aslabManagesCourse(resource.data.courseId)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+      'name',
+      'building',
+      'floor',
+      'latitude',
+      'longitude',
+      'radius',
+      'gracePeriodMinutes',
+      'fineAmount',
+      'active',
+      'updatedBy',
+      'updatedAt'
+    ])
+    && request.resource.data.courseId == resource.data.courseId
+    && request.resource.data.laboratoryCode == resource.data.laboratoryCode
+    && validSprint4LaboratoryFields(request.resource.data)
+    && request.resource.data.updatedAt == request.time;
+
+  // Delete hanya untuk lab dalam scope Aslab yang belum pernah dipakai jadwal (service mengarsipkan bila sudah dipakai).
+  // Catatan koordinasi untuk Hana: bila tim ingin memaksa semua penghapusan menjadi soft-archive dari sisi rules,
+  // baris ini dapat diganti menjadi `allow delete: if false;`.
+  allow delete: if signedIn()
+    && ('courseId' in resource.data)
+    && aslabManagesCourse(resource.data.courseId);
+}

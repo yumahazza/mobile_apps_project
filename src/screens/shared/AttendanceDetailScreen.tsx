@@ -98,13 +98,16 @@ export const AttendanceDetailScreen: React.FC<AttendanceDetailScreenProps> = ({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <Card style={styles.studentCard}>
+        <View style={styles.studentHeroCard}>
           <View style={styles.avatarCircle}>
             <Text style={styles.avatarInitials}>{initials}</Text>
           </View>
           <Text style={styles.studentNameText}>{record.studentName}</Text>
           <Text style={styles.studentNimText}>NIM {record.nim}</Text>
-        </Card>
+          <View style={styles.heroStatusWrap}>
+            <StatusBadge status={record.status} size="md" />
+          </View>
+        </View>
 
         <Card style={styles.infoCard}>
           <Text style={styles.infoCardTitle}>Informasi Kehadiran</Text>
@@ -181,14 +184,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: APP_SPACING.lg,
   },
-  studentCard: {
+  studentHeroCard: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: APP_SPACING.xl,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
+    paddingHorizontal: APP_SPACING.lg,
+    borderRadius: APP_RADIUS.hero,
+    backgroundColor: APP_COLORS.intergalactic,
     marginBottom: APP_SPACING.md,
   },
   avatarCircle: {
@@ -207,14 +209,18 @@ const styles = StyleSheet.create({
   },
   studentNameText: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    color: APP_COLORS.inkPrimary,
+    fontSize: 19,
+    color: APP_COLORS.durantaYellow,
     marginBottom: 2,
+    textAlign: 'center',
   },
   studentNimText: {
     fontFamily: APP_FONTS.medium,
     fontSize: 13,
-    color: APP_COLORS.textSecondary,
+    color: APP_COLORS.heroTextMuted,
+  },
+  heroStatusWrap: {
+    marginTop: APP_SPACING.md,
   },
   infoCard: {
     padding: APP_SPACING.lg,

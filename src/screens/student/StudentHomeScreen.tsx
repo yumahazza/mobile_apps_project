@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,17 +13,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
+import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
 import {
   subscribeToStudentAttendanceForSchedule,
 } from '@/services/attendanceService';
 import type { AttendanceRecordItem } from '@/types/attendance';
 import { FeedbackSection } from '@/components/FeedbackSection';
-import { LeaveRequestSection } from '@/components/LeaveRequestSection';
 import { StatusBadge } from '@/components/StatusBadge';
 import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
 import { NavigationProp } from '@/navigation/navigationTypes';
+import {
+  formatNextPracticumLabel,
+  formatShortIndonesianDate,
+  partitionHomeSchedules,
+} from '@/utils/scheduleDateUtils';
 import {
   APP_COLORS,
   APP_FONTS,
@@ -46,14 +51,23 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   } = useApp();
   const { schedules, loading: schedulesLoading, error: schedulesError } =
     useFirestoreSchedules(activeUser.id, 'student');
-  const activeSchedule =
-    schedules.find((schedule) => schedule.id === activeScheduleId) || schedules[0];
 
-  const currentSchedule = activeSchedule || schedules[0];
+  const {
+    todayKey,
+    todaySchedules,
+    nextDateKey,
+    nextDaySchedules,
+    daysUntilNext,
+  } = useMemo(() => partitionHomeSchedules(schedules), [schedules]);
+
+  const currentTodaySchedule =
+    todaySchedules.find((schedule) => schedule.id === activeScheduleId) ||
+    todaySchedules[0] ||
+    null;
 
   const attendanceSubKey =
-    currentSchedule?.id && activeUser?.id
-      ? `${currentSchedule.id}_${activeUser.id}`
+    currentTodaySchedule?.id && activeUser?.id
+      ? `${currentTodaySchedule.id}_${activeUser.id}`
       : '';
   const [attendanceState, setAttendanceState] = useState<{
     key: string;
@@ -61,12 +75,12 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   }>({ key: '', record: null });
 
   useEffect(() => {
-    if (!attendanceSubKey || !currentSchedule?.id || !activeUser?.id) {
+    if (!attendanceSubKey || !currentTodaySchedule?.id || !activeUser?.id) {
       return undefined;
     }
     const activeKey = attendanceSubKey;
     const unsubscribe = subscribeToStudentAttendanceForSchedule(
-      currentSchedule.id,
+      currentTodaySchedule.id,
       activeUser.id,
       (record) => setAttendanceState({ key: activeKey, record }),
       (err) => console.warn('Attendance listener error:', err),
@@ -74,7 +88,12 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
     return () => {
       unsubscribe();
     };
-  }, [attendanceSubKey, currentSchedule?.id, activeUser?.id]);
+  }, [attendanceSubKey, currentTodaySchedule?.id, activeUser?.id]);
+
+  const { leaveRequest: todayLeaveRequest } = useStudentLeaveForSchedule(
+    currentTodaySchedule?.id,
+    activeUser?.id,
+  );
 
   const [feedbackModal, setFeedbackModal] = useState<{
     visible: boolean;
@@ -94,7 +113,20 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
 
   const isPresent = studentRecord?.status === 'Hadir';
   const isExcused = studentRecord?.status === 'Izin';
-  const isSessionOpen = currentSchedule?.status === 'DIBUKA';
+  const isSessionOpen = currentTodaySchedule?.status === 'DIBUKA';
+
+  const canShowLeaveButton =
+    Boolean(currentTodaySchedule) &&
+    !isPresent &&
+    (Boolean(todayLeaveRequest) || currentTodaySchedule?.status !== 'SELESAI');
+
+  const leaveButtonLabel = todayLeaveRequest
+    ? todayLeaveRequest.status === 'DITERIMA'
+      ? 'Izin Diterima (Lihat Detail)'
+      : todayLeaveRequest.status === 'DITOLAK'
+      ? 'Izin Ditolak (Lihat Detail)'
+      : 'Izin Menunggu Review'
+    : 'Ajukan Izin';
 
   const userInitials = (activeUser.name || 'M')
     .split(' ')
@@ -104,9 +136,18 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
     .join('');
 
   const handleAttendancePress = () => {
-    if (!currentSchedule) return;
+    if (!currentTodaySchedule) return;
+    setActiveScheduleId(currentTodaySchedule.id);
     navigation.navigate('StudentAttendance', {
-      scheduleId: currentSchedule.id,
+      scheduleId: currentTodaySchedule.id,
+    });
+  };
+
+  const handleLeavePress = () => {
+    if (!currentTodaySchedule) return;
+    setActiveScheduleId(currentTodaySchedule.id);
+    navigation.navigate('LeaveRequest', {
+      scheduleId: currentTodaySchedule.id,
     });
   };
 
@@ -170,7 +211,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
     );
   }
 
-  if (schedulesError || !currentSchedule) {
+  if (schedulesError || schedules.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <StatusBar style="dark" />
@@ -209,29 +250,40 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         showsVerticalScrollIndicator={false}>
         {renderTopBar()}
 
+        {/* Seksi 1: Jadwal Hari Ini */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.screenTitle}>Jadwal Hari Ini</Text>
+          <View style={styles.sectionTitleGroup}>
+            <Text style={styles.screenTitle}>Jadwal Hari Ini</Text>
+            <Text style={styles.sectionDateSub}>
+              {formatShortIndonesianDate(todayKey)}
+            </Text>
+          </View>
           <Pressable
             onPress={() => navigation.navigate('ScheduleList')}
             hitSlop={6}
-            style={({ pressed }) => [styles.linkAction, pressed && styles.pressed]}>
-            <Text style={styles.linkActionText}>Lihat Semua</Text>
+            accessibilityRole="button"
+            accessibilityLabel="Buka kalender jadwal"
+            style={({ pressed }) => [
+              styles.calendarLinkPill,
+              pressed && styles.pressed,
+            ]}>
             <Ionicons
-              name="chevron-forward"
-              size={14}
+              name="calendar-outline"
+              size={15}
               color={APP_COLORS.primary}
             />
+            <Text style={styles.linkActionText}>Kalender</Text>
           </Pressable>
         </View>
 
-        {/* Pemilih Sesi Praktikum (sinkron dengan presensi & izin) */}
-        {schedules.length > 1 && (
+        {/* Pemilih Sesi jika ada lebih dari 1 praktikum hari ini */}
+        {todaySchedules.length > 1 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.scheduleTabsRow}>
-            {schedules.map((item) => {
-              const isSelected = item.id === currentSchedule?.id;
+            {todaySchedules.map((item) => {
+              const isSelected = item.id === currentTodaySchedule?.id;
               return (
                 <Pressable
                   key={item.id}
@@ -253,7 +305,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                       styles.scheduleChipSub,
                       isSelected && styles.scheduleChipSubActive,
                     ]}>
-                    {item.className} · {item.date}
+                    {item.className} · {item.time}
                   </Text>
                 </Pressable>
               );
@@ -261,125 +313,188 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
           </ScrollView>
         )}
 
-        {/* Single Hero Card Sesi Aktif / Terpilih (#273287 + #D8E63C) */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
-            <View style={styles.heroClassPill}>
-              <Text style={styles.heroClassText}>
-                {currentSchedule.className}
-              </Text>
+        {currentTodaySchedule ? (
+          <>
+            {/* Single Hero Card Sesi Hari Ini (#273287 + #D8E63C) */}
+            <View style={styles.heroCard}>
+              <View style={styles.heroTopRow}>
+                <View style={styles.heroClassPill}>
+                  <Text style={styles.heroClassText}>
+                    {currentTodaySchedule.className}
+                  </Text>
+                </View>
+                <StatusBadge status={currentTodaySchedule.status} size="sm" />
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  setActiveScheduleId(currentTodaySchedule.id);
+                  navigation.navigate('SessionDetail', {
+                    scheduleId: currentTodaySchedule.id,
+                  });
+                }}>
+                <Text style={styles.heroCourseTitle} numberOfLines={2}>
+                  {currentTodaySchedule.courseName}
+                </Text>
+
+                <View style={styles.heroMetaRow}>
+                  <Ionicons
+                    name="time-outline"
+                    size={14}
+                    color={APP_COLORS.heroTextMuted}
+                  />
+                  <Text style={styles.heroMetaText}>
+                    {currentTodaySchedule.time} · {currentTodaySchedule.room}
+                  </Text>
+                </View>
+              </Pressable>
+
+              <View style={styles.heroDivider} />
+
+              {/* Kolom Aksi Terpadu: Presensi Sekarang + Pengajuan Izin (tanpa card tambahan) */}
+              <View style={styles.heroActionColumn}>
+                {isPresent ? (
+                  <View style={styles.statusBoxPresent}>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color={APP_COLORS.opened}
+                    />
+                    <Text style={styles.statusBoxPresentText}>
+                      Hadir · {studentRecord?.timestamp}
+                    </Text>
+                  </View>
+                ) : isExcused ? (
+                  <View style={styles.statusBoxExcused}>
+                    <Ionicons
+                      name="document-text"
+                      size={18}
+                      color={APP_COLORS.warning}
+                    />
+                    <Text style={styles.statusBoxExcusedText}>
+                      Izin Disetujui · {studentRecord?.date}
+                    </Text>
+                  </View>
+                ) : isSessionOpen ? (
+                  <CustomButton
+                    title="Presensi Sekarang"
+                    variant="accent"
+                    size="md"
+                    leftIcon={
+                      <Ionicons
+                        name="checkmark-circle-outline"
+                        size={18}
+                        color={APP_COLORS.tetsuKon}
+                      />
+                    }
+                    onPress={handleAttendancePress}
+                  />
+                ) : (
+                  <View style={styles.heroDisabledPill}>
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={15}
+                      color={APP_COLORS.heroTextMuted}
+                    />
+                    <Text style={styles.heroDisabledText}>
+                      {currentTodaySchedule.status === 'BELUM_DIBUKA'
+                        ? 'Sesi belum dibuka asisten'
+                        : 'Sesi presensi telah ditutup'}
+                    </Text>
+                  </View>
+                )}
+
+                {canShowLeaveButton && (
+                  <Pressable
+                    onPress={handleLeavePress}
+                    accessibilityRole="button"
+                    accessibilityLabel={leaveButtonLabel}
+                    style={({ pressed }) => [
+                      styles.heroLeaveBtn,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Ionicons
+                      name="document-text-outline"
+                      size={17}
+                      color={APP_COLORS.white}
+                    />
+                    <Text style={styles.heroLeaveBtnText}>
+                      {leaveButtonLabel}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
-            <StatusBadge status={currentSchedule.status} size="sm" />
-          </View>
 
-          <Text style={styles.heroCourseTitle} numberOfLines={2}>
-            {currentSchedule.courseName}
-          </Text>
-
-          <View style={styles.heroMetaRow}>
-            <Ionicons
-              name="time-outline"
-              size={14}
-              color="rgba(255,255,255,0.88)"
-            />
-            <Text style={styles.heroMetaText}>
-              {currentSchedule.time} · {currentSchedule.room} · {currentSchedule.date}
+            {/* Pesan & Kesan setelah praktikum hari ini SELESAI */}
+            {currentTodaySchedule.status === 'SELESAI' && (
+              <FeedbackSection
+                scheduleId={currentTodaySchedule.id}
+                isSessionFinished={true}
+                studentId={activeUser.id}
+                studentName={activeUser.name}
+              />
+            )}
+          </>
+        ) : (
+          <View style={styles.todayEmptyCard}>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons
+                name="sunny-outline"
+                size={22}
+                color={APP_COLORS.primary}
+              />
+            </View>
+            <Text style={styles.todayEmptyTitle}>
+              Tidak ada praktikum hari ini
+            </Text>
+            <Text style={styles.todayEmptyDesc}>
+              Jadwal terdekat ditampilkan di bawah. Buka kalender untuk melihat
+              seluruh jadwal praktikum.
             </Text>
           </View>
-
-          <View style={styles.heroDivider} />
-
-          {isPresent ? (
-            <View style={styles.statusBoxPresent}>
-              <Ionicons
-                name="checkmark-circle"
-                size={18}
-                color={APP_COLORS.opened}
-              />
-              <Text style={styles.statusBoxPresentText}>
-                Hadir · {studentRecord?.timestamp}
-              </Text>
-            </View>
-          ) : isExcused ? (
-            <View style={styles.statusBoxExcused}>
-              <Ionicons
-                name="document-text"
-                size={18}
-                color={APP_COLORS.warning}
-              />
-              <Text style={styles.statusBoxExcusedText}>
-                Izin Disetujui · {studentRecord?.date}
-              </Text>
-            </View>
-          ) : isSessionOpen ? (
-            <CustomButton
-              title="Presensi Sekarang"
-              variant="accent"
-              size="md"
-              leftIcon={
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={18}
-                  color={APP_COLORS.tetsuKon}
-                />
-              }
-              onPress={handleAttendancePress}
-            />
-          ) : (
-            <View style={styles.heroDisabledPill}>
-              <Ionicons
-                name="lock-closed-outline"
-                size={15}
-                color="rgba(255,255,255,0.85)"
-              />
-              <Text style={styles.heroDisabledText}>
-                {currentSchedule.status === 'BELUM_DIBUKA'
-                  ? 'Sesi belum dibuka asisten'
-                  : 'Sesi presensi telah ditutup'}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Pengajuan & Status Izin Ringkas */}
-        <LeaveRequestSection
-          scheduleId={currentSchedule.id}
-          courseName={currentSchedule.courseName}
-          className={currentSchedule.className}
-          sessionStatus={currentSchedule.status}
-          studentId={activeUser.id}
-          studentName={activeUser.name}
-          nim={activeUser.nim}
-          isAttended={isPresent}
-          onNavigateToLeaveScreen={() =>
-            navigation.navigate('LeaveRequest', {
-              scheduleId: currentSchedule.id,
-            })
-          }
-        />
-
-        {/* Pesan & Kesan setelah praktikum SELESAI */}
-        {currentSchedule.status === 'SELESAI' && (
-          <FeedbackSection
-            scheduleId={currentSchedule.id}
-            isSessionFinished={true}
-            studentId={activeUser.id}
-            studentName={activeUser.name}
-          />
         )}
 
         <View style={styles.sectionDivider} />
 
-        {/* Daftar Sesi */}
+        {/* Seksi 2: Tepat Hari Praktikum Terdekat Berikutnya */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionHeading}>Daftar Sesi</Text>
-          <Text style={styles.countLabel}>{schedules.length} sesi</Text>
+          <Text style={styles.sectionHeading}>Jadwal Berikutnya</Text>
+          {nextDateKey ? (
+            <View style={styles.nextDateBadge}>
+              <Text style={styles.nextDateBadgeText}>
+                {formatNextPracticumLabel(nextDateKey, daysUntilNext)}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
-        <View style={styles.scheduleList}>
-          {schedules.map((item, idx) => {
-            const isSelected = item.id === currentSchedule?.id;
-            return (
+        {nextDaySchedules.length === 0 ? (
+          <View style={styles.nextEmptyCard}>
+            <Text style={styles.nextEmptyTitle}>
+              Belum ada praktikum berikutnya
+            </Text>
+            <Text style={styles.nextEmptyDesc}>
+              Periksa menu Jadwal untuk melihat kalender praktikum secara lengkap.
+            </Text>
+            <CustomButton
+              title="Buka Kalender Jadwal"
+              variant="secondary"
+              size="sm"
+              fullWidth={false}
+              leftIcon={
+                <Ionicons
+                  name="calendar-outline"
+                  size={15}
+                  color={APP_COLORS.tetsuKon}
+                />
+              }
+              onPress={() => navigation.navigate('ScheduleList')}
+            />
+          </View>
+        ) : (
+          <View style={styles.scheduleList}>
+            {nextDaySchedules.map((item, idx) => (
               <Pressable
                 key={item.id}
                 onPress={() => {
@@ -388,8 +503,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                 }}
                 style={({ pressed }) => [
                   styles.scheduleCard,
-                  idx % 2 === 1 && !isSelected && styles.scheduleCardTint,
-                  isSelected && styles.scheduleCardSelected,
+                  idx % 2 === 1 && styles.scheduleCardTint,
                   pressed && styles.pressed,
                 ]}>
                 <View style={styles.scheduleRowTop}>
@@ -398,7 +512,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                       {item.courseName}
                     </Text>
                     <Text style={styles.courseMetaText} numberOfLines={1}>
-                      {item.className} · {item.room} · {item.date}
+                      {item.className} · {item.room}
                     </Text>
                   </View>
                   <StatusBadge status={item.status} size="sm" />
@@ -406,14 +520,23 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
 
                 <View style={styles.scheduleFooter}>
                   <Text style={styles.tapHint}>Ketuk untuk detail</Text>
-                  <View style={styles.timePill}>
-                    <Text style={styles.timePillText}>{item.time}</Text>
+                  <View style={styles.footerRightGroup}>
+                    <View style={styles.timePill}>
+                      <Text style={styles.timePillText}>{item.time}</Text>
+                    </View>
+                    <View style={styles.cardArrowCircle}>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={14}
+                        color={APP_COLORS.inkPrimary}
+                      />
+                    </View>
                   </View>
                 </View>
               </Pressable>
-            );
-          })}
-        </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       {/* Feedback Modal Presensi */}
@@ -568,7 +691,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: APP_SPACING.sm,
     marginBottom: APP_SPACING.md,
+  },
+  sectionTitleGroup: {
+    flex: 1,
   },
   screenTitle: {
     fontFamily: APP_FONTS.bold,
@@ -577,26 +704,43 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
     letterSpacing: -0.3,
   },
+  sectionDateSub: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textSecondary,
+    marginTop: 2,
+  },
   sectionHeading: {
     fontFamily: APP_FONTS.bold,
     fontSize: 17,
     lineHeight: 22,
     color: APP_COLORS.inkPrimary,
   },
-  countLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  linkAction: {
+  calendarLinkPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    minHeight: 32,
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: APP_RADIUS.pill,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
   },
   linkActionText: {
     fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
+    fontSize: 12,
+    color: APP_COLORS.primary,
+  },
+  nextDateBadge: {
+    backgroundColor: APP_COLORS.softBlue,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: APP_RADIUS.pill,
+  },
+  nextDateBadgeText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 11,
     color: APP_COLORS.primary,
   },
   scheduleTabsRow: {
@@ -611,7 +755,7 @@ const styles = StyleSheet.create({
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
-    minWidth: 150,
+    minWidth: 148,
   },
   scheduleChipActive: {
     backgroundColor: APP_COLORS.primary,
@@ -647,7 +791,7 @@ const styles = StyleSheet.create({
     marginBottom: APP_SPACING.md,
   },
   heroClassPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: APP_RADIUS.pill,
@@ -672,13 +816,33 @@ const styles = StyleSheet.create({
   heroMetaText: {
     fontFamily: APP_FONTS.medium,
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.88)',
+    color: APP_COLORS.heroTextMuted,
     flex: 1,
   },
   heroDivider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: APP_COLORS.heroBorderSoft,
     marginVertical: APP_SPACING.md,
+  },
+  heroActionColumn: {
+    gap: 10,
+  },
+  heroLeaveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 46,
+    paddingHorizontal: APP_SPACING.md,
+    borderRadius: APP_RADIUS.md,
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
+    borderWidth: 1,
+    borderColor: APP_COLORS.heroBorderSoft,
+  },
+  heroLeaveBtnText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 13,
+    color: APP_COLORS.white,
   },
   statusBoxPresent: {
     flexDirection: 'row',
@@ -687,7 +851,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: APP_COLORS.openedSoft,
     borderRadius: APP_RADIUS.md,
-    minHeight: 44,
+    minHeight: 46,
     paddingHorizontal: APP_SPACING.md,
   },
   statusBoxPresentText: {
@@ -702,7 +866,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: APP_COLORS.warningBg,
     borderRadius: APP_RADIUS.md,
-    minHeight: 44,
+    minHeight: 46,
     paddingHorizontal: APP_SPACING.md,
   },
   statusBoxExcusedText: {
@@ -715,15 +879,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
     borderRadius: APP_RADIUS.md,
-    minHeight: 44,
+    minHeight: 46,
     paddingHorizontal: APP_SPACING.md,
   },
   heroDisabledText: {
     fontFamily: APP_FONTS.medium,
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.88)',
+    color: APP_COLORS.heroTextMuted,
+  },
+  todayEmptyCard: {
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.card,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    padding: APP_SPACING.xl,
+    alignItems: 'center',
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: APP_COLORS.softBlue,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: APP_SPACING.sm,
+  },
+  todayEmptyTitle: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 15,
+    color: APP_COLORS.inkPrimary,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  todayEmptyDesc: {
+    fontFamily: APP_FONTS.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: APP_COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  nextEmptyCard: {
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.card,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    padding: APP_SPACING.lg,
+    alignItems: 'center',
+    gap: APP_SPACING.sm,
+  },
+  nextEmptyTitle: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 14,
+    color: APP_COLORS.inkPrimary,
+    textAlign: 'center',
+  },
+  nextEmptyDesc: {
+    fontFamily: APP_FONTS.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: APP_COLORS.textSecondary,
+    textAlign: 'center',
+    marginBottom: 4,
   },
   sectionDivider: {
     height: 1,
@@ -743,10 +961,6 @@ const styles = StyleSheet.create({
   scheduleCardTint: {
     backgroundColor: APP_COLORS.nordicBreeze,
     borderColor: APP_COLORS.nordicBreeze,
-  },
-  scheduleCardSelected: {
-    borderColor: APP_COLORS.primary,
-    borderWidth: 1.5,
   },
   scheduleRowTop: {
     flexDirection: 'row',
@@ -779,20 +993,37 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: APP_COLORS.textMuted,
   },
+  footerRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   timePill: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.sm,
+    paddingVertical: 5,
+    borderRadius: APP_RADIUS.pill,
   },
   timePillText: {
     fontFamily: APP_FONTS.semiBold,
     fontSize: 11,
     color: APP_COLORS.inkPrimary,
   },
+  cardArrowCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(23, 24, 75, 0.5)',
+    backgroundColor: APP_COLORS.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: APP_SPACING.xl,

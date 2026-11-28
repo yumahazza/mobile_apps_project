@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { APP_COLORS, APP_FONTS } from '@/constants/theme';
+import { APP_COLORS, APP_FONTS, APP_SHADOWS } from '@/constants/theme';
 import { UserRole } from '@/data/users';
 
 export interface TabItem {
@@ -109,7 +109,9 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
         styles.dockWrapper,
         { paddingBottom: bottomClearance + 4 },
       ]}>
-      <View style={styles.floatingDock}>
+      <View
+        accessibilityRole="tablist"
+        style={[styles.floatingDock, APP_SHADOWS.modal]}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
           const icon = isActive ? tab.activeIconName : tab.iconName;
@@ -169,7 +171,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: APP_COLORS.navbarDock,
-    borderRadius: 28,
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: APP_COLORS.navbarDockBorder,
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
@@ -177,20 +181,20 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
+    minHeight: 50,
     paddingVertical: 2,
     paddingHorizontal: 4,
   },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
   },
   iconCircleActive: {
-    backgroundColor: APP_COLORS.navbarTosca,
+    backgroundColor: APP_COLORS.navbarActive,
   },
   tabLabel: {
     fontFamily: APP_FONTS.medium,
@@ -201,7 +205,7 @@ const styles = StyleSheet.create({
   },
   activeTabLabel: {
     fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.navbarTosca,
+    color: APP_COLORS.navbarActive,
   },
   pressed: {
     opacity: 0.78,

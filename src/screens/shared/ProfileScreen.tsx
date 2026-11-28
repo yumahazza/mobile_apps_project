@@ -10,7 +10,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
-import { Card } from '@/components/Card';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { CustomButton } from '@/components/CustomButton';
@@ -91,23 +90,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <Card style={styles.profileCard}>
+        <View style={[styles.profileCard, APP_SHADOWS.card]}>
           <View style={styles.avatarCircle}>
             <Text style={styles.avatarInitial}>{initials}</Text>
           </View>
 
           <Text style={styles.userNameText}>{activeUser.name}</Text>
 
-          <Text style={styles.userRoleText}>
-            {activeRole === 'assistant'
-              ? 'Asisten Praktikum'
-              : `Praktikan · NIM ${activeUser.nim || '-'}`}
-          </Text>
+          <View style={styles.rolePill}>
+            <Text style={styles.userRoleText}>
+              {activeRole === 'assistant'
+                ? 'Asisten Praktikum'
+                : `Praktikan · NIM ${activeUser.nim || '-'}`}
+            </Text>
+          </View>
 
           {activeUser.department ? (
             <Text style={styles.departmentText}>{activeUser.department}</Text>
           ) : null}
-        </Card>
+        </View>
 
         <View style={styles.menuList}>
           <Pressable
@@ -189,6 +190,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             onPress={() => setActiveModal('help')}
             style={({ pressed }) => [
               styles.menuItem,
+              styles.lastMenuItem,
               pressed && styles.pressed,
             ]}>
             <View style={styles.menuLeft}>
@@ -207,7 +209,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               color={APP_COLORS.textMuted}
             />
           </Pressable>
+        </View>
 
+        <View style={styles.logoutCard}>
           <Pressable
             onPress={handleLogout}
             disabled={loggingOut}
@@ -382,10 +386,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: APP_SPACING.xl,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
+    paddingHorizontal: APP_SPACING.lg,
+    borderRadius: APP_RADIUS.hero,
+    backgroundColor: APP_COLORS.primary,
     marginBottom: APP_SPACING.lg,
   },
   avatarCircle: {
@@ -393,6 +396,8 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 34,
     backgroundColor: APP_COLORS.nordicBreeze,
+    borderWidth: 2,
+    borderColor: APP_COLORS.heroBorderSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: APP_SPACING.md,
@@ -404,26 +409,44 @@ const styles = StyleSheet.create({
   },
   userNameText: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 2,
+    fontSize: 19,
+    color: APP_COLORS.durantaYellow,
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  rolePill: {
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
+    borderWidth: 1,
+    borderColor: APP_COLORS.heroBorderSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: APP_RADIUS.pill,
+    marginBottom: 6,
   },
   userRoleText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    marginBottom: 2,
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 12,
+    color: APP_COLORS.white,
   },
   departmentText: {
     fontFamily: APP_FONTS.regular,
     fontSize: 12,
-    color: APP_COLORS.textMuted,
+    color: APP_COLORS.heroTextMuted,
+    textAlign: 'center',
   },
   menuList: {
     backgroundColor: APP_COLORS.white,
     borderRadius: APP_RADIUS.card,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+    overflow: 'hidden',
+    marginBottom: APP_SPACING.md,
+  },
+  logoutCard: {
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.card,
+    borderWidth: 1,
+    borderColor: APP_COLORS.dangerBorder,
     overflow: 'hidden',
   },
   menuItem: {
@@ -435,6 +458,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: APP_SPACING.lg,
     borderBottomWidth: 1,
     borderBottomColor: APP_COLORS.divider,
+  },
+  lastMenuItem: {
+    borderBottomWidth: 0,
   },
   menuLeft: {
     flexDirection: 'row',
@@ -468,7 +494,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(23, 24, 75, 0.5)',
+    backgroundColor: APP_COLORS.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: APP_SPACING.xl,

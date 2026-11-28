@@ -1,0 +1,21 @@
+{
+  "_comment": "Contoh format file pemetaan migrasi laboratorium lama Sprint 3 ke Sprint 4 (fiktif, disetujui PM sebelum --apply). Jalankan `node scripts/migrate-sprint4-labs.js --export-unmigrated` untuk melihat ID dokumen aktual.",
+  "mappings": [
+    {
+      "laboratoryId": "legacy_lab_doc_01",
+      "courseId": "IF301-PPK",
+      "laboratoryCode": "LAB-KOM-01",
+      "gracePeriodMinutes": 10,
+      "fineAmount": 15000,
+      "active": true
+    },
+    {
+      "laboratoryId": "legacy_lab_doc_02",
+      "courseId": "IF301-PPK",
+      "laboratoryCode": "LAB-JAR-02",
+      "gracePeriodMinutes": 15,
+      "fineAmount": 20000,
+      "active": true
+    }
+  ]
+}

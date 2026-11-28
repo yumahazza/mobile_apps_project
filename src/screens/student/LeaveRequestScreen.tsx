@@ -12,6 +12,8 @@ import {
   Pressable,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -63,6 +65,7 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
   } | null>(null);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('SELECTED');
   const [reason, setReason] = useState<string>('');
+  const [reasonFocused, setReasonFocused] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   const selectedScheduleId =
@@ -140,8 +143,12 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
         onNotificationPress={() => navigation.navigate('Notifications')}
       />
 
+      <KeyboardAvoidingView
+        style={styles.flexOne}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionTitle}>Pilih Sesi Praktikum</Text>
         {schedulesLoading ? (
@@ -243,7 +250,10 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
               <View style={styles.formBody}>
                 <Text style={styles.inputLabel}>Alasan Ketidakhadiran *</Text>
                 <TextInput
-                  style={styles.textArea}
+                  style={[
+                    styles.textArea,
+                    reasonFocused && styles.textAreaFocused,
+                  ]}
                   placeholder="Contoh: Sakit demam, ada surat dokter..."
                   placeholderTextColor={APP_COLORS.neutral400}
                   multiline
@@ -251,6 +261,8 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
                   maxLength={500}
                   value={reason}
                   onChangeText={setReason}
+                  onFocus={() => setReasonFocused(true)}
+                  onBlur={() => setReasonFocused(false)}
                   editable={!submitting}
                   textAlignVertical="top"
                 />
@@ -378,6 +390,7 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <BottomNavigation
         role="student"
@@ -392,6 +405,9 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: APP_COLORS.background,
+  },
+  flexOne: {
+    flex: 1,
   },
   scrollContent: {
     paddingHorizontal: APP_SPACING.lg,
@@ -529,6 +545,11 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
     backgroundColor: APP_COLORS.surfaceSubtle,
   },
+  textAreaFocused: {
+    borderColor: APP_COLORS.primary,
+    borderWidth: 1.5,
+    backgroundColor: APP_COLORS.white,
+  },
   charCounter: {
     fontFamily: APP_FONTS.medium,
     fontSize: 11,
@@ -560,8 +581,10 @@ const styles = StyleSheet.create({
     marginBottom: APP_SPACING.sm,
   },
   toggleChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    minHeight: 38,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: APP_RADIUS.pill,
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,

@@ -78,10 +78,31 @@ export const APP_COLORS = {
   nordicBreeze: '#D3DDE7',
   lightViolet: '#D6B4FC',
 
-  // Navbar Active Tosca & Dock
+  // Navbar Active Accent & Dock
   navbarDock: '#17184B',
-  navbarTosca: '#5EEAD4',
+  navbarDockBorder: 'rgba(255, 255, 255, 0.1)',
+  navbarActive: '#D8E63C',
+  navbarTosca: '#D8E63C',
   navbarInactive: '#D3DDE7',
+
+  // Pastel Secondary Accents (harmonized with references/image1,2,16)
+  pastelMint: '#D6E8E4',
+  pastelPinkSoft: '#FCE7F3',
+  pastelPinkText: '#9D174D',
+  pastelVioletSoft: '#EDE9FE',
+  pastelVioletText: '#5B21B6',
+
+  // Hero & Overlay Surface Helpers
+  scrim: 'rgba(23, 24, 75, 0.5)',
+  heroSurfaceSoft: 'rgba(255, 255, 255, 0.14)',
+  heroBorderSoft: 'rgba(255, 255, 255, 0.22)',
+  heroTextMuted: 'rgba(255, 255, 255, 0.86)',
+  inputErrorBg: '#FFFBFB',
+
+  // Map Semantic Markers
+  mapLabPin: '#D97706',
+  mapLabSelected: '#F59E0B',
+  mapUserPin: '#2563EB',
 
   // Brand & Primary Aliases
   deepNavy: '#17184B',
@@ -100,13 +121,16 @@ export const APP_COLORS = {
   // Status (WCAG AA contrast >= 4.5:1)
   opened: '#166534',
   openedSoft: '#DCFCE7',
+  openedBorder: '#BBF7D0',
   notOpened: '#92400E',
   notOpenedSoft: '#FEF3C7',
+  warningBorder: '#FDE68A',
   finished: '#4A5073',
   finishedSoft: '#E2E8F0',
   danger: '#DC2626',
   dangerText: '#B91C1C',
   dangerSoft: '#FEE2E2',
+  dangerBorder: '#FECACA',
   error: '#DC2626',
   errorSoft: '#FEE2E2',
   info: '#273287',

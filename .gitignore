@@ -48,3 +48,7 @@ example
 
 *.agents
 *.md
+*.assets
+*.jpg
+*.jpeg
+*.png
