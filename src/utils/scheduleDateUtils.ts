@@ -376,3 +376,119 @@ export function formatDurationLabel(durationMinutes: number): string {
   if (hours > 0) return `${hours} jam`;
   return `${mins} menit`;
 }
+
+export interface PracticumSessionLike {
+  id: string;
+  courseName: string;
+  className: string;
+  assistantId?: string;
+  status: string;
+  seriesId?: string | null;
+  totalSessions?: number | null;
+}
+
+export interface StudentAttendanceLike {
+  scheduleId: string;
+  status: 'Hadir' | 'Izin' | 'Alfa';
+}
+
+export interface StudentPracticumAttendanceStats {
+  totalSessions: number;
+  hadirCount: number;
+  izinCount: number;
+  alfaCount: number;
+  upcomingCount: number;
+  hadirPercentage: number;
+  izinPercentage: number;
+  alfaPercentage: number;
+}
+
+function normalizeTextKey(value?: string | null): string {
+  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Computes a student's attendance breakdown (Hadir, Izin, Alfa & percentages) across
+ * all sessions belonging to the same practicum as `targetSchedule`.
+ * - Groups by `seriesId` when present; otherwise falls back to matching courseName + className + assistantId.
+ * - Percentages of Hadir, Izin, and Alfa are always calculated against the practicum's total session count.
+ * - Upcoming sessions (`BELUM_DIBUKA` / `DIBUKA` without a record) are tracked separately in `upcomingCount`
+ *   so they are not falsely counted as Alfa before the session finishes.
+ */
+export function calculateStudentPracticumAttendance(
+  targetSchedule: PracticumSessionLike,
+  allEnrolledSchedules: readonly PracticumSessionLike[],
+  studentHistory: readonly StudentAttendanceLike[],
+): StudentPracticumAttendanceStats {
+  const targetSeriesId = targetSchedule.seriesId?.trim() || '';
+  const targetCourse = normalizeTextKey(targetSchedule.courseName);
+  const targetClass = normalizeTextKey(targetSchedule.className);
+  const targetAssistant = (targetSchedule.assistantId ?? '').trim();
+
+  const matchedSessions = allEnrolledSchedules.filter((item) => {
+    if (targetSeriesId) {
+      return (item.seriesId?.trim() || '') === targetSeriesId;
+    }
+    const sameCourse = normalizeTextKey(item.courseName) === targetCourse;
+    const sameClass = normalizeTextKey(item.className) === targetClass;
+    const sameAssistant =
+      !targetAssistant || (item.assistantId ?? '').trim() === targetAssistant;
+    return sameCourse && sameClass && sameAssistant;
+  });
+
+  const sessions = matchedSessions.some((s) => s.id === targetSchedule.id)
+    ? matchedSessions
+    : [targetSchedule, ...matchedSessions];
+
+  const declaredTotal =
+    typeof targetSchedule.totalSessions === 'number' &&
+    targetSchedule.totalSessions > 0
+      ? Math.floor(targetSchedule.totalSessions)
+      : 0;
+  const totalSessions = Math.max(sessions.length, declaredTotal, 1);
+
+  const statusByScheduleId = new Map<string, 'Hadir' | 'Izin' | 'Alfa'>();
+  for (const record of studentHistory) {
+    if (!statusByScheduleId.has(record.scheduleId)) {
+      statusByScheduleId.set(record.scheduleId, record.status);
+    }
+  }
+
+  let hadirCount = 0;
+  let izinCount = 0;
+  let alfaCount = 0;
+  let upcomingCount = 0;
+
+  for (const session of sessions) {
+    const recordStatus = statusByScheduleId.get(session.id);
+    if (recordStatus === 'Hadir') {
+      hadirCount += 1;
+    } else if (recordStatus === 'Izin') {
+      izinCount += 1;
+    } else if (recordStatus === 'Alfa' || session.status === 'SELESAI') {
+      alfaCount += 1;
+    } else {
+      upcomingCount += 1;
+    }
+  }
+
+  // Account for any declared sessions not yet present in matched list as upcoming.
+  const remainingDeclared = Math.max(
+    0,
+    totalSessions - (hadirCount + izinCount + alfaCount + upcomingCount),
+  );
+  upcomingCount += remainingDeclared;
+
+  const toPct = (count: number) => Math.round((count / totalSessions) * 100);
+
+  return {
+    totalSessions,
+    hadirCount,
+    izinCount,
+    alfaCount,
+    upcomingCount,
+    hadirPercentage: toPct(hadirCount),
+    izinPercentage: toPct(izinCount),
+    alfaPercentage: toPct(alfaCount),
+  };
+}

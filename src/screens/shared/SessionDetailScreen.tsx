@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,10 +10,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
+import { useStudentAttendanceHistory } from '@/hooks/useStudentAttendanceHistory';
 import {
   subscribeToStudentAttendanceForSchedule,
 } from '@/services/attendanceService';
 import type { AttendanceRecordItem } from '@/types/attendance';
+import { calculateStudentPracticumAttendance } from '@/utils/scheduleDateUtils';
 import { FeedbackSection } from '@/components/FeedbackSection';
 import { LeaveRequestSection } from '@/components/LeaveRequestSection';
 import { Card } from '@/components/Card';
@@ -49,10 +51,26 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   const currentSchedule =
     schedules.find((schedule) => schedule.id === targetScheduleId) || schedules[0];
 
-  const { stats } = useRealtimeAttendance(
-    currentSchedule?.id,
-    currentSchedule?.totalStudents ?? 0,
+  const isAssistant = activeRole === 'assistant';
+  const isStudent = activeRole === 'student';
+
+  const { stats: assistantSessionStats } = useRealtimeAttendance(
+    isAssistant ? currentSchedule?.id : undefined,
+    isAssistant ? (currentSchedule?.totalStudents ?? 0) : 0,
   );
+
+  const { historyRecords } = useStudentAttendanceHistory(
+    isStudent ? activeUser.id : undefined,
+  );
+
+  const studentPracticumStats = useMemo(() => {
+    if (!isStudent || !currentSchedule) return null;
+    return calculateStudentPracticumAttendance(
+      currentSchedule,
+      schedules,
+      historyRecords,
+    );
+  }, [isStudent, currentSchedule, schedules, historyRecords]);
 
   const attendanceSubKey =
     currentSchedule?.id && activeRole === 'student' && activeUser?.id
@@ -134,10 +152,21 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
         {/* Hero Session Banner (#273287 + #D8E63C) */}
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
-            <View style={styles.classPill}>
-              <Text style={styles.classPillText}>
-                {currentSchedule.className}
-              </Text>
+            <View style={styles.heroPillsRow}>
+              <View style={styles.classPill}>
+                <Text style={styles.classPillText}>
+                  {currentSchedule.className}
+                </Text>
+              </View>
+              {currentSchedule.sessionNumber &&
+              currentSchedule.totalSessions &&
+              currentSchedule.totalSessions > 1 ? (
+                <View style={styles.classPill}>
+                  <Text style={styles.classPillText}>
+                    Sesi {currentSchedule.sessionNumber}/{currentSchedule.totalSessions}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <StatusBadge status={currentSchedule.status} size="sm" />
           </View>
@@ -159,13 +188,13 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
             </View>
           </View>
 
-          <View style={[styles.infoRow, styles.infoRowDivider]}>
+          <View style={[styles.infoRow, isAssistant && styles.infoRowDivider]}>
             <View style={styles.infoIconBox}>
               <Ionicons name="person-outline" size={18} color={APP_COLORS.primary} />
             </View>
             <View style={styles.infoTextCol}>
               <Text style={styles.infoLabel}>
-                {activeRole === 'assistant' ? 'Asisten' : 'Asisten Pengampu'}
+                {isAssistant ? 'Asisten' : 'Asisten Pengampu'}
               </Text>
               <Text style={styles.infoValue}>
                 {currentSchedule.assistantName || '-'}
@@ -173,27 +202,70 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
             </View>
           </View>
 
-          <View style={styles.infoRow}>
-            <View style={styles.infoIconBox}>
-              <Ionicons name="people-outline" size={18} color={APP_COLORS.primary} />
+          {isAssistant && (
+            <View style={styles.infoRow}>
+              <View style={styles.infoIconBox}>
+                <Ionicons name="people-outline" size={18} color={APP_COLORS.primary} />
+              </View>
+              <View style={styles.infoTextCol}>
+                <Text style={styles.infoLabel}>Jumlah Peserta</Text>
+                <Text style={styles.infoValue}>
+                  {assistantSessionStats.totalRegistered}
+                </Text>
+              </View>
             </View>
-            <View style={styles.infoTextCol}>
-              <Text style={styles.infoLabel}>Jumlah Peserta</Text>
-              <Text style={styles.infoValue}>{stats.totalRegistered}</Text>
-            </View>
-          </View>
+          )}
         </View>
 
         {/* Persentase Kehadiran */}
         <View style={styles.statsSection}>
-          <Text style={styles.sectionTitle}>Kehadiran Sesi</Text>
+          <Text style={styles.sectionTitle}>
+            {isStudent ? 'Kehadiran Praktikum' : 'Kehadiran Sesi'}
+          </Text>
           <Card style={styles.chartCard}>
-            <DonutChart
-              percentage={stats.attendancePercentage}
-              hadir={stats.hadirCount}
-              izin={stats.izinCount}
-              alfa={stats.alfaCount}
-            />
+            {isStudent && studentPracticumStats ? (
+              <DonutChart
+                percentage={studentPracticumStats.hadirPercentage}
+                hadir={studentPracticumStats.hadirCount}
+                izin={studentPracticumStats.izinCount}
+                alfa={studentPracticumStats.alfaCount}
+                totalDenominator={studentPracticumStats.totalSessions}
+                centerValue={`${studentPracticumStats.hadirCount}/${studentPracticumStats.totalSessions}`}
+                centerSubLabel="Hadir"
+              />
+            ) : (
+              <DonutChart
+                percentage={assistantSessionStats.attendancePercentage}
+                hadir={assistantSessionStats.hadirCount}
+                izin={assistantSessionStats.izinCount}
+                alfa={assistantSessionStats.alfaCount}
+              />
+            )}
+
+            {/* Status Kehadiran Praktikan pada Sesi Ini (tergabung dalam card kehadiran) */}
+            {isStudent && hasAttendanceRecord && studentAttendance && (
+              <View style={styles.integratedStatusBox}>
+                <View style={styles.attendanceStatusRow}>
+                  <Ionicons
+                    name={isPresent ? 'checkmark-circle' : 'document-text'}
+                    size={19}
+                    color={isPresent ? APP_COLORS.opened : APP_COLORS.warning}
+                  />
+                  <View style={styles.attendanceStatusTextCol}>
+                    <Text
+                      style={[
+                        styles.attendanceStatusTitle,
+                        { color: isPresent ? APP_COLORS.opened : APP_COLORS.warning },
+                      ]}>
+                      {isPresent ? 'Tercatat Hadir' : 'Tercatat Izin'}
+                    </Text>
+                    <Text style={styles.attendanceStatusSub}>
+                      {studentAttendance.date} · {studentAttendance.timestamp}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
           </Card>
         </View>
 
@@ -214,31 +286,6 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
               })
             }
           />
-        )}
-
-        {/* Status Kehadiran Praktikan */}
-        {activeRole === 'student' && hasAttendanceRecord && studentAttendance && (
-          <Card style={styles.attendanceStatusCard}>
-            <View style={styles.attendanceStatusRow}>
-              <Ionicons
-                name={isPresent ? 'checkmark-circle' : 'document-text'}
-                size={20}
-                color={isPresent ? APP_COLORS.opened : APP_COLORS.warning}
-              />
-              <View style={styles.attendanceStatusTextCol}>
-                <Text
-                  style={[
-                    styles.attendanceStatusTitle,
-                    { color: isPresent ? APP_COLORS.opened : APP_COLORS.warning },
-                  ]}>
-                  {isPresent ? 'Tercatat Hadir' : 'Tercatat Izin'}
-                </Text>
-                <Text style={styles.attendanceStatusSub}>
-                  {studentAttendance.date} · {studentAttendance.timestamp}
-                </Text>
-              </View>
-            </View>
-          </Card>
         )}
 
         {/* Pesan & Kesan (Praktikan) */}
@@ -330,10 +377,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: APP_SPACING.md,
   },
+  heroPillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+  },
   classPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: APP_COLORS.heroSurfaceSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: APP_RADIUS.pill,
@@ -353,7 +408,7 @@ const styles = StyleSheet.create({
   courseMeta: {
     fontFamily: APP_FONTS.medium,
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.88)',
+    color: APP_COLORS.heroTextMuted,
   },
   infoPanel: {
     backgroundColor: APP_COLORS.white,
@@ -415,13 +470,11 @@ const styles = StyleSheet.create({
     gap: APP_SPACING.sm,
     marginTop: APP_SPACING.xs,
   },
-  attendanceStatusCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
+  integratedStatusBox: {
+    borderTopWidth: 1,
+    borderTopColor: APP_COLORS.divider,
+    marginHorizontal: APP_SPACING.md,
+    paddingVertical: APP_SPACING.md,
   },
   attendanceStatusRow: {
     flexDirection: 'row',
