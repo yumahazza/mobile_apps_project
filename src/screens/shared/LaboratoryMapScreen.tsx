@@ -313,20 +313,15 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
     }
   };
 
-  const lowAccuracy =
-    deviceLocation?.accuracy !== null &&
-    deviceLocation?.accuracy !== undefined &&
-    deviceLocation.accuracy > 50;
-
   const locationHintText = locationError
     ? locationError.message
     : deviceLocation
       ? `Lokasi Anda: ${deviceLocation.latitude.toFixed(5)}, ${deviceLocation.longitude.toFixed(5)}` +
-        (deviceLocation.accuracy !== null ? ` (±${Math.round(deviceLocation.accuracy)} m)` : '') +
-        (lowAccuracy ? ' — akurasi rendah, keluar ke area terbuka untuk hasil lebih tepat' : '') +
         (distanceToSelected !== null && selectedLaboratory
-          ? ` · ${formatDistanceMeters(distanceToSelected)} dari ${selectedLaboratory.name}`
-          : '')
+          ? ` (±${formatDistanceMeters(distanceToSelected)}) dari ${selectedLaboratory.name}`
+          : deviceLocation.accuracy !== null
+            ? ` (±${Math.round(deviceLocation.accuracy)} m)`
+            : '')
       : locationLoading
         ? 'Mengambil lokasi perangkat...'
         : 'Lokasi perangkat belum tersedia.';
@@ -335,9 +330,11 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Peta Laboratorium</Text>
-          <Text style={styles.subtitle}>
+        <View style={styles.headerTitleCol}>
+          <Text style={styles.title} numberOfLines={1}>
+            Peta Laboratorium
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={2}>
             Lokasi dan aktivitas praktikum secara real-time
           </Text>
         </View>
@@ -563,12 +560,18 @@ const styles = StyleSheet.create({
     backgroundColor: APP_COLORS.background,
   },
   header: {
+    width: '100%',
     paddingHorizontal: APP_SPACING.lg,
     paddingTop: APP_SPACING.md,
     paddingBottom: APP_SPACING.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: APP_SPACING.sm,
+  },
+  headerTitleCol: {
+    flex: 1,
+    minWidth: 0,
   },
   eyebrow: {
     color: APP_COLORS.primary,
@@ -579,14 +582,15 @@ const styles = StyleSheet.create({
   title: {
     color: APP_COLORS.inkPrimary,
     fontFamily: APP_FONTS.bold,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 26,
     letterSpacing: -0.3,
   },
   subtitle: {
     color: APP_COLORS.textSecondary,
     fontFamily: APP_FONTS.medium,
     fontSize: 12,
+    lineHeight: 17,
     marginTop: 2,
   },
   locationButton: {
@@ -601,6 +605,7 @@ const styles = StyleSheet.create({
   },
   headerButtons: {
     flexDirection: 'row',
+    flexShrink: 0,
     gap: 8,
   },
   chipScroll: {

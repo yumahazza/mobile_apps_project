@@ -38,7 +38,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const [loggingOut, setLoggingOut] = useState(false);
   const [activeModal, setActiveModal] = useState<
-    'info' | 'settings' | 'help' | null
+    'info' | 'settings' | null
   >(null);
 
   const initials = (activeUser.name || 'U')
@@ -167,6 +167,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             onPress={() => setActiveModal('settings')}
             style={({ pressed }) => [
               styles.menuItem,
+              styles.lastMenuItem,
               pressed && styles.pressed,
             ]}>
             <View style={styles.menuLeft}>
@@ -178,30 +179,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 />
               </View>
               <Text style={styles.menuLabel}>Pengaturan</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={APP_COLORS.textMuted}
-            />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setActiveModal('help')}
-            style={({ pressed }) => [
-              styles.menuItem,
-              styles.lastMenuItem,
-              pressed && styles.pressed,
-            ]}>
-            <View style={styles.menuLeft}>
-              <View style={styles.menuIconBox}>
-                <Ionicons
-                  name="help-circle-outline"
-                  size={19}
-                  color={APP_COLORS.primary}
-                />
-              </View>
-              <Text style={styles.menuLabel}>Bantuan</Text>
             </View>
             <Ionicons
               name="chevron-forward"
@@ -326,37 +303,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               title="Selesai"
               variant="primary"
               size="md"
-              onPress={() => setActiveModal(null)}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {/* Bantuan Modal */}
-      <Modal
-        visible={activeModal === 'help'}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setActiveModal(null)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
-            <Text style={styles.modalTitle}>Panduan Penggunaan</Text>
-
-            <Text style={styles.helpParagraph}>
-              1. Masuk menggunakan akun terdaftar.
-            </Text>
-            <Text style={styles.helpParagraph}>
-              2. Asisten mengelola jadwal, membuka sesi, memeriksa izin, dan melihat ulasan AI.
-            </Text>
-            <Text style={styles.helpParagraph}>
-              3. Praktikan melakukan presensi saat sesi dibuka, mengajukan izin, dan mengirim ulasan setelah sesi selesai.
-            </Text>
-
-            <CustomButton
-              title="Mengerti"
-              variant="primary"
-              size="md"
-              style={{ marginTop: APP_SPACING.md }}
               onPress={() => setActiveModal(null)}
             />
           </View>
@@ -545,13 +491,6 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
     flexShrink: 1,
     textAlign: 'right',
-  },
-  helpParagraph: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 20,
-    marginBottom: 8,
   },
   pressed: {
     backgroundColor: APP_COLORS.surfaceSubtle,
