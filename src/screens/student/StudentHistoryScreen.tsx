@@ -65,26 +65,6 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
     return Array.from(set);
   }, [enrichedLogs]);
 
-  const hadirCount = useMemo(
-    () => enrichedLogs.filter((log) => log.status === 'Hadir').length,
-    [enrichedLogs],
-  );
-
-  const izinCount = useMemo(
-    () => enrichedLogs.filter((log) => log.status === 'Izin').length,
-    [enrichedLogs],
-  );
-
-  const activeOrFinishedSchedulesCount = useMemo(
-    () => schedules.filter((schedule) => schedule.status !== 'BELUM_DIBUKA').length,
-    [schedules],
-  );
-
-  const attendancePercentage =
-    activeOrFinishedSchedulesCount > 0
-      ? Math.min(100, Math.round((hadirCount / activeOrFinishedSchedulesCount) * 100))
-      : 0;
-
   const filteredLogs = useMemo(() => {
     return enrichedLogs.filter((log) => {
       const courseName = (log.schedule?.courseName || '').toLowerCase();
@@ -118,44 +98,6 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {/* Ringkasan Kehadiran (#273287 + #D8E63C) */}
-        <View style={styles.summaryHeroCard}>
-          <View style={styles.summaryTop}>
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarText}>
-                {(activeUser.name || 'M').charAt(0).toUpperCase()}
-              </Text>
-            </View>
-            <View style={styles.profileInfo}>
-              <Text style={styles.profileName} numberOfLines={1}>
-                {activeUser.name}
-              </Text>
-              <Text style={styles.profileMeta}>
-                NIM {activeUser.nim || '-'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.metricsStrip}>
-            <View style={styles.metricCell}>
-              <Text style={styles.metricVal}>{hadirCount}</Text>
-              <Text style={styles.metricLabel}>Hadir</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metricCell}>
-              <Text style={styles.metricVal}>{izinCount}</Text>
-              <Text style={styles.metricLabel}>Izin</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricVal, styles.metricAccent]}>
-                {attendancePercentage}%
-              </Text>
-              <Text style={styles.metricLabel}>Kehadiran</Text>
-            </View>
-          </View>
-        </View>
-
         {/* Search Field */}
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={APP_COLORS.textSecondary} />
@@ -317,77 +259,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
+    paddingTop: APP_SPACING.sm,
     paddingBottom: APP_SPACING.xxl,
-  },
-  summaryHeroCard: {
-    padding: APP_SPACING.xl,
-    borderRadius: APP_RADIUS.hero,
-    backgroundColor: APP_COLORS.intergalactic,
-    marginBottom: APP_SPACING.lg,
-  },
-  summaryTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: APP_SPACING.md,
-  },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: APP_SPACING.md,
-  },
-  avatarText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.tetsuKon,
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  profileName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.white,
-  },
-  profileMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.heroTextMuted,
-    marginTop: 1,
-  },
-  metricsStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    borderRadius: APP_RADIUS.md,
-    paddingVertical: 10,
-  },
-  metricCell: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  metricDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: APP_COLORS.heroBorderSoft,
-  },
-  metricVal: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.white,
-  },
-  metricAccent: {
-    color: APP_COLORS.durantaYellow,
-  },
-  metricLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.heroTextMuted,
-    marginTop: 1,
   },
   searchBox: {
     flexDirection: 'row',
@@ -397,7 +270,7 @@ const styles = StyleSheet.create({
     borderColor: APP_COLORS.border,
     borderRadius: APP_RADIUS.md,
     paddingHorizontal: APP_SPACING.md,
-    height: 46,
+    height: 48,
     marginBottom: APP_SPACING.md,
   },
   searchInput: {

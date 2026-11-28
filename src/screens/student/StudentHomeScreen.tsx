@@ -7,6 +7,8 @@ import {
   Modal,
   Pressable,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
+import { useStudentFeedback } from '@/hooks/useRealtimeFeedback';
 import {
   subscribeToStudentAttendanceForSchedule,
 } from '@/services/attendanceService';
@@ -94,6 +97,13 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
     currentTodaySchedule?.id,
     activeUser?.id,
   );
+
+  const { feedback: todayFeedback } = useStudentFeedback(
+    currentTodaySchedule?.id,
+    activeUser?.id,
+  );
+
+  const [feedbackPopupVisible, setFeedbackPopupVisible] = useState(false);
 
   const [feedbackModal, setFeedbackModal] = useState<{
     visible: boolean;
@@ -423,18 +433,43 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                     </Text>
                   </Pressable>
                 )}
+
+                {currentTodaySchedule.status === 'SELESAI' &&
+                  (todayFeedback ? (
+                    <Pressable
+                      onPress={() => setFeedbackPopupVisible(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Lihat Pesan & Kesan"
+                      style={({ pressed }) => [
+                        styles.heroLeaveBtn,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Ionicons
+                        name="checkmark-done-outline"
+                        size={17}
+                        color={APP_COLORS.durantaYellow}
+                      />
+                      <Text style={styles.heroLeaveBtnText}>
+                        Lihat Pesan & Kesan
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <CustomButton
+                      title="Pesan & Kesan"
+                      variant="accent"
+                      size="md"
+                      leftIcon={
+                        <Ionicons
+                          name="chatbubbles-outline"
+                          size={17}
+                          color={APP_COLORS.tetsuKon}
+                        />
+                      }
+                      onPress={() => setFeedbackPopupVisible(true)}
+                    />
+                  ))}
               </View>
             </View>
-
-            {/* Pesan & Kesan setelah praktikum hari ini SELESAI */}
-            {currentTodaySchedule.status === 'SELESAI' && (
-              <FeedbackSection
-                scheduleId={currentTodaySchedule.id}
-                isSessionFinished={true}
-                studentId={activeUser.id}
-                studentName={activeUser.name}
-              />
-            )}
           </>
         ) : (
           <View style={styles.todayEmptyCard}>
@@ -538,6 +573,35 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
           </View>
         )}
       </ScrollView>
+
+      {/* Pop-up Pesan & Kesan di Tengah Layar */}
+      {currentTodaySchedule ? (
+        <Modal
+          visible={feedbackPopupVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setFeedbackPopupVisible(false)}>
+          <KeyboardAvoidingView
+            style={styles.feedbackPopupOverlay}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+            <Pressable
+              style={styles.feedbackPopupBackdrop}
+              onPress={() => setFeedbackPopupVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup pop-up pesan dan kesan"
+            />
+            <View style={styles.feedbackPopupContainer}>
+              <FeedbackSection
+                scheduleId={currentTodaySchedule.id}
+                isSessionFinished={currentTodaySchedule.status === 'SELESAI'}
+                studentId={activeUser.id}
+                studentName={activeUser.name}
+                onClose={() => setFeedbackPopupVisible(false)}
+              />
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+      ) : null}
 
       {/* Feedback Modal Presensi */}
       <Modal
@@ -1020,6 +1084,25 @@ const styles = StyleSheet.create({
     borderColor: APP_COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  feedbackPopupOverlay: {
+    flex: 1,
+    backgroundColor: APP_COLORS.scrim,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: APP_SPACING.lg,
+  },
+  feedbackPopupBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  feedbackPopupContainer: {
+    width: '100%',
+    maxWidth: 400,
+    zIndex: 1,
   },
   modalOverlay: {
     flex: 1,

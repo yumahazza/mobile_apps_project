@@ -295,3 +295,200 @@ export function buildMonthCalendarGrid(
   }
   return cells;
 }
+
+export function addCalendarDays(dateKey: string, deltaDays: number): string {
+  const base = dateKeyToLocalDate(dateKey);
+  if (!base) return dateKey;
+  const shifted = new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate() + deltaDays,
+  );
+  return toLocalDateKey(shifted);
+}
+
+/**
+ * Generates weekly practicum dates starting from `startDateKey` for `sessionCount` sessions.
+ * Example: start 2026-12-01 + 7 sessions -> 2026-12-01, 2026-12-08, ..., 2027-01-12.
+ */
+export function computeWeeklySessionDates(
+  startDateKey: string,
+  sessionCount: number,
+): string[] {
+  const safeCount = Math.max(1, Math.min(52, Math.floor(sessionCount || 1)));
+  if (!dateKeyToLocalDate(startDateKey)) return [];
+  const dates: string[] = [];
+  for (let i = 0; i < safeCount; i++) {
+    dates.push(addCalendarDays(startDateKey, i * 7));
+  }
+  return dates;
+}
+
+export function computeWeeklyEndDateKey(
+  startDateKey: string,
+  sessionCount: number,
+): string {
+  const safeCount = Math.max(1, Math.min(52, Math.floor(sessionCount || 1)));
+  return addCalendarDays(startDateKey, (safeCount - 1) * 7);
+}
+
+export function getIndonesianWeekdayName(dateKey: string): string {
+  const date = dateKeyToLocalDate(dateKey);
+  if (!date) return '';
+  return INDONESIAN_DAYS_FULL[date.getDay()];
+}
+
+export function formatMinutesToHHmm(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(totalMinutes)));
+  const hours = Math.floor(clamped / 60);
+  const minutes = clamped % 60;
+  return `${pad2(hours)}:${pad2(minutes)}`;
+}
+
+export function parseTimeRange(rawTime?: string | null): {
+  startMinutes: number;
+  endMinutes: number;
+} {
+  const fallback = { startMinutes: 8 * 60, endMinutes: 10 * 60 };
+  if (!rawTime) return fallback;
+  const match =
+    /^([01]\d|2[0-3]):([0-5]\d)\s*[-–]\s*([01]\d|2[0-3]):([0-5]\d)$/.exec(
+      rawTime.trim(),
+    );
+  if (!match) return fallback;
+  const startMinutes = Number(match[1]) * 60 + Number(match[2]);
+  const endMinutes = Number(match[3]) * 60 + Number(match[4]);
+  return { startMinutes, endMinutes };
+}
+
+export function formatTimeRange(
+  startMinutes: number,
+  endMinutes: number,
+): string {
+  return `${formatMinutesToHHmm(startMinutes)} - ${formatMinutesToHHmm(endMinutes)}`;
+}
+
+export function formatDurationLabel(durationMinutes: number): string {
+  if (durationMinutes <= 0) return 'Waktu selesai harus setelah waktu mulai';
+  const hours = Math.floor(durationMinutes / 60);
+  const mins = durationMinutes % 60;
+  if (hours > 0 && mins > 0) return `${hours} jam ${mins} menit`;
+  if (hours > 0) return `${hours} jam`;
+  return `${mins} menit`;
+}
+
+export interface PracticumSessionLike {
+  id: string;
+  courseName: string;
+  className: string;
+  assistantId?: string;
+  status: string;
+  seriesId?: string | null;
+  totalSessions?: number | null;
+}
+
+export interface StudentAttendanceLike {
+  scheduleId: string;
+  status: 'Hadir' | 'Izin' | 'Alfa';
+}
+
+export interface StudentPracticumAttendanceStats {
+  totalSessions: number;
+  hadirCount: number;
+  izinCount: number;
+  alfaCount: number;
+  upcomingCount: number;
+  hadirPercentage: number;
+  izinPercentage: number;
+  alfaPercentage: number;
+}
+
+function normalizeTextKey(value?: string | null): string {
+  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Computes a student's attendance breakdown (Hadir, Izin, Alfa & percentages) across
+ * all sessions belonging to the same practicum as `targetSchedule`.
+ * - Groups by `seriesId` when present; otherwise falls back to matching courseName + className + assistantId.
+ * - Percentages of Hadir, Izin, and Alfa are always calculated against the practicum's total session count.
+ * - Upcoming sessions (`BELUM_DIBUKA` / `DIBUKA` without a record) are tracked separately in `upcomingCount`
+ *   so they are not falsely counted as Alfa before the session finishes.
+ */
+export function calculateStudentPracticumAttendance(
+  targetSchedule: PracticumSessionLike,
+  allEnrolledSchedules: readonly PracticumSessionLike[],
+  studentHistory: readonly StudentAttendanceLike[],
+): StudentPracticumAttendanceStats {
+  const targetSeriesId = targetSchedule.seriesId?.trim() || '';
+  const targetCourse = normalizeTextKey(targetSchedule.courseName);
+  const targetClass = normalizeTextKey(targetSchedule.className);
+  const targetAssistant = (targetSchedule.assistantId ?? '').trim();
+
+  const matchedSessions = allEnrolledSchedules.filter((item) => {
+    if (targetSeriesId) {
+      return (item.seriesId?.trim() || '') === targetSeriesId;
+    }
+    const sameCourse = normalizeTextKey(item.courseName) === targetCourse;
+    const sameClass = normalizeTextKey(item.className) === targetClass;
+    const sameAssistant =
+      !targetAssistant || (item.assistantId ?? '').trim() === targetAssistant;
+    return sameCourse && sameClass && sameAssistant;
+  });
+
+  const sessions = matchedSessions.some((s) => s.id === targetSchedule.id)
+    ? matchedSessions
+    : [targetSchedule, ...matchedSessions];
+
+  const declaredTotal =
+    typeof targetSchedule.totalSessions === 'number' &&
+    targetSchedule.totalSessions > 0
+      ? Math.floor(targetSchedule.totalSessions)
+      : 0;
+  const totalSessions = Math.max(sessions.length, declaredTotal, 1);
+
+  const statusByScheduleId = new Map<string, 'Hadir' | 'Izin' | 'Alfa'>();
+  for (const record of studentHistory) {
+    if (!statusByScheduleId.has(record.scheduleId)) {
+      statusByScheduleId.set(record.scheduleId, record.status);
+    }
+  }
+
+  let hadirCount = 0;
+  let izinCount = 0;
+  let alfaCount = 0;
+  let upcomingCount = 0;
+
+  for (const session of sessions) {
+    const recordStatus = statusByScheduleId.get(session.id);
+    if (recordStatus === 'Hadir') {
+      hadirCount += 1;
+    } else if (recordStatus === 'Izin') {
+      izinCount += 1;
+    } else if (recordStatus === 'Alfa' || session.status === 'SELESAI') {
+      alfaCount += 1;
+    } else {
+      upcomingCount += 1;
+    }
+  }
+
+  // Account for any declared sessions not yet present in matched list as upcoming.
+  const remainingDeclared = Math.max(
+    0,
+    totalSessions - (hadirCount + izinCount + alfaCount + upcomingCount),
+  );
+  upcomingCount += remainingDeclared;
+
+  const toPct = (count: number) => Math.round((count / totalSessions) * 100);
+
+  return {
+    totalSessions,
+    hadirCount,
+    izinCount,
+    alfaCount,
+    upcomingCount,
+    hadirPercentage: toPct(hadirCount),
+    izinPercentage: toPct(izinCount),
+    alfaPercentage: toPct(alfaCount),
+  };
+}

@@ -19,12 +19,14 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
 } from '@react-native-firebase/firestore';
 import {
   getFirestoreDb,
   getSafeFirestoreDb,
 } from '@/services/firebaseClient';
 import type { SessionStatus } from '@/data/schedules';
+import { computeWeeklySessionDates } from '@/utils/scheduleDateUtils';
 
 const SCHEDULES_COLLECTION = 'schedules';
 const USERS_COLLECTION = 'users';
@@ -42,6 +44,9 @@ export interface PracticumSchedule {
   assistantName: string;
   enrolledStudents: string[];
   totalStudents: number;
+  seriesId?: string | null;
+  sessionNumber?: number | null;
+  totalSessions?: number | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -67,6 +72,9 @@ export type ScheduleRole = 'assistant' | 'student';
 
 function mapSchedule(id: string, raw: Record<string, unknown>): PracticumSchedule {
   const rawLabId = typeof raw.laboratoryId === 'string' ? raw.laboratoryId.trim() : '';
+  const rawSeriesId = typeof raw.seriesId === 'string' ? raw.seriesId.trim() : '';
+  const rawSessionNumber = Number(raw.sessionNumber);
+  const rawTotalSessions = Number(raw.totalSessions);
   return {
     id,
     courseName: String(raw.courseName ?? ''),
@@ -82,6 +90,15 @@ function mapSchedule(id: string, raw: Record<string, unknown>): PracticumSchedul
       ? raw.enrolledStudents.filter((uid): uid is string => typeof uid === 'string')
       : [],
     totalStudents: Number(raw.totalStudents ?? 0),
+    seriesId: rawSeriesId || null,
+    sessionNumber:
+      Number.isInteger(rawSessionNumber) && rawSessionNumber > 0
+        ? rawSessionNumber
+        : null,
+    totalSessions:
+      Number.isInteger(rawTotalSessions) && rawTotalSessions > 0
+        ? rawTotalSessions
+        : null,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -172,6 +189,74 @@ export function subscribeToPracticumSchedules(
   );
 }
 
+export const MAX_PRACTICUM_SESSIONS = 24;
+
+export interface CreateScheduleSeriesResult {
+  createdIds: string[];
+  dates: string[];
+  seriesId: string;
+}
+
+export async function createPracticumScheduleSeries(
+  input: ScheduleInput,
+  assistant: { uid: string; name: string },
+  sessionCount: number = 1,
+): Promise<CreateScheduleSeriesResult> {
+  const validationError = validateScheduleInput(input);
+  if (validationError) throw new Error(validationError);
+  if (!assistant.uid) throw new Error('UID asisten tidak tersedia.');
+
+  const normalizedCount = Math.floor(sessionCount);
+  if (
+    !Number.isFinite(normalizedCount) ||
+    normalizedCount < 1 ||
+    normalizedCount > MAX_PRACTICUM_SESSIONS
+  ) {
+    throw new Error(
+      `Jumlah sesi praktikum harus antara 1 hingga ${MAX_PRACTICUM_SESSIONS}.`,
+    );
+  }
+
+  const dates = computeWeeklySessionDates(input.date.trim(), normalizedCount);
+  if (dates.length !== normalizedCount) {
+    throw new Error('Tanggal mulai praktikum tidak valid.');
+  }
+
+  const db = getFirestoreDb();
+  const enrolledStudents = [...new Set(input.enrolledStudents)];
+  const laboratoryId = input.laboratoryId?.trim() || null;
+  const seriesId = `series_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const schedulesCollection = collection(db, SCHEDULES_COLLECTION);
+  const batch = writeBatch(db);
+  const createdIds: string[] = [];
+
+  dates.forEach((sessionDate, index) => {
+    const newDocRef = doc(schedulesCollection);
+    createdIds.push(newDocRef.id);
+    batch.set(newDocRef, {
+      courseName: input.courseName.trim(),
+      className: input.className.trim(),
+      room: input.room.trim(),
+      laboratoryId,
+      date: sessionDate,
+      time: input.time.trim(),
+      status: 'BELUM_DIBUKA',
+      assistantId: assistant.uid,
+      assistantName: assistant.name.trim() || 'Asisten Praktikum',
+      enrolledStudents,
+      totalStudents: enrolledStudents.length,
+      seriesId,
+      sessionNumber: index + 1,
+      totalSessions: normalizedCount,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+
+  await batch.commit();
+  return { createdIds, dates, seriesId };
+}
+
 export async function createPracticumSchedule(
   input: ScheduleInput,
   assistant: { uid: string; name: string },
@@ -195,6 +280,9 @@ export async function createPracticumSchedule(
     assistantName: assistant.name.trim() || 'Asisten Praktikum',
     enrolledStudents,
     totalStudents: enrolledStudents.length,
+    seriesId: null,
+    sessionNumber: 1,
+    totalSessions: 1,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

@@ -22,7 +22,6 @@ interface InteractiveScheduleCalendarProps {
   onSelectDate: (dateKey: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
-  onJumpToday: () => void;
 }
 
 export const InteractiveScheduleCalendar: React.FC<
@@ -36,7 +35,6 @@ export const InteractiveScheduleCalendar: React.FC<
   onSelectDate,
   onPrevMonth,
   onNextMonth,
-  onJumpToday,
 }) => {
   const cells = useMemo(
     () => buildMonthCalendarGrid(displayedYear, displayedMonth),
@@ -52,53 +50,39 @@ export const InteractiveScheduleCalendar: React.FC<
   }, [cells]);
 
   const monthLabel = `${INDONESIAN_MONTHS_FULL[displayedMonth]} ${displayedYear}`;
-  const isTodayVisibleAndSelected =
-    selectedDateKey === todayKey &&
-    todayKey.startsWith(
-      `${displayedYear}-${String(displayedMonth + 1).padStart(2, '0')}`,
-    );
 
   return (
     <View style={styles.card}>
-      {/* Header Bulan & Navigasi */}
+      {/* Header Bulan & Navigasi Panah Tanpa Background */}
       <View style={styles.headerRow}>
         <Pressable
           onPress={onPrevMonth}
+          hitSlop={6}
+          android_ripple={{ color: 'transparent' }}
           accessibilityRole="button"
           accessibilityLabel="Bulan sebelumnya"
           style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}>
           <Ionicons
             name="chevron-back"
-            size={18}
+            size={22}
             color={APP_COLORS.inkPrimary}
           />
         </Pressable>
 
-        <View style={styles.monthTitleCol}>
-          <Text style={styles.monthTitle}>{monthLabel}</Text>
-          {!isTodayVisibleAndSelected && (
-            <Pressable
-              onPress={onJumpToday}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Kembali ke hari ini"
-              style={({ pressed }) => [
-                styles.todayJumpPill,
-                pressed && styles.pressed,
-              ]}>
-              <Text style={styles.todayJumpText}>Hari Ini</Text>
-            </Pressable>
-          )}
-        </View>
+        <Text style={styles.monthTitle} numberOfLines={1}>
+          {monthLabel}
+        </Text>
 
         <Pressable
           onPress={onNextMonth}
+          hitSlop={6}
+          android_ripple={{ color: 'transparent' }}
           accessibilityRole="button"
           accessibilityLabel="Bulan berikutnya"
           style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}>
           <Ionicons
             name="chevron-forward"
-            size={18}
+            size={22}
             color={APP_COLORS.inkPrimary}
           />
         </Pressable>
@@ -127,59 +111,50 @@ export const InteractiveScheduleCalendar: React.FC<
                 <Pressable
                   key={cell.dateKey}
                   onPress={() => onSelectDate(cell.dateKey)}
+                  android_ripple={{ color: 'transparent' }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${cell.dayNumber} ${monthLabel}, ${
                     hasSchedule ? `${count} praktikum` : 'tidak ada praktikum'
                   }`}
-                  style={({ pressed }) => [
-                    styles.dayCell,
-                    pressed && styles.pressed,
-                  ]}>
-                  <View
-                    style={[
-                      styles.dayCircle,
-                      isToday && !isSelected && styles.dayCircleToday,
-                      isSelected && styles.dayCircleSelected,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.dayText,
-                        !cell.inCurrentMonth && styles.dayTextOutside,
-                        isToday && !isSelected && styles.dayTextToday,
-                        isSelected && styles.dayTextSelected,
-                      ]}>
-                      {cell.dayNumber}
-                    </Text>
-                  </View>
-                  <View style={styles.dotSlot}>
-                    {hasSchedule && (
+                  style={styles.dayCell}>
+                  {({ pressed }) => (
+                    <>
                       <View
                         style={[
-                          styles.scheduleDot,
-                          !cell.inCurrentMonth && styles.scheduleDotMuted,
-                          isSelected && styles.scheduleDotSelected,
-                        ]}
-                      />
-                    )}
-                  </View>
+                          styles.dayCircle,
+                          pressed && !isSelected && styles.dayCirclePressed,
+                          isToday && !isSelected && styles.dayCircleToday,
+                          isSelected && styles.dayCircleSelected,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.dayText,
+                            !cell.inCurrentMonth && styles.dayTextOutside,
+                            isToday && !isSelected && styles.dayTextToday,
+                            isSelected && styles.dayTextSelected,
+                          ]}>
+                          {cell.dayNumber}
+                        </Text>
+                      </View>
+                      <View style={styles.dotSlot}>
+                        {hasSchedule && (
+                          <View
+                            style={[
+                              styles.scheduleDot,
+                              !cell.inCurrentMonth && styles.scheduleDotMuted,
+                              isSelected && styles.scheduleDotSelected,
+                            ]}
+                          />
+                        )}
+                      </View>
+                    </>
+                  )}
                 </Pressable>
               );
             })}
           </View>
         ))}
-      </View>
-
-      {/* Legenda Ringkas */}
-      <View style={styles.legendRow}>
-        <View style={styles.legendItem}>
-          <View style={styles.legendDotActive} />
-          <Text style={styles.legendText}>Ada praktikum</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={styles.legendTodaySwatch} />
-          <Text style={styles.legendText}>Hari ini</Text>
-        </View>
       </View>
     </View>
   );
@@ -203,36 +178,17 @@ const styles = StyleSheet.create({
   navBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  monthTitleCol: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: APP_SPACING.sm,
-    gap: 4,
+    backgroundColor: 'transparent',
   },
   monthTitle: {
+    flex: 1,
     fontFamily: APP_FONTS.bold,
     fontSize: 16,
     color: APP_COLORS.inkPrimary,
     textAlign: 'center',
-  },
-  todayJumpPill: {
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: APP_RADIUS.pill,
-  },
-  todayJumpText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
+    paddingHorizontal: APP_SPACING.sm,
   },
   weekdayRow: {
     flexDirection: 'row',
@@ -264,21 +220,35 @@ const styles = StyleSheet.create({
   dayCircle: {
     width: 34,
     height: 34,
+    minWidth: 34,
+    minHeight: 34,
+    maxWidth: 34,
+    maxHeight: 34,
+    aspectRatio: 1,
     borderRadius: 17,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dayCirclePressed: {
+    backgroundColor: APP_COLORS.softBlue,
+  },
   dayCircleToday: {
     backgroundColor: APP_COLORS.nordicBreeze,
-    borderWidth: 1,
     borderColor: APP_COLORS.primary,
   },
   dayCircleSelected: {
     backgroundColor: APP_COLORS.primary,
+    borderColor: APP_COLORS.primary,
   },
   dayText: {
     fontFamily: APP_FONTS.semiBold,
     fontSize: 13,
+    lineHeight: 16,
+    textAlign: 'center',
+    includeFontPadding: false,
     color: APP_COLORS.inkPrimary,
   },
   dayTextOutside: {

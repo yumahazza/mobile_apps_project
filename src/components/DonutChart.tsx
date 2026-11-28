@@ -9,6 +9,12 @@ export interface DonutChartProps {
   izin: number;
   alfa: number;
   size?: number;
+  /** Jika diisi (> 0), menampilkan persentase masing-masing kategori (Hadir, Izin, Alfa) terhadap total ini. */
+  totalDenominator?: number;
+  /** Teks utama opsional di tengah lingkaran (mis. rasio "2/7"). Default menampilkan persentase. */
+  centerValue?: string;
+  /** Label kecil di bawah teks tengah lingkaran. Default "Hadir". */
+  centerSubLabel?: string;
 }
 
 export const DonutChart: React.FC<DonutChartProps> = ({
@@ -16,9 +22,12 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   hadir,
   izin,
   alfa,
-  size = 130,
+  size = 112,
+  totalDenominator,
+  centerValue,
+  centerSubLabel = 'Hadir',
 }) => {
-  const strokeWidth = 14;
+  const strokeWidth = 12;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
@@ -37,6 +46,16 @@ export const DonutChart: React.FC<DonutChartProps> = ({
       ? APP_COLORS.warning
       : APP_COLORS.danger;
 
+  const formatLegendValue = (count: number) => {
+    if (totalDenominator && totalDenominator > 0) {
+      const pct = Math.round((count / totalDenominator) * 100);
+      return `${count} (${pct}%)`;
+    }
+    return String(count);
+  };
+
+  const displayCenterText = centerValue ?? `${Math.round(safePercentage)}%`;
+
   return (
     <View style={styles.container}>
       <View
@@ -45,6 +64,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           height: size,
           alignItems: 'center',
           justifyContent: 'center',
+          flexShrink: 0,
         }}>
         <Svg
           width={size}
@@ -76,30 +96,66 @@ export const DonutChart: React.FC<DonutChartProps> = ({
         </Svg>
 
         <View pointerEvents="none" style={styles.percentOverlay}>
-          <Text style={styles.percentText}>
-            {Math.round(safePercentage)}%
+          <Text
+            style={styles.percentText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}>
+            {displayCenterText}
           </Text>
-          <Text style={styles.percentSubLabel}>Hadir</Text>
+          <Text style={styles.percentSubLabel} numberOfLines={1}>
+            {centerSubLabel}
+          </Text>
         </View>
       </View>
 
       <View style={styles.legendContainer}>
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: APP_COLORS.opened }]} />
-          <Text style={styles.legendLabel}>Hadir</Text>
-          <Text style={styles.legendValue}>{hadir}</Text>
+          <View style={styles.legendLabelGroup}>
+            <View style={[styles.dot, { backgroundColor: APP_COLORS.opened }]} />
+            <Text style={styles.legendLabel} numberOfLines={1}>
+              Hadir
+            </Text>
+          </View>
+          <Text
+            style={styles.legendValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}>
+            {formatLegendValue(hadir)}
+          </Text>
         </View>
 
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: APP_COLORS.warning }]} />
-          <Text style={styles.legendLabel}>Izin</Text>
-          <Text style={styles.legendValue}>{izin}</Text>
+          <View style={styles.legendLabelGroup}>
+            <View style={[styles.dot, { backgroundColor: APP_COLORS.warning }]} />
+            <Text style={styles.legendLabel} numberOfLines={1}>
+              Izin
+            </Text>
+          </View>
+          <Text
+            style={styles.legendValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}>
+            {formatLegendValue(izin)}
+          </Text>
         </View>
 
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: APP_COLORS.danger }]} />
-          <Text style={styles.legendLabel}>Alfa</Text>
-          <Text style={styles.legendValue}>{alfa}</Text>
+          <View style={styles.legendLabelGroup}>
+            <View style={[styles.dot, { backgroundColor: APP_COLORS.danger }]} />
+            <Text style={styles.legendLabel} numberOfLines={1}>
+              Alfa
+            </Text>
+          </View>
+          <Text
+            style={styles.legendValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}>
+            {formatLegendValue(alfa)}
+          </Text>
         </View>
       </View>
     </View>
@@ -110,7 +166,8 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
+    gap: APP_SPACING.md,
     paddingVertical: APP_SPACING.md,
     paddingHorizontal: APP_SPACING.md,
     backgroundColor: APP_COLORS.white,
@@ -119,51 +176,66 @@ const styles = StyleSheet.create({
   percentOverlay: {
     position: 'absolute',
     top: 0,
-    left: 0,
-    right: 0,
+    left: 12,
+    right: 12,
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   percentText: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 22,
-    lineHeight: 26,
+    fontSize: 20,
+    lineHeight: 24,
     color: APP_COLORS.inkPrimary,
+    textAlign: 'center',
   },
   percentSubLabel: {
     fontFamily: APP_FONTS.medium,
     fontSize: 11,
     color: APP_COLORS.textSecondary,
     marginTop: 1,
+    textAlign: 'center',
   },
   legendContainer: {
+    flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
-    gap: APP_SPACING.md,
-    minWidth: 110,
+    gap: 10,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
+    gap: 10,
+  },
+  legendLabelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
+    flexShrink: 0,
   },
   dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginRight: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
   },
   legendLabel: {
-    flex: 1,
     fontFamily: APP_FONTS.medium,
     fontSize: 13,
     color: APP_COLORS.textSecondary,
+    textAlign: 'right',
+    minWidth: 38,
   },
   legendValue: {
     fontFamily: APP_FONTS.bold,
-    fontSize: 14,
+    fontSize: 13,
     color: APP_COLORS.inkPrimary,
-    marginLeft: 12,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+    minWidth: 56,
   },
 });
 
