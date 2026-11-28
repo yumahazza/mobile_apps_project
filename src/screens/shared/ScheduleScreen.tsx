@@ -27,6 +27,7 @@ import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   dateKeyToLocalDate,
   formatFullIndonesianDate,
+  formatShortIndonesianDate,
   parseScheduleDateKey,
   toLocalDateKey,
 } from '@/utils/scheduleDateUtils';
@@ -35,7 +36,7 @@ import { useLaboratories } from '@/hooks/useLaboratories';
 import { resolveLaboratoryForSchedule } from '@/services/laboratoryService';
 import type { Laboratory } from '@/types/laboratory';
 import {
-  createPracticumSchedule,
+  createPracticumScheduleSeries,
   deletePracticumSchedule,
   getStudentDirectory,
   PracticumSchedule,
@@ -246,15 +247,30 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     try {
       if (editingSchedule) {
         await updatePracticumSchedule(editingSchedule.id, form);
+        handleSelectDate(form.date);
         setModalVisible(false);
-        Alert.alert('Berhasil', 'Jadwal berhasil diperbarui.');
+        Alert.alert('Berhasil', 'Sesi praktikum berhasil diperbarui.');
       } else {
-        await createPracticumSchedule(form, {
-          uid: activeUser.id,
-          name: activeUser.name,
-        });
+        const result = await createPracticumScheduleSeries(
+          form,
+          {
+            uid: activeUser.id,
+            name: activeUser.name,
+          },
+          sessionCount,
+        );
+        handleSelectDate(form.date);
         setModalVisible(false);
-        Alert.alert('Berhasil', 'Jadwal baru berhasil dibuat.');
+        const firstDateLabel = formatShortIndonesianDate(result.dates[0]);
+        const lastDateLabel = formatShortIndonesianDate(
+          result.dates[result.dates.length - 1],
+        );
+        Alert.alert(
+          'Berhasil',
+          result.dates.length > 1
+            ? `${result.dates.length} sesi praktikum berhasil dijadwalkan (${firstDateLabel} s.d. ${lastDateLabel}).`
+            : `Jadwal praktikum berhasil dibuat untuk ${firstDateLabel}.`,
+        );
       }
     } catch (err) {
       const message =
@@ -420,7 +436,13 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                 </View>
 
                 <Text style={styles.metaText} numberOfLines={1}>
-                  {schedule.className} · {schedule.room} · {schedule.totalStudents} peserta
+                  {schedule.className} · {schedule.room}
+                  {schedule.sessionNumber &&
+                  schedule.totalSessions &&
+                  schedule.totalSessions > 1
+                    ? ` · Sesi ${schedule.sessionNumber}/${schedule.totalSessions}`
+                    : ''}
+                  {` · ${schedule.totalStudents} peserta`}
                 </Text>
 
                 <View style={styles.cardBottomRow}>
@@ -492,9 +514,20 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
-                {editingSchedule ? 'Ubah Jadwal' : 'Jadwal Baru'}
-              </Text>
+              <View style={styles.modalHeaderCopy}>
+                <Text style={styles.modalTitle}>
+                  {editingSchedule ? 'Ubah Sesi Praktikum' : 'Jadwal Baru'}
+                </Text>
+                {editingSchedule?.sessionNumber &&
+                editingSchedule?.totalSessions &&
+                editingSchedule.totalSessions > 1 ? (
+                  <Text style={styles.modalSubTitle}>
+                    Sesi {editingSchedule.sessionNumber} dari{' '}
+                    {editingSchedule.totalSessions} (perubahan hanya berlaku untuk
+                    sesi ini)
+                  </Text>
+                ) : null}
+              </View>
               <Pressable
                 onPress={() => setModalVisible(false)}
                 hitSlop={10}
@@ -643,7 +676,13 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                 </View>
               )}
               <CustomButton
-                title={editingSchedule ? 'Simpan Perubahan' : 'Simpan Jadwal'}
+                title={
+                  editingSchedule
+                    ? 'Simpan Perubahan'
+                    : sessionCount > 1
+                      ? `Simpan ${sessionCount} Sesi`
+                      : 'Simpan Jadwal'
+                }
                 variant="primary"
                 size="lg"
                 loading={saving}
@@ -902,12 +941,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: APP_SPACING.md,
+  },
+  modalHeaderCopy: {
+    flex: 1,
   },
   modalTitle: {
     fontFamily: APP_FONTS.bold,
     fontSize: 19,
     color: APP_COLORS.inkPrimary,
+  },
+  modalSubTitle: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textSecondary,
+    marginTop: 2,
   },
   closeCircleBtn: {
     width: 38,
