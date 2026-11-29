@@ -1,20 +1,29 @@
 /**
- * Fritz — Firebase Cloud Functions v2 untuk Push Notification Otomatis (Sprint 3)
+ * Fritz — Firebase Cloud Functions v2 untuk Payment Gateway Midtrans Sandbox & Push Notification (Sprint 3 & 4)
  *
- * Pemicu Firestore tepercaya (server-side, tanpa kredensial server di aplikasi client):
- * 1. onScheduleUpdated -> Notifikasi pembukaan sesi (status -> DIBUKA) & perubahan jadwal
- * 2. onLeaveRequestUpdated -> Notifikasi keputusan pengajuan izin (DITERIMA / DITOLAK)
+ * Ekspor fungsi server-side tepercaya (tanpa menyimpan kredensial server di aplikasi client):
+ * - Sprint 3: `onScheduleUpdated`, `onLeaveRequestUpdated`
+ * - Sprint 4: `paymentsApi` (`/payments/create`, `/payments/:paymentId`, `/payments/webhook`, `/payments/finance-summary`),
+ *             `onFineCreated`, `onPaymentUpdated`
  */
 
-const { onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const {
+  onDocumentCreated,
+  onDocumentUpdated,
+} = require('firebase-functions/v2/firestore');
+const { onRequest } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const {
   evaluateSessionOpenedTrigger,
   evaluateScheduleUpdatedTrigger,
   evaluateLeaveDecisionTrigger,
+  evaluateFineCreatedTrigger,
+  evaluatePaymentStatusTrigger,
   dispatchNotificationsToRecipients,
 } = require('./notificationTriggers');
+const { createMidtransGatewayClient } = require('./paymentGateway');
+const { handlePaymentHttpRequest } = require('./paymentHandlers');
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -31,8 +40,40 @@ function getDeliveryDeps() {
   };
 }
 
+function getPaymentDeps() {
+  const deliveryDeps = getDeliveryDeps();
+  return {
+    ...deliveryDeps,
+    auth: admin.auth(),
+    gateway: createMidtransGatewayClient({ env: process.env }),
+    env: process.env,
+    onPaymentTransition: async ({ before, after, paymentId }) => {
+      const dispatch = evaluatePaymentStatusTrigger(before, after, paymentId);
+      if (dispatch) {
+        await dispatchNotificationsToRecipients(dispatch, deliveryDeps);
+      }
+    },
+  };
+}
+
 /**
- * Trigger Firestore pada koleksi `schedules/{scheduleId}`:
+ * Endpoint HTTPS Pembayaran Midtrans Sandbox (`S4-F01`–`S4-F03`):
+ * - `POST /payments/create`
+ * - `POST /payments/webhook`
+ * - `GET  /payments/:paymentId`
+ * - `GET  /payments/finance-summary?courseId=...`
+ */
+exports.paymentsApi = onRequest(
+  {
+    region: REGION,
+  },
+  async (req, res) => {
+    await handlePaymentHttpRequest(req, res, getPaymentDeps());
+  },
+);
+
+/**
+ * Trigger Firestore pada koleksi `schedules/{scheduleId}` (Sprint 3):
  * - Mengirim notifikasi pembukaan sesi ketika status berubah menjadi `DIBUKA`.
  * - Mengirim notifikasi perubahan jadwal ketika detail jadwal/peserta berubah.
  */
@@ -71,9 +112,8 @@ exports.onScheduleUpdated = onDocumentUpdated(
 );
 
 /**
- * Trigger Firestore pada koleksi `leave_requests/{leaveId}`:
- * - Mengirim notifikasi keputusan izin ketika status berubah dari `MENUNGGU`
- *   menjadi `DITERIMA` atau `DITOLAK`, hanya kepada Praktikan yang mengajukan.
+ * Trigger Firestore pada koleksi `leave_requests/{leaveId}` (Sprint 3):
+ * - Mengirim notifikasi keputusan izin (`DITERIMA` / `DITOLAK`) hanya ke Praktikan pengaju.
  */
 exports.onLeaveRequestUpdated = onDocumentUpdated(
   {
@@ -98,6 +138,57 @@ exports.onLeaveRequestUpdated = onDocumentUpdated(
     logger.info('Notifikasi keputusan izin diproses', {
       leaveId,
       type: leaveDecision.type,
+      ...result,
+    });
+  },
+);
+
+/**
+ * Trigger Firestore pada pembuatan dokumen tagihan baru `fines/{fineId}` (`S4-F04`):
+ * - Mengirim `FINE_CREATED` secara idempotent hanya kepada `studentId` pemilik tagihan.
+ */
+exports.onFineCreated = onDocumentCreated(
+  {
+    document: 'fines/{fineId}',
+    region: REGION,
+  },
+  async (event) => {
+    const fineData = event.data ? event.data.data() : null;
+    const fineId = event.params.fineId;
+    if (!fineData) return;
+
+    const dispatch = evaluateFineCreatedTrigger(fineData, fineId);
+    if (!dispatch) return;
+
+    const result = await dispatchNotificationsToRecipients(dispatch, getDeliveryDeps());
+    logger.info('Notifikasi tagihan denda baru diproses', { fineId, ...result });
+  },
+);
+
+/**
+ * Trigger Firestore pada pembaruan dokumen `payments/{paymentId}` (`S4-F04`):
+ * - Mengirim `PAYMENT_SUCCESS`, `PAYMENT_FAILED`, atau `PAYMENT_ACTION_REQUIRED` secara idempotent
+ *   (aman terhadap pemanggilan ganda berkat ledger ID deterministik).
+ */
+exports.onPaymentUpdated = onDocumentUpdated(
+  {
+    document: 'payments/{paymentId}',
+    region: REGION,
+  },
+  async (event) => {
+    const before = event.data && event.data.before ? event.data.before.data() : null;
+    const after = event.data && event.data.after ? event.data.after.data() : null;
+    const paymentId = event.params.paymentId;
+
+    if (!after) return;
+
+    const dispatch = evaluatePaymentStatusTrigger(before, after, paymentId);
+    if (!dispatch) return;
+
+    const result = await dispatchNotificationsToRecipients(dispatch, getDeliveryDeps());
+    logger.info('Notifikasi status pembayaran diproses', {
+      paymentId,
+      type: dispatch.type,
       ...result,
     });
   },

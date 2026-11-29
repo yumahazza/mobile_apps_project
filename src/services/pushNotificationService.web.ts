@@ -27,6 +27,7 @@ import {
 import { getApp } from '@/compat/firebase-app.web';
 import { getSafeFirestoreDb } from '@/services/firebaseClient';
 import {
+  createNotificationDeduplicator,
   isNotificationForUser,
   isValidNotificationType,
 } from '@/services/notificationTriggerRules';
@@ -304,9 +305,15 @@ export function parseRemoteMessageToPayload(
     ? rawType
     : 'SESSION_OPENED';
 
+  const fineId = readDataString(data, 'fineId') || undefined;
+  const paymentId = readDataString(data, 'paymentId') || undefined;
+  const eventKey = readDataString(data, 'eventKey') || undefined;
   const relatedId =
-    readDataString(data, 'relatedId') || readDataString(data, 'scheduleId');
-  const scheduleId = readDataString(data, 'scheduleId') || relatedId;
+    readDataString(data, 'relatedId') ||
+    fineId ||
+    readDataString(data, 'scheduleId');
+  const scheduleId =
+    readDataString(data, 'scheduleId') || (fineId ? '' : relatedId);
   const recipientUid = readDataString(data, 'recipientUid') || undefined;
 
   return {
@@ -319,6 +326,9 @@ export function parseRemoteMessageToPayload(
     type,
     relatedId,
     scheduleId: scheduleId || undefined,
+    fineId,
+    paymentId,
+    eventKey,
     recipientUid,
   };
 }
@@ -395,6 +405,7 @@ export function setupUserPushNotifications(
   let isActive = true;
   let currentToken: string | null = null;
   const unsubscribers: (() => void)[] = [];
+  const foregroundDeduplicator = createNotificationDeduplicator();
 
   const emitState = (state: PushRegistrationState) => {
     if (isActive) {
@@ -520,7 +531,11 @@ export function setupUserPushNotifications(
       const unsub = onMessage(messaging, (payload) => {
         if (!isActive) return;
         const parsed = parseRemoteMessageToPayload(payload);
-        if (parsed && isNotificationForUser(parsed, uid)) {
+        if (
+          parsed &&
+          isNotificationForUser(parsed, uid) &&
+          foregroundDeduplicator.shouldProcess(parsed)
+        ) {
           void displayForegroundNotification(parsed);
           callbacks.onForegroundMessage?.(parsed);
         }
