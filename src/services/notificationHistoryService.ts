@@ -61,6 +61,23 @@ export function mapFirestoreNotification(
     ? raw.type
     : 'SESSION_OPENED';
 
+  const scheduleId =
+    typeof raw.scheduleId === 'string' && raw.scheduleId.trim()
+      ? raw.scheduleId.trim()
+      : undefined;
+  const fineId =
+    typeof raw.fineId === 'string' && raw.fineId.trim()
+      ? raw.fineId.trim()
+      : undefined;
+  const paymentId =
+    typeof raw.paymentId === 'string' && raw.paymentId.trim()
+      ? raw.paymentId.trim()
+      : undefined;
+  const eventKey =
+    typeof raw.eventKey === 'string' && raw.eventKey.trim()
+      ? raw.eventKey.trim()
+      : undefined;
+
   return {
     id: String(raw.id || docId),
     recipientUid: String(raw.recipientUid ?? ''),
@@ -68,6 +85,10 @@ export function mapFirestoreNotification(
     body: String(raw.body ?? ''),
     type,
     relatedId: String(raw.relatedId ?? ''),
+    ...(scheduleId ? { scheduleId } : {}),
+    ...(fineId ? { fineId } : {}),
+    ...(paymentId ? { paymentId } : {}),
+    ...(eventKey ? { eventKey } : {}),
     createdAt: `${createdParsed.dateStr} · ${createdParsed.timeStr}`,
     rawCreatedAt: raw.createdAt ?? null,
     readAt: readParsed ? `${readParsed.dateStr} · ${readParsed.timeStr}` : null,
