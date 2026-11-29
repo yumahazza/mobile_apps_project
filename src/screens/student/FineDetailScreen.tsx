@@ -19,13 +19,14 @@ import { EmptyState } from '@/components/EmptyState';
 import { PaymentToneBadge } from '@/components/PaymentToneBadge';
 import { ResponsiveContainer } from '@/components/ResponsiveContainer';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useStudentFineDetail } from '@/hooks/useStudentFines';
 import { useStudentPayments } from '@/hooks/useStudentPayments';
 import type { NavigationProp } from '@/navigation/navigationTypes';
@@ -55,6 +56,8 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
   navigation,
 }) => {
   const { activeUser } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const fineId = String(navigation.params?.fineId ?? '').trim();
 
   const {
@@ -300,7 +303,7 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
           />
         ) : fineLoading ? (
           <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Memuat rincian tagihan...</Text>
           </View>
         ) : fineError ? (
@@ -378,10 +381,12 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
                   fine.courseId ||
                   '-'
                 }
+                styles={styles}
               />
               <DetailRow
                 label="Laboratorium"
                 value={fine.laboratoryName || fine.laboratoryId || '-'}
+                styles={styles}
               />
               <DetailRow
                 label="Jadwal Sesi"
@@ -389,6 +394,7 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
                   [fine.sessionDate, fine.sessionTime].filter(Boolean).join(' · ') ||
                   '-'
                 }
+                styles={styles}
               />
               {fine.lateMinutes !== null ? (
                 <DetailRow
@@ -398,23 +404,27 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
                       ? ` (Toleransi ${fine.gracePeriodMinutes} menit)`
                       : ''
                   }`}
+                  styles={styles}
                 />
               ) : null}
               <DetailRow
                 label="Dibuat Pada"
                 value={fine.createdAtLabel || '-'}
+                styles={styles}
               />
               {fine.status === 'paid' ? (
                 <DetailRow
                   label="Tanggal Lunas"
                   value={fine.paidAtLabel || '-'}
                   isLast
+                  styles={styles}
                 />
               ) : (
                 <DetailRow
                   label="Kebijakan"
                   value={getFineStatusMeta(fine.status).description}
                   isLast
+                  styles={styles}
                 />
               )}
             </View>
@@ -430,7 +440,7 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
                   <Ionicons
                     name="card-outline"
                     size={18}
-                    color={APP_COLORS.white}
+                    color={colors.white}
                   />
                 }
                 onPress={() => void handlePayPress()}
@@ -455,8 +465,8 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
                     size={17}
                     color={
                       actionState.mode === 'reconcile_pending'
-                        ? APP_COLORS.white
-                        : APP_COLORS.primary
+                        ? colors.white
+                        : colors.primary
                     }
                   />
                 }
@@ -497,216 +507,218 @@ const DetailRow: React.FC<{
   label: string;
   value: string;
   isLast?: boolean;
-}> = ({ label, value, isLast = false }) => (
+  styles: ReturnType<typeof createStyles>;
+}> = ({ label, value, isLast = false, styles }) => (
   <View style={[styles.detailRow, isLast && styles.lastDetailRow]}>
     <Text style={styles.detailLabel}>{label}</Text>
     <Text style={styles.detailValue}>{value}</Text>
   </View>
 );
 
-const styles = StyleSheet.create({
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.md,
-    paddingBottom: APP_SPACING.xxxl,
-    gap: APP_SPACING.md,
-  },
-  centerBox: {
-    paddingVertical: APP_SPACING.xxxl,
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  heroCard: {
-    backgroundColor: APP_COLORS.surface,
-    borderRadius: APP_RADIUS.hero,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.xs,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  fineIdText: {
-    flex: 1,
-    textAlign: 'right',
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  heroAmount: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 28,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 6,
-  },
-  heroCourse: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  heroHelper: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: APP_COLORS.textSecondary,
-  },
-  feedbackBanner: {
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    padding: APP_SPACING.md,
-  },
-  feedbackSuccess: {
-    backgroundColor: APP_COLORS.openedSoft,
-    borderColor: APP_COLORS.openedBorder,
-  },
-  feedbackError: {
-    backgroundColor: APP_COLORS.dangerSoft,
-    borderColor: APP_COLORS.dangerBorder,
-  },
-  feedbackInfo: {
-    backgroundColor: APP_COLORS.infoSoft,
-    borderColor: APP_COLORS.infoBorder,
-  },
-  feedbackText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  feedbackSuccessText: {
-    color: APP_COLORS.opened,
-  },
-  feedbackErrorText: {
-    color: APP_COLORS.dangerText,
-  },
-  feedbackInfoText: {
-    color: APP_COLORS.info,
-  },
-  detailCard: {
-    backgroundColor: APP_COLORS.surface,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.sm,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  detailRow: {
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-    gap: 3,
-  },
-  lastDetailRow: {
-    borderBottomWidth: 0,
-    paddingBottom: 0,
-  },
-  detailLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  detailValue: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 19,
-  },
-  historySection: {
-    gap: APP_SPACING.sm,
-    marginTop: 4,
-  },
-  historyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  allHistoryLink: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-  },
-  emptyAttemptsBox: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.divider,
-    padding: APP_SPACING.md,
-  },
-  emptyAttemptsText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  attemptsList: {
-    gap: APP_SPACING.sm,
-  },
-  attemptCard: {
-    backgroundColor: APP_COLORS.surface,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.md,
-    gap: APP_SPACING.xs,
-  },
-  attemptTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  attemptInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  attemptOrderId: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  attemptMeta: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-  },
-  attemptBottomRow: {
-    marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  attemptAmount: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  attemptActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  inlineLinkBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: APP_RADIUS.sm,
-    backgroundColor: APP_COLORS.softBlue,
-  },
-  inlineLinkText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    centerBox: {
+      paddingVertical: APP_SPACING.xxxl,
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    heroCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.hero,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    heroTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    fineIdText: {
+      flex: 1,
+      textAlign: 'right',
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    heroAmount: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 28,
+      color: colors.inkPrimary,
+      marginTop: 6,
+    },
+    heroCourse: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    heroHelper: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textSecondary,
+    },
+    feedbackBanner: {
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      padding: APP_SPACING.md,
+    },
+    feedbackSuccess: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.openedBorder,
+    },
+    feedbackError: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.dangerBorder,
+    },
+    feedbackInfo: {
+      backgroundColor: colors.infoSoft,
+      borderColor: colors.infoBorder,
+    },
+    feedbackText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+    feedbackSuccessText: {
+      color: colors.opened,
+    },
+    feedbackErrorText: {
+      color: colors.dangerText,
+    },
+    feedbackInfoText: {
+      color: colors.info,
+    },
+    detailCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.sm,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    detailRow: {
+      paddingVertical: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+      gap: 3,
+    },
+    lastDetailRow: {
+      borderBottomWidth: 0,
+      paddingBottom: 0,
+    },
+    detailLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    detailValue: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      lineHeight: 19,
+    },
+    historySection: {
+      gap: APP_SPACING.sm,
+      marginTop: 4,
+    },
+    historyHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    allHistoryLink: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    emptyAttemptsBox: {
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      padding: APP_SPACING.md,
+    },
+    emptyAttemptsText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    attemptsList: {
+      gap: APP_SPACING.sm,
+    },
+    attemptCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.md,
+      gap: APP_SPACING.xs,
+    },
+    attemptTopRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    attemptInfo: {
+      flex: 1,
+      gap: 2,
+    },
+    attemptOrderId: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    attemptMeta: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    attemptBottomRow: {
+      marginTop: 4,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    attemptAmount: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    attemptActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    inlineLinkBtn: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: APP_RADIUS.sm,
+      backgroundColor: colors.softBlue,
+    },
+    inlineLinkText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+  });

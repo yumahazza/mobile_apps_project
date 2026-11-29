@@ -3,7 +3,7 @@
  * Clean white or tinted container aligned with DESIGN_ANTI_AI_SLOP_GUIDELINES.md
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Pressable,
@@ -11,7 +11,13 @@ import {
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { APP_COLORS, APP_RADIUS, APP_SPACING, APP_SHADOWS } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import {
+  APP_RADIUS,
+  APP_SPACING,
+  APP_SHADOWS,
+  type ThemeColors,
+} from '@/constants/theme';
 
 export interface CardProps {
   children: React.ReactNode;
@@ -34,10 +40,13 @@ export const Card: React.FC<CardProps> = ({
   highlighted = false,
   accessibilityLabel,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const cardStyle: ViewStyle = {
     padding,
-    borderColor: highlighted ? APP_COLORS.primary : APP_COLORS.border,
-    backgroundColor: APP_COLORS.white,
+    borderColor: highlighted ? colors.primary : colors.border,
+    backgroundColor: colors.white,
   };
 
   const content = (
@@ -73,27 +82,28 @@ export const Card: React.FC<CardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  pressed: {
-    opacity: 0.9,
-  },
-  header: {
-    marginBottom: APP_SPACING.md,
-  },
-  body: {
-    width: '100%',
-  },
-  footer: {
-    marginTop: APP_SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    paddingTop: APP_SPACING.md,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      overflow: 'hidden',
+    },
+    pressed: {
+      opacity: 0.9,
+    },
+    header: {
+      marginBottom: APP_SPACING.md,
+    },
+    body: {
+      width: '100%',
+    },
+    footer: {
+      marginTop: APP_SPACING.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: APP_SPACING.md,
+    },
+  });
 
 export default Card;

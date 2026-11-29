@@ -13,11 +13,12 @@ import {
   parseTimeRange,
   toLocalDateKey,
 } from '@/utils/scheduleDateUtils';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface ScheduleDateTimePickerProps {
@@ -52,6 +53,8 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
   onChangeTime,
   onChangeSessionCount,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const todayKey = useMemo(() => toLocalDateKey(), []);
   const activeDateKey = dateKeyToLocalDate(date) ? date : todayKey;
 
@@ -184,7 +187,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
             <Ionicons
               name="calendar-outline"
               size={18}
-              color={APP_COLORS.primary}
+              color={colors.primary}
             />
           </View>
           <View style={styles.selectorTextCol}>
@@ -198,7 +201,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
           <Ionicons
             name={calendarOpen ? 'chevron-up' : 'chevron-down'}
             size={18}
-            color={APP_COLORS.textSecondary}
+            color={colors.textSecondary}
           />
         </Pressable>
 
@@ -238,8 +241,8 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
                 size={18}
                 color={
                   sessionCount <= MIN_SESSIONS
-                    ? APP_COLORS.neutral400
-                    : APP_COLORS.inkPrimary
+                    ? colors.neutral400
+                    : colors.inkPrimary
                 }
               />
             </Pressable>
@@ -268,8 +271,8 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
                 size={18}
                 color={
                   sessionCount >= MAX_SESSIONS
-                    ? APP_COLORS.neutral400
-                    : APP_COLORS.inkPrimary
+                    ? colors.neutral400
+                    : colors.inkPrimary
                 }
               />
             </Pressable>
@@ -307,7 +310,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
               <Ionicons
                 name="flag-outline"
                 size={17}
-                color={APP_COLORS.primary}
+                color={colors.primary}
               />
             </View>
             <View style={styles.endDateCopy}>
@@ -363,7 +366,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
               <Ionicons
                 name="time-outline"
                 size={16}
-                color={APP_COLORS.primary}
+                color={colors.primary}
               />
               <Text style={styles.timeCardValue}>
                 {formatMinutesToHHmm(startMinutes)}
@@ -376,7 +379,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
             <Ionicons
               name="arrow-forward"
               size={15}
-              color={APP_COLORS.textMuted}
+              color={colors.textMuted}
             />
           </View>
 
@@ -395,7 +398,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
               <Ionicons
                 name="time-outline"
                 size={16}
-                color={isTimeRangeValid ? APP_COLORS.primary : APP_COLORS.danger}
+                color={isTimeRangeValid ? colors.primary : colors.danger}
               />
               <Text
                 style={[
@@ -443,7 +446,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
                     <Ionicons
                       name="remove"
                       size={18}
-                      color={APP_COLORS.inkPrimary}
+                      color={colors.inkPrimary}
                     />
                   </Pressable>
                   <Text style={styles.dialNumber}>
@@ -460,7 +463,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
                     <Ionicons
                       name="add"
                       size={18}
-                      color={APP_COLORS.inkPrimary}
+                      color={colors.inkPrimary}
                     />
                   </Pressable>
                 </View>
@@ -483,7 +486,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
                     <Ionicons
                       name="remove"
                       size={18}
-                      color={APP_COLORS.inkPrimary}
+                      color={colors.inkPrimary}
                     />
                   </Pressable>
                   <Text style={styles.dialNumber}>
@@ -500,7 +503,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
                     <Ionicons
                       name="add"
                       size={18}
-                      color={APP_COLORS.inkPrimary}
+                      color={colors.inkPrimary}
                     />
                   </Pressable>
                 </View>
@@ -566,323 +569,324 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  wrapper: {
-    gap: 2,
-  },
-  fieldGroup: {
-    marginBottom: 14,
-  },
-  fieldLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 6,
-  },
-  selectorCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 54,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  selectorCardActive: {
-    borderColor: APP_COLORS.primary,
-    borderWidth: 1.5,
-  },
-  selectorIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectorTextCol: {
-    flex: 1,
-  },
-  selectorValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  selectorSub: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-  },
-  inlineCalendarWrap: {
-    marginTop: 10,
-  },
-  sessionStepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    padding: 8,
-  },
-  stepperBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperBtnDisabled: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  stepperValueBox: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  stepperValueText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-  },
-  stepperSubText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-    textAlign: 'center',
-  },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-  },
-  presetChip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  presetChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  presetChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-  },
-  presetChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  endDateBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginTop: 10,
-    padding: 12,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.softBlue,
-    borderWidth: 1,
-    borderColor: APP_COLORS.infoBorder,
-  },
-  endDateIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: APP_COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  endDateCopy: {
-    flex: 1,
-  },
-  endDateLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  endDateValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 2,
-  },
-  endDateHint: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    lineHeight: 16,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  timeHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 6,
-  },
-  durationPill: {
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  durationPillError: {
-    backgroundColor: APP_COLORS.dangerSoft,
-  },
-  durationPillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  durationPillTextError: {
-    color: APP_COLORS.dangerText,
-  },
-  timeCardsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  timeCard: {
-    flex: 1,
-    minHeight: 62,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    justifyContent: 'center',
-  },
-  timeCardActive: {
-    borderColor: APP_COLORS.primary,
-    borderWidth: 1.5,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  timeCardError: {
-    borderColor: APP_COLORS.danger,
-    backgroundColor: APP_COLORS.inputErrorBg,
-  },
-  timeCardCaption: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginBottom: 3,
-  },
-  timeValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  timeCardValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-  },
-  timeCardValueError: {
-    color: APP_COLORS.dangerText,
-  },
-  timeUnit: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  timeSeparator: {
-    width: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timePickerPanel: {
-    marginTop: 10,
-    padding: APP_SPACING.md,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.primary,
-  },
-  timePickerPanelHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  timePickerPanelTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  timePickerDoneText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.primary,
-  },
-  dialRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  dialCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  dialLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginBottom: 6,
-  },
-  dialControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  dialStepBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dialNumber: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    color: APP_COLORS.inkPrimary,
-    minWidth: 32,
-    textAlign: 'center',
-  },
-  dialColon: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 22,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 16,
-  },
-  durationPresetSection: {
-    marginTop: 8,
-  },
-  durationPresetLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-  },
-  pressed: {
-    opacity: 0.76,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    wrapper: {
+      gap: 2,
+    },
+    fieldGroup: {
+      marginBottom: 14,
+    },
+    fieldLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+      marginBottom: 6,
+    },
+    selectorCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 54,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    selectorCardActive: {
+      borderColor: colors.primary,
+      borderWidth: 1.5,
+    },
+    selectorIconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    selectorTextCol: {
+      flex: 1,
+    },
+    selectorValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    selectorSub: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    inlineCalendarWrap: {
+      marginTop: 10,
+    },
+    sessionStepperRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      padding: 8,
+    },
+    stepperBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepperBtnDisabled: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    stepperValueBox: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    stepperValueText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    stepperSubText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 1,
+      textAlign: 'center',
+    },
+    presetRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 8,
+    },
+    presetChip: {
+      minHeight: 36,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    presetChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    presetChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    presetChipTextActive: {
+      color: colors.white,
+    },
+    endDateBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+      marginTop: 10,
+      padding: 12,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.softBlue,
+      borderWidth: 1,
+      borderColor: colors.infoBorder,
+    },
+    endDateIconBox: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.white,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 2,
+    },
+    endDateCopy: {
+      flex: 1,
+    },
+    endDateLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    endDateValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      marginTop: 2,
+    },
+    endDateHint: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      lineHeight: 16,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    timeHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: 6,
+    },
+    durationPill: {
+      backgroundColor: colors.softBlue,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    durationPillError: {
+      backgroundColor: colors.dangerSoft,
+    },
+    durationPillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    durationPillTextError: {
+      color: colors.dangerText,
+    },
+    timeCardsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    timeCard: {
+      flex: 1,
+      minHeight: 62,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      justifyContent: 'center',
+    },
+    timeCardActive: {
+      borderColor: colors.primary,
+      borderWidth: 1.5,
+      backgroundColor: colors.surfaceSubtle,
+    },
+    timeCardError: {
+      borderColor: colors.danger,
+      backgroundColor: colors.inputErrorBg,
+    },
+    timeCardCaption: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginBottom: 3,
+    },
+    timeValueRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    timeCardValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    timeCardValueError: {
+      color: colors.dangerText,
+    },
+    timeUnit: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    timeSeparator: {
+      width: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    timePickerPanel: {
+      marginTop: 10,
+      padding: APP_SPACING.md,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    timePickerPanelHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 10,
+    },
+    timePickerPanelTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    timePickerDoneText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.primary,
+    },
+    dialRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    dialCol: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    dialLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginBottom: 6,
+    },
+    dialControls: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    dialStepBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    dialNumber: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 20,
+      color: colors.inkPrimary,
+      minWidth: 32,
+      textAlign: 'center',
+    },
+    dialColon: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 22,
+      color: colors.inkPrimary,
+      marginTop: 16,
+    },
+    durationPresetSection: {
+      marginTop: 8,
+    },
+    durationPresetLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    pressed: {
+      opacity: 0.76,
+    },
+  });
 
 export default ScheduleDateTimePicker;

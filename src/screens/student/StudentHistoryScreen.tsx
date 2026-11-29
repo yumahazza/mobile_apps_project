@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentAttendanceHistory } from '@/hooks/useStudentAttendanceHistory';
 import { useStudentFines } from '@/hooks/useStudentFines';
@@ -20,10 +21,10 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface StudentHistoryScreenProps {
@@ -34,6 +35,8 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
   navigation,
 }) => {
   const { activeUser } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const {
     historyRecords,
@@ -116,8 +119,8 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
               size={16}
               color={
                 finesSummary.unpaidCount > 0
-                  ? APP_COLORS.notOpened
-                  : APP_COLORS.primary
+                  ? colors.notOpened
+                  : colors.primary
               }
             />
             <Text style={styles.financeQuickLabel} numberOfLines={1}>
@@ -143,7 +146,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
             <Ionicons
               name="card-outline"
               size={16}
-              color={APP_COLORS.primary}
+              color={colors.primary}
             />
             <Text style={styles.financeQuickLabel} numberOfLines={1}>
               Riwayat Bayar
@@ -153,11 +156,11 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
 
         {/* Search Field */}
         <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color={APP_COLORS.textSecondary} />
+          <Ionicons name="search" size={18} color={colors.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Cari mata praktikum atau tanggal..."
-            placeholderTextColor={APP_COLORS.neutral400}
+            placeholderTextColor={colors.neutral400}
             value={searchQuery}
             onChangeText={setSearchQuery}
             autoCapitalize="none"
@@ -167,7 +170,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
               <Ionicons
                 name="close-circle"
                 size={16}
-                color={APP_COLORS.textSecondary}
+                color={colors.textSecondary}
               />
             </Pressable>
           )}
@@ -215,7 +218,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
 
         {historyLoading && (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Memuat riwayat...</Text>
           </View>
         )}
@@ -252,8 +255,8 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
                         styles.timelineDot,
                         {
                           backgroundColor: isExcused
-                            ? APP_COLORS.warning
-                            : APP_COLORS.opened,
+                            ? colors.warning
+                            : colors.opened,
                         },
                       ]}
                     />
@@ -285,7 +288,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
                       <Ionicons
                         name="chevron-forward"
                         size={15}
-                        color={APP_COLORS.textMuted}
+                        color={colors.textMuted}
                       />
                     </View>
                   </Pressable>
@@ -305,171 +308,172 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.sm,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  financeQuickRow: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.md,
-  },
-  financeQuickBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 42,
-    paddingHorizontal: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  financeQuickBtnAlert: {
-    backgroundColor: APP_COLORS.notOpenedSoft,
-    borderColor: APP_COLORS.warningBorder,
-  },
-  financeQuickLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-  },
-  financeBadge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 5,
-    backgroundColor: APP_COLORS.notOpened,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  financeBadgeText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 11,
-    color: APP_COLORS.white,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: APP_SPACING.md,
-    height: 48,
-    marginBottom: APP_SPACING.md,
-  },
-  searchInput: {
-    flex: 1,
-    height: '100%',
-    marginLeft: APP_SPACING.sm,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  chipsContainer: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: APP_SPACING.md,
-  },
-  chip: {
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  chipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  chipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  chipTextActive: {
-    color: APP_COLORS.white,
-  },
-  historyList: {
-    gap: APP_SPACING.sm,
-  },
-  timelineItem: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-  },
-  timelineRail: {
-    width: 18,
-    alignItems: 'center',
-    paddingTop: 18,
-  },
-  timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  timelineLine: {
-    width: 2,
-    flex: 1,
-    backgroundColor: APP_COLORS.border,
-    marginTop: 4,
-  },
-  historyCard: {
-    flex: 1,
-    marginLeft: 8,
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  historyCardLatest: {
-    borderColor: APP_COLORS.primary,
-  },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  historyTextCol: {
-    flex: 1,
-  },
-  courseTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 2,
-  },
-  historyMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: APP_SPACING.xxl,
-    gap: APP_SPACING.sm,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.sm,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    financeQuickRow: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.md,
+    },
+    financeQuickBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 42,
+      paddingHorizontal: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    financeQuickBtnAlert: {
+      backgroundColor: colors.notOpenedSoft,
+      borderColor: colors.warningBorder,
+    },
+    financeQuickLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    financeBadge: {
+      minWidth: 20,
+      height: 20,
+      borderRadius: 10,
+      paddingHorizontal: 5,
+      backgroundColor: colors.notOpened,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    financeBadgeText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 11,
+      color: colors.white,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: APP_SPACING.md,
+      height: 48,
+      marginBottom: APP_SPACING.md,
+    },
+    searchInput: {
+      flex: 1,
+      height: '100%',
+      marginLeft: APP_SPACING.sm,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    chipsContainer: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: APP_SPACING.md,
+    },
+    chip: {
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    chipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    chipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    historyList: {
+      gap: APP_SPACING.sm,
+    },
+    timelineItem: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+    },
+    timelineRail: {
+      width: 18,
+      alignItems: 'center',
+      paddingTop: 18,
+    },
+    timelineDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
+    timelineLine: {
+      width: 2,
+      flex: 1,
+      backgroundColor: colors.border,
+      marginTop: 4,
+    },
+    historyCard: {
+      flex: 1,
+      marginLeft: 8,
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    historyCardLatest: {
+      borderColor: colors.primary,
+    },
+    historyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    historyTextCol: {
+      flex: 1,
+    },
+    courseTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      marginBottom: 2,
+    },
+    historyMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    loadingContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: APP_SPACING.xxl,
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+  });
 
 export default StudentHistoryScreen;

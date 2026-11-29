@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -18,11 +18,12 @@ import {
   signInWithEmail,
 } from '@/services/authService';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 type AuthMode = 'login' | 'register';
@@ -36,6 +37,8 @@ type AuthFieldKey =
 
 export const AuthScreen: React.FC = () => {
   const { authError } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
@@ -161,7 +164,7 @@ export const AuthScreen: React.FC = () => {
               <Ionicons
                 name="school-outline"
                 size={22}
-                color={APP_COLORS.durantaYellow}
+                color={colors.durantaYellow}
               />
             </View>
 
@@ -187,7 +190,7 @@ export const AuthScreen: React.FC = () => {
                   onFocus={() => setFocusedField('name')}
                   onBlur={() => setFocusedField(null)}
                   placeholder="Nama lengkap"
-                  placeholderTextColor={APP_COLORS.neutral400}
+                  placeholderTextColor={colors.neutral400}
                   autoCapitalize="words"
                   returnKeyType="next"
                   editable={!loading}
@@ -204,7 +207,7 @@ export const AuthScreen: React.FC = () => {
                   onFocus={() => setFocusedField('nim')}
                   onBlur={() => setFocusedField(null)}
                   placeholder="Nomor Induk Mahasiswa"
-                  placeholderTextColor={APP_COLORS.neutral400}
+                  placeholderTextColor={colors.neutral400}
                   returnKeyType="next"
                   editable={!loading}
                 />
@@ -220,7 +223,7 @@ export const AuthScreen: React.FC = () => {
                   onFocus={() => setFocusedField('department')}
                   onBlur={() => setFocusedField(null)}
                   placeholder="Contoh: Informatika"
-                  placeholderTextColor={APP_COLORS.neutral400}
+                  placeholderTextColor={colors.neutral400}
                   returnKeyType="next"
                   editable={!loading}
                 />
@@ -238,7 +241,7 @@ export const AuthScreen: React.FC = () => {
               onFocus={() => setFocusedField('email')}
               onBlur={() => setFocusedField(null)}
               placeholder="nama@email.com"
-              placeholderTextColor={APP_COLORS.neutral400}
+              placeholderTextColor={colors.neutral400}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -261,7 +264,7 @@ export const AuthScreen: React.FC = () => {
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
                 placeholder="Minimal 6 karakter"
-                placeholderTextColor={APP_COLORS.neutral400}
+                placeholderTextColor={colors.neutral400}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 textContentType={isRegister ? 'newPassword' : 'password'}
@@ -280,7 +283,7 @@ export const AuthScreen: React.FC = () => {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color={APP_COLORS.textSecondary}
+                  color={colors.textSecondary}
                 />
               </Pressable>
             </View>
@@ -300,7 +303,7 @@ export const AuthScreen: React.FC = () => {
                     onFocus={() => setFocusedField('confirmPassword')}
                     onBlur={() => setFocusedField(null)}
                     placeholder="Ulangi password"
-                    placeholderTextColor={APP_COLORS.neutral400}
+                    placeholderTextColor={colors.neutral400}
                     secureTextEntry={!showConfirmPassword}
                     autoCapitalize="none"
                     returnKeyType="done"
@@ -322,7 +325,7 @@ export const AuthScreen: React.FC = () => {
                         showConfirmPassword ? 'eye-off-outline' : 'eye-outline'
                       }
                       size={20}
-                      color={APP_COLORS.textSecondary}
+                      color={colors.textSecondary}
                     />
                   </Pressable>
                 </View>
@@ -334,7 +337,7 @@ export const AuthScreen: React.FC = () => {
                 <Ionicons
                   name="alert-circle-outline"
                   size={17}
-                  color={APP_COLORS.dangerText}
+                  color={colors.dangerText}
                 />
                 <Text style={styles.error}>{activeError}</Text>
               </View>
@@ -350,7 +353,7 @@ export const AuthScreen: React.FC = () => {
               onPress={handleSubmit}
               disabled={loading}>
               {loading ? (
-                <ActivityIndicator color={APP_COLORS.tetsuKon} />
+                <ActivityIndicator color={colors.accentInk} />
               ) : (
                 <Text style={styles.primaryButtonText}>
                   {isRegister ? 'Daftar Akun' : 'Masuk'}
@@ -384,165 +387,168 @@ export const AuthScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  screen: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: APP_SPACING.lg,
-    paddingVertical: APP_SPACING.xl,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.modal,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.xxl,
-    gap: 8,
-  },
-  brandMark: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: APP_COLORS.intergalactic,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.xs,
-  },
-  title: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 23,
-    lineHeight: 30,
-    color: APP_COLORS.inkPrimary,
-    letterSpacing: -0.3,
-  },
-  description: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 19,
-    marginBottom: APP_SPACING.sm,
-  },
-  label: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 4,
-  },
-  input: {
-    fontFamily: APP_FONTS.regular,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  inputFocused: {
-    borderColor: APP_COLORS.primary,
-    borderWidth: 1.5,
-    backgroundColor: APP_COLORS.white,
-  },
-  passwordWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    paddingLeft: 14,
-    paddingRight: 4,
-  },
-  passwordInput: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    minHeight: 46,
-  },
-  eyeButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.sm,
-    backgroundColor: APP_COLORS.errorSoft,
-    borderWidth: 1,
-    borderColor: APP_COLORS.dangerBorder,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    marginTop: 6,
-  },
-  error: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.dangerText,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  primaryButton: {
-    minHeight: 52,
-    borderRadius: APP_RADIUS.lg,
-    backgroundColor: APP_COLORS.durantaYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-  },
-  secondaryButton: {
-    minHeight: 48,
-    borderRadius: APP_RADIUS.lg,
-    backgroundColor: APP_COLORS.tetsuKon,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  primaryButtonText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.tetsuKon,
-    fontSize: 15,
-  },
-  secondaryButtonText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.white,
-    fontSize: 14,
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    marginVertical: 6,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: APP_COLORS.divider,
-  },
-  dividerText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textMuted,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    screen: {
+      flex: 1,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingHorizontal: APP_SPACING.lg,
+      paddingVertical: APP_SPACING.xl,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 420,
+      alignSelf: 'center',
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.modal,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.xxl,
+      gap: 8,
+    },
+    brandMark: {
+      width: 46,
+      height: 46,
+      borderRadius: 14,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: APP_SPACING.xs,
+    },
+    title: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 23,
+      lineHeight: 30,
+      color: colors.inkPrimary,
+      letterSpacing: -0.3,
+    },
+    description: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      color: colors.textSecondary,
+      lineHeight: 19,
+      marginBottom: APP_SPACING.sm,
+    },
+    label: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      marginTop: 4,
+    },
+    input: {
+      fontFamily: APP_FONTS.regular,
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: 14,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      backgroundColor: colors.surfaceSubtle,
+    },
+    inputFocused: {
+      borderColor: colors.primary,
+      borderWidth: 1.5,
+      backgroundColor: colors.white,
+    },
+    passwordWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.surfaceSubtle,
+      paddingLeft: 14,
+      paddingRight: 4,
+    },
+    passwordInput: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      minHeight: 46,
+    },
+    eyeButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    errorBox: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.sm,
+      backgroundColor: colors.errorSoft,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      marginTop: 6,
+    },
+    error: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      color: colors.dangerText,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+    primaryButton: {
+      minHeight: 52,
+      borderRadius: APP_RADIUS.lg,
+      backgroundColor: colors.accent,
+      borderWidth: 1.5,
+      borderColor: colors.accentInk,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 12,
+    },
+    secondaryButton: {
+      minHeight: 48,
+      borderRadius: APP_RADIUS.lg,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    disabledButton: {
+      opacity: 0.6,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+    primaryButtonText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.accentInk,
+      fontSize: 15,
+    },
+    secondaryButtonText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.white,
+      fontSize: 14,
+    },
+    dividerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      marginVertical: 6,
+    },
+    dividerLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.divider,
+    },
+    dividerText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+  });
 
 export default AuthScreen;

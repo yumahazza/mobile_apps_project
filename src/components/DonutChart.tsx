@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { APP_COLORS, APP_FONTS, APP_SPACING } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import { APP_FONTS, APP_SPACING, type ThemeColors } from '@/constants/theme';
 
 export interface DonutChartProps {
   percentage: number;
@@ -27,6 +28,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   centerValue,
   centerSubLabel = 'Hadir',
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const strokeWidth = 12;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -41,10 +45,10 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
   const ringColor =
     safePercentage >= 75
-      ? APP_COLORS.opened
+      ? colors.opened
       : safePercentage >= 50
-      ? APP_COLORS.warning
-      : APP_COLORS.danger;
+      ? colors.warning
+      : colors.danger;
 
   const formatLegendValue = (count: number) => {
     if (totalDenominator && totalDenominator > 0) {
@@ -74,7 +78,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
             cx={center}
             cy={center}
             r={radius}
-            stroke={APP_COLORS.neutral100}
+            stroke={colors.neutral100}
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -112,7 +116,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
       <View style={styles.legendContainer}>
         <View style={styles.legendItem}>
           <View style={styles.legendLabelGroup}>
-            <View style={[styles.dot, { backgroundColor: APP_COLORS.opened }]} />
+            <View style={[styles.dot, { backgroundColor: colors.opened }]} />
             <Text style={styles.legendLabel} numberOfLines={1}>
               Hadir
             </Text>
@@ -128,7 +132,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
         <View style={styles.legendItem}>
           <View style={styles.legendLabelGroup}>
-            <View style={[styles.dot, { backgroundColor: APP_COLORS.warning }]} />
+            <View style={[styles.dot, { backgroundColor: colors.warning }]} />
             <Text style={styles.legendLabel} numberOfLines={1}>
               Izin
             </Text>
@@ -144,7 +148,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
         <View style={styles.legendItem}>
           <View style={styles.legendLabelGroup}>
-            <View style={[styles.dot, { backgroundColor: APP_COLORS.danger }]} />
+            <View style={[styles.dot, { backgroundColor: colors.danger }]} />
             <Text style={styles.legendLabel} numberOfLines={1}>
               Alfa
             </Text>
@@ -162,81 +166,82 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.md,
-    paddingVertical: APP_SPACING.md,
-    paddingHorizontal: APP_SPACING.md,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: 12,
-  },
-  percentOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 12,
-    right: 12,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  percentText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    lineHeight: 24,
-    color: APP_COLORS.inkPrimary,
-    textAlign: 'center',
-  },
-  percentSubLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-    textAlign: 'center',
-  },
-  legendContainer: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-    gap: 10,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 10,
-  },
-  legendLabelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 6,
-    flexShrink: 0,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    flexShrink: 0,
-  },
-  legendLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'right',
-    minWidth: 38,
-  },
-  legendValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    textAlign: 'right',
-    fontVariant: ['tabular-nums'],
-    flexShrink: 0,
-    minWidth: 56,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.md,
+      paddingVertical: APP_SPACING.md,
+      paddingHorizontal: APP_SPACING.md,
+      backgroundColor: colors.white,
+      borderRadius: 12,
+    },
+    percentOverlay: {
+      position: 'absolute',
+      top: 0,
+      left: 12,
+      right: 12,
+      bottom: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    percentText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 20,
+      lineHeight: 24,
+      color: colors.inkPrimary,
+      textAlign: 'center',
+    },
+    percentSubLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 1,
+      textAlign: 'center',
+    },
+    legendContainer: {
+      flex: 1,
+      minWidth: 0,
+      justifyContent: 'center',
+      gap: 10,
+    },
+    legendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: 10,
+    },
+    legendLabelGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: 6,
+      flexShrink: 0,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      flexShrink: 0,
+    },
+    legendLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: 'right',
+      minWidth: 38,
+    },
+    legendValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      textAlign: 'right',
+      fontVariant: ['tabular-nums'],
+      flexShrink: 0,
+      minWidth: 56,
+    },
+  });
 
 export default DonutChart;

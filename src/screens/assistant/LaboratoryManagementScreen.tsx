@@ -20,6 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useLaboratories } from '@/hooks/useLaboratories';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useDeviceLocation } from '@/hooks/useDeviceLocation';
@@ -41,10 +42,10 @@ import { CustomButton } from '@/components/CustomButton';
 import { EmptyState } from '@/components/EmptyState';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface LaboratoryManagementScreenProps {
@@ -74,6 +75,9 @@ const createEmptyForm = (): LaboratoryFormState => ({
 export const LaboratoryManagementScreen: React.FC<
   LaboratoryManagementScreenProps
 > = ({ navigation }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { activeUser, activeRole } = useApp();
   const isAssistant = activeRole === 'assistant';
   const activeNavTab =
@@ -304,7 +308,7 @@ export const LaboratoryManagementScreen: React.FC<
         <Ionicons
           name="business-outline"
           size={15}
-          color={APP_COLORS.textSecondary}
+          color={colors.textSecondary}
         />
         <Text style={styles.metaText} numberOfLines={1}>
           {item.building} · Lantai {item.floor}
@@ -315,7 +319,7 @@ export const LaboratoryManagementScreen: React.FC<
         <Ionicons
           name="navigate-outline"
           size={15}
-          color={APP_COLORS.textSecondary}
+          color={colors.textSecondary}
         />
         <Text style={styles.coordsText} numberOfLines={1}>
           Lat {item.latitude.toFixed(6)} · Lng {item.longitude.toFixed(6)}
@@ -334,7 +338,7 @@ export const LaboratoryManagementScreen: React.FC<
           <Ionicons
             name="create-outline"
             size={16}
-            color={APP_COLORS.inkPrimary}
+            color={colors.inkPrimary}
           />
           <Text style={styles.editText}>Ubah</Text>
         </Pressable>
@@ -350,7 +354,7 @@ export const LaboratoryManagementScreen: React.FC<
           <Ionicons
             name="trash-outline"
             size={16}
-            color={APP_COLORS.dangerText}
+            color={colors.dangerText}
           />
           <Text style={styles.deleteText}>Hapus</Text>
         </Pressable>
@@ -383,7 +387,7 @@ export const LaboratoryManagementScreen: React.FC<
                 size="sm"
                 fullWidth={false}
                 leftIcon={
-                  <Ionicons name="add" size={16} color={APP_COLORS.white} />
+                  <Ionicons name="add" size={16} color={colors.white} />
                 }
                 onPress={openCreateModal}
               />
@@ -391,7 +395,7 @@ export const LaboratoryManagementScreen: React.FC<
 
             {loading && (
               <View style={styles.stateBox}>
-                <ActivityIndicator color={APP_COLORS.primary} />
+                <ActivityIndicator color={colors.primary} />
                 <Text style={styles.stateText}>Memuat data laboratorium...</Text>
               </View>
             )}
@@ -443,7 +447,7 @@ export const LaboratoryManagementScreen: React.FC<
                 accessibilityRole="button"
                 accessibilityLabel="Tutup"
                 style={styles.closeCircleBtn}>
-                <Ionicons name="close" size={20} color={APP_COLORS.inkPrimary} />
+                <Ionicons name="close" size={20} color={colors.inkPrimary} />
               </Pressable>
             </View>
 
@@ -456,6 +460,8 @@ export const LaboratoryManagementScreen: React.FC<
                 onChangeText={(value) => updateField('name', value)}
                 placeholder="Contoh: Lab Komputer 1"
                 editable={!saving}
+                colors={colors}
+                styles={styles}
               />
 
               <LabFormField
@@ -464,6 +470,8 @@ export const LaboratoryManagementScreen: React.FC<
                 onChangeText={(value) => updateField('building', value)}
                 placeholder="Contoh: Gedung Ilmu Komputer"
                 editable={!saving}
+                colors={colors}
+                styles={styles}
               />
 
               <LabFormField
@@ -472,6 +480,8 @@ export const LaboratoryManagementScreen: React.FC<
                 onChangeText={(value) => updateField('floor', value)}
                 placeholder="Contoh: 2 atau Lantai 2"
                 editable={!saving}
+                colors={colors}
+                styles={styles}
               />
 
               {/* Bagian Koordinat & Ambil Lokasi Perangkat */}
@@ -500,7 +510,7 @@ export const LaboratoryManagementScreen: React.FC<
                       <Ionicons
                         name="locate-outline"
                         size={18}
-                        color={APP_COLORS.tetsuKon}
+                        color={colors.tetsuKon}
                       />
                     ) : undefined
                   }
@@ -538,6 +548,8 @@ export const LaboratoryManagementScreen: React.FC<
                       placeholder="-7.795580"
                       keyboardType="numbers-and-punctuation"
                       editable={!saving}
+                      colors={colors}
+                      styles={styles}
                     />
                   </View>
                   <View style={styles.coordCol}>
@@ -548,6 +560,8 @@ export const LaboratoryManagementScreen: React.FC<
                       placeholder="110.369490"
                       keyboardType="numbers-and-punctuation"
                       editable={!saving}
+                      colors={colors}
+                      styles={styles}
                     />
                   </View>
                 </View>
@@ -586,7 +600,7 @@ export const LaboratoryManagementScreen: React.FC<
                   value={form.radius}
                   onChangeText={(value) => updateField('radius', value)}
                   placeholder="Contoh: 50"
-                  placeholderTextColor={APP_COLORS.neutral400}
+                  placeholderTextColor={colors.neutral400}
                   keyboardType="numeric"
                   editable={!saving}
                   style={styles.input}
@@ -601,7 +615,7 @@ export const LaboratoryManagementScreen: React.FC<
                   <Ionicons
                     name="alert-circle"
                     size={16}
-                    color={APP_COLORS.dangerText}
+                    color={colors.dangerText}
                   />
                   <Text style={styles.formErrorText}>{formError}</Text>
                 </View>
@@ -666,6 +680,8 @@ const LabFormField: React.FC<{
   placeholder: string;
   keyboardType?: 'default' | 'numeric' | 'numbers-and-punctuation';
   editable?: boolean;
+  colors: ThemeColors;
+  styles: ReturnType<typeof createStyles>;
 }> = ({
   label,
   value,
@@ -673,6 +689,8 @@ const LabFormField: React.FC<{
   placeholder,
   keyboardType = 'default',
   editable = true,
+  colors,
+  styles,
 }) => (
   <View style={styles.fieldGroup}>
     <Text style={styles.fieldLabel}>{label}</Text>
@@ -680,7 +698,7 @@ const LabFormField: React.FC<{
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={APP_COLORS.neutral400}
+      placeholderTextColor={colors.neutral400}
       keyboardType={keyboardType}
       editable={editable}
       style={styles.input}
@@ -689,316 +707,317 @@ const LabFormField: React.FC<{
   </View>
 );
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  restrictedWrapper: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: APP_SPACING.lg,
-  },
-  listContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-    gap: APP_SPACING.sm,
-  },
-  headingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.md,
-  },
-  heading: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.inkPrimary,
-    flex: 1,
-  },
-  stateBox: {
-    alignItems: 'center',
-    padding: APP_SPACING.xl,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    gap: 8,
-    marginBottom: APP_SPACING.md,
-  },
-  stateText: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  labCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  labCardTint: {
-    backgroundColor: APP_COLORS.nordicBreeze,
-    borderColor: APP_COLORS.nordicBreeze,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.sm,
-  },
-  labName: {
-    flex: 1,
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    lineHeight: 21,
-    color: APP_COLORS.inkPrimary,
-  },
-  radiusPill: {
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  radiusPillText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  metaText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  coordsText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: APP_SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    paddingTop: APP_SPACING.md,
-  },
-  editButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.softBlue,
-  },
-  editText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 13,
-  },
-  deleteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.dangerSoft,
-  },
-  deleteText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.dangerText,
-    fontSize: 13,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(23, 24, 75, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    maxHeight: '92%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: APP_COLORS.background,
-    padding: APP_SPACING.xl,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.md,
-  },
-  modalTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 19,
-    color: APP_COLORS.inkPrimary,
-  },
-  closeCircleBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fieldGroup: {
-    marginBottom: APP_SPACING.md,
-  },
-  fieldLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 6,
-  },
-  input: {
-    fontFamily: APP_FONTS.regular,
-    minHeight: 46,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    color: APP_COLORS.inkPrimary,
-    backgroundColor: APP_COLORS.white,
-    fontSize: 14,
-  },
-  helperText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 4,
-  },
-  sectionBox: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.md,
-    marginBottom: APP_SPACING.md,
-  },
-  sectionBoxHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.sm,
-  },
-  sectionBoxTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  accuracyBadge: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.opened,
-    backgroundColor: APP_COLORS.openedSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: APP_RADIUS.pill,
-  },
-  gpsButton: {
-    marginBottom: APP_SPACING.sm,
-  },
-  gpsErrorBox: {
-    backgroundColor: APP_COLORS.dangerSoft,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    marginBottom: APP_SPACING.sm,
-    gap: APP_SPACING.sm,
-  },
-  gpsErrorTextWrap: {
-    gap: 2,
-  },
-  gpsErrorTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.dangerText,
-  },
-  gpsErrorMessage: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.inkPrimary,
-  },
-  settingsButton: {
-    marginTop: 2,
-  },
-  coordRow: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-  },
-  coordCol: {
-    flex: 1,
-  },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: APP_SPACING.sm,
-  },
-  presetChip: {
-    minHeight: 38,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    justifyContent: 'center',
-  },
-  presetChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  presetChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  presetChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  formErrorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: APP_COLORS.dangerSoft,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    marginBottom: APP_SPACING.md,
-  },
-  formErrorText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.dangerText,
-    lineHeight: 18,
-  },
-  saveButton: {
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    restrictedWrapper: {
+      flex: 1,
+      justifyContent: 'center',
+      padding: APP_SPACING.lg,
+    },
+    listContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+      gap: APP_SPACING.sm,
+    },
+    headingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.md,
+    },
+    heading: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.inkPrimary,
+      flex: 1,
+    },
+    stateBox: {
+      alignItems: 'center',
+      padding: APP_SPACING.xl,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 8,
+      marginBottom: APP_SPACING.md,
+    },
+    stateText: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 13,
+      textAlign: 'center',
+    },
+    labCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    labCardTint: {
+      backgroundColor: colors.nordicBreeze,
+      borderColor: colors.nordicBreeze,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.sm,
+    },
+    labName: {
+      flex: 1,
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      lineHeight: 21,
+      color: colors.inkPrimary,
+    },
+    radiusPill: {
+      backgroundColor: colors.softBlue,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    radiusPillText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 4,
+    },
+    metaText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    coordsText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: APP_SPACING.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: APP_SPACING.md,
+    },
+    editButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 44,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.softBlue,
+    },
+    editText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.inkPrimary,
+      fontSize: 13,
+    },
+    deleteButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.dangerSoft,
+    },
+    deleteText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.dangerText,
+      fontSize: 13,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'flex-end',
+    },
+    modalCard: {
+      maxHeight: '92%',
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      backgroundColor: colors.background,
+      padding: APP_SPACING.xl,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.md,
+    },
+    modalTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 19,
+      color: colors.inkPrimary,
+    },
+    closeCircleBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fieldGroup: {
+      marginBottom: APP_SPACING.md,
+    },
+    fieldLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      marginBottom: 6,
+    },
+    input: {
+      fontFamily: APP_FONTS.regular,
+      minHeight: 46,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      color: colors.inkPrimary,
+      backgroundColor: colors.white,
+      fontSize: 14,
+    },
+    helperText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 4,
+    },
+    sectionBox: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.md,
+      marginBottom: APP_SPACING.md,
+    },
+    sectionBoxHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.sm,
+    },
+    sectionBoxTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    accuracyBadge: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.opened,
+      backgroundColor: colors.openedSoft,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: APP_RADIUS.pill,
+    },
+    gpsButton: {
+      marginBottom: APP_SPACING.sm,
+    },
+    gpsErrorBox: {
+      backgroundColor: colors.dangerSoft,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      marginBottom: APP_SPACING.sm,
+      gap: APP_SPACING.sm,
+    },
+    gpsErrorTextWrap: {
+      gap: 2,
+    },
+    gpsErrorTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.dangerText,
+    },
+    gpsErrorMessage: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.inkPrimary,
+    },
+    settingsButton: {
+      marginTop: 2,
+    },
+    coordRow: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+    },
+    coordCol: {
+      flex: 1,
+    },
+    presetRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: APP_SPACING.sm,
+    },
+    presetChip: {
+      minHeight: 38,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+    },
+    presetChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    presetChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    presetChipTextActive: {
+      color: colors.white,
+    },
+    formErrorBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.dangerSoft,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      marginBottom: APP_SPACING.md,
+    },
+    formErrorText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.dangerText,
+      lineHeight: 18,
+    },
+    saveButton: {
+      marginTop: 4,
+      marginBottom: 16,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+  });
 
 export default LaboratoryManagementScreen;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAppTheme } from '@/context/ThemeContext';
 import { AppHeader } from '@/components/AppHeader';
 import { CustomButton } from '@/components/CustomButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -16,10 +17,10 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { useAslabDashboard } from '@/hooks/useAslabDashboard';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface Props {
@@ -36,6 +37,9 @@ const rupiah = (value: number) =>
   }).format(value || 0);
 
 export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const courseId = String(navigation.params?.courseId ?? '');
   const [period, setPeriod] = useState<Period>('week');
   const [date] = useState(new Date().toISOString().slice(0, 10));
@@ -72,12 +76,12 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
               refreshing && styles.disabledBtn,
             ]}>
             {refreshing ? (
-              <ActivityIndicator size="small" color={APP_COLORS.primary} />
+              <ActivityIndicator size="small" color={colors.primary} />
             ) : (
               <Ionicons
                 name="refresh-outline"
                 size={20}
-                color={APP_COLORS.inkPrimary}
+                color={colors.inkPrimary}
               />
             )}
           </Pressable>
@@ -118,7 +122,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
 
         {loading && !data ? (
           <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.stateText}>Memuat ringkasan laboratorium...</Text>
           </View>
         ) : error ? (
@@ -138,7 +142,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                   <Ionicons
                     name="layers-outline"
                     size={13}
-                    color={APP_COLORS.white}
+                    color={colors.white}
                   />
                   <Text style={styles.heroScopeText}>
                     {courseId || 'Cakupan Aslab'} · {periodLabel}
@@ -238,7 +242,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                         <Ionicons
                           name="location-outline"
                           size={14}
-                          color={APP_COLORS.textSecondary}
+                          color={colors.textSecondary}
                         />
                         <Text style={styles.muted} numberOfLines={1}>
                           {locationText || 'Lokasi belum diisi'}
@@ -249,7 +253,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                         <Ionicons
                           name="time-outline"
                           size={14}
-                          color={APP_COLORS.textSecondary}
+                          color={colors.textSecondary}
                         />
                         <Text style={styles.muted} numberOfLines={1}>
                           {session.startAt || 'Waktu mulai belum ditentukan'}
@@ -277,7 +281,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                   <Ionicons
                     name="checkmark-circle-outline"
                     size={16}
-                    color={APP_COLORS.opened}
+                    color={colors.opened}
                   />
                   <Text style={styles.financePaidLabel}>Terverifikasi</Text>
                 </View>
@@ -294,7 +298,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                   <Ionicons
                     name="time-outline"
                     size={16}
-                    color={APP_COLORS.warning}
+                    color={colors.warning}
                   />
                   <Text style={styles.financeOutstandingLabel}>Outstanding</Text>
                 </View>
@@ -392,331 +396,332 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxxl,
-    gap: APP_SPACING.md,
-  },
-  refreshIconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  periodTrack: {
-    flexDirection: 'row',
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.lg,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: 4,
-    gap: 4,
-  },
-  periodBtn: {
-    flex: 1,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: APP_RADIUS.md,
-  },
-  periodBtnActive: {
-    backgroundColor: APP_COLORS.tetsuKon,
-  },
-  periodText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  periodTextActive: {
-    color: APP_COLORS.white,
-  },
-  stateCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: APP_SPACING.xxl,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    gap: APP_SPACING.sm,
-  },
-  stateText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  heroCard: {
-    backgroundColor: APP_COLORS.intergalactic,
-    borderRadius: APP_RADIUS.hero,
-    padding: APP_SPACING.xl,
-    gap: APP_SPACING.md,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  heroScopePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: APP_RADIUS.pill,
-  },
-  heroScopeText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.white,
-  },
-  heroDateText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.heroTextMuted,
-  },
-  heroPrimaryStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: APP_SPACING.xs,
-  },
-  heroPrimaryCol: {
-    flex: 1,
-  },
-  heroVertDivider: {
-    width: 1,
-    height: 44,
-    backgroundColor: APP_COLORS.heroBorderSoft,
-    marginHorizontal: APP_SPACING.lg,
-  },
-  heroBigNumber: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    color: APP_COLORS.white,
-  },
-  heroBigNumberAccent: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    color: APP_COLORS.durantaYellow,
-  },
-  heroBigLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.heroTextMuted,
-    marginTop: 2,
-  },
-  heroStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    borderRadius: APP_RADIUS.md,
-    paddingVertical: 10,
-  },
-  heroStripCell: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  heroStripDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: APP_COLORS.heroBorderSoft,
-  },
-  heroStripVal: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.white,
-  },
-  heroStripLbl: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.heroTextMuted,
-    marginTop: 1,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: APP_SPACING.xs,
-  },
-  heading: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.inkPrimary,
-  },
-  countMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  sectionDivider: {
-    height: 1,
-    backgroundColor: APP_COLORS.divider,
-    marginVertical: APP_SPACING.xs,
-  },
-  sessionList: {
-    gap: APP_SPACING.sm,
-  },
-  sessionCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    gap: 6,
-  },
-  sessionCardTint: {
-    backgroundColor: APP_COLORS.nordicBreeze,
-    borderColor: APP_COLORS.nordicBreeze,
-  },
-  sessionTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    marginBottom: 2,
-  },
-  sessionTitleCol: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    lineHeight: 20,
-    color: APP_COLORS.inkPrimary,
-  },
-  cardSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  muted: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.textSecondary,
-  },
-  financeRow: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-  },
-  financeCard: {
-    flex: 1,
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    gap: 4,
-  },
-  financePaidCard: {
-    backgroundColor: APP_COLORS.openedSoft,
-    borderColor: APP_COLORS.openedBorder,
-  },
-  financeOutstandingCard: {
-    backgroundColor: APP_COLORS.notOpenedSoft,
-    borderColor: APP_COLORS.warningBorder,
-  },
-  financeLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  financePaidLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.opened,
-  },
-  financeOutstandingLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.warning,
-  },
-  financePaidAmount: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 2,
-  },
-  financeOutstandingAmount: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 2,
-  },
-  financeSubMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-  },
-  panelList: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    overflow: 'hidden',
-  },
-  paymentRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.md,
-    padding: APP_SPACING.lg,
-  },
-  paymentRowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  initialAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initialText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.tetsuKon,
-  },
-  paymentMainCol: {
-    flex: 1,
-    gap: 3,
-  },
-  paymentFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 6,
-    gap: APP_SPACING.sm,
-  },
-  money: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  refreshFooterBtn: {
-    marginTop: APP_SPACING.xs,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  disabledBtn: {
-    opacity: 0.5,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    refreshIconBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    periodTrack: {
+      flexDirection: 'row',
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 4,
+      gap: 4,
+    },
+    periodBtn: {
+      flex: 1,
+      minHeight: 42,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: APP_RADIUS.md,
+    },
+    periodBtnActive: {
+      backgroundColor: colors.tetsuKon,
+    },
+    periodText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    periodTextActive: {
+      color: colors.white,
+    },
+    stateCard: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: APP_SPACING.xxl,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: APP_SPACING.sm,
+    },
+    stateText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    heroCard: {
+      backgroundColor: colors.heroBg,
+      borderRadius: APP_RADIUS.hero,
+      padding: APP_SPACING.xl,
+      gap: APP_SPACING.md,
+    },
+    heroTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    heroScopePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.heroSurfaceSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+    },
+    heroScopeText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.white,
+    },
+    heroDateText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.heroTextMuted,
+    },
+    heroPrimaryStats: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: APP_SPACING.xs,
+    },
+    heroPrimaryCol: {
+      flex: 1,
+    },
+    heroVertDivider: {
+      width: 1,
+      height: 44,
+      backgroundColor: colors.heroBorderSoft,
+      marginHorizontal: APP_SPACING.lg,
+    },
+    heroBigNumber: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 28,
+      lineHeight: 34,
+      color: colors.white,
+    },
+    heroBigNumberAccent: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 28,
+      lineHeight: 34,
+      color: colors.accent,
+    },
+    heroBigLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.heroTextMuted,
+      marginTop: 2,
+    },
+    heroStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.heroSurfaceSoft,
+      borderRadius: APP_RADIUS.md,
+      paddingVertical: 10,
+    },
+    heroStripCell: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    heroStripDivider: {
+      width: 1,
+      height: 24,
+      backgroundColor: colors.heroBorderSoft,
+    },
+    heroStripVal: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.white,
+    },
+    heroStripLbl: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.heroTextMuted,
+      marginTop: 1,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: APP_SPACING.xs,
+    },
+    heading: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.inkPrimary,
+    },
+    countMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    sectionDivider: {
+      height: 1,
+      backgroundColor: colors.divider,
+      marginVertical: APP_SPACING.xs,
+    },
+    sessionList: {
+      gap: APP_SPACING.sm,
+    },
+    sessionCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 6,
+    },
+    sessionCardTint: {
+      backgroundColor: colors.nordicBreeze,
+      borderColor: colors.nordicBreeze,
+    },
+    sessionTopRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: 2,
+    },
+    sessionTitleCol: {
+      flex: 1,
+    },
+    cardTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      lineHeight: 20,
+      color: colors.inkPrimary,
+    },
+    cardSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    muted: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    financeRow: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+    },
+    financeCard: {
+      flex: 1,
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      gap: 4,
+    },
+    financePaidCard: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.openedBorder,
+    },
+    financeOutstandingCard: {
+      backgroundColor: colors.notOpenedSoft,
+      borderColor: colors.warningBorder,
+    },
+    financeLabelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    financePaidLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.opened,
+    },
+    financeOutstandingLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.warning,
+    },
+    financePaidAmount: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.inkPrimary,
+      marginTop: 2,
+    },
+    financeOutstandingAmount: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.inkPrimary,
+      marginTop: 2,
+    },
+    financeSubMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    panelList: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    paymentRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.md,
+      padding: APP_SPACING.lg,
+    },
+    paymentRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    initialAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.nordicBreeze,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    initialText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.tetsuKon,
+    },
+    paymentMainCol: {
+      flex: 1,
+      gap: 3,
+    },
+    paymentFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 6,
+      gap: APP_SPACING.sm,
+    },
+    money: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    refreshFooterBtn: {
+      marginTop: APP_SPACING.xs,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    disabledBtn: {
+      opacity: 0.5,
+    },
+  });
 
 export default AslabDashboardScreen;

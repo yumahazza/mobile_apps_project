@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import LaboratoryOSMMap from '@/components/laboratory-map/LaboratoryOSMMap';
 
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useLaboratories } from '@/hooks/useLaboratories';
 import type { LaboratoryLocation } from '@/services/laboratoryMapService';
@@ -39,10 +40,10 @@ import { BottomNavigation } from '@/components/BottomNavigation';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface LaboratoryMapScreenProps {
@@ -110,6 +111,9 @@ function formatLocation(laboratory: LaboratoryLocation): string {
 export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   navigation,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { activeUser, activeRole } = useApp();
   const { schedules, loading: schedulesLoading, error: schedulesError } =
     useFirestoreSchedules(activeUser.id, activeRole);
@@ -217,7 +221,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   ) => (
     <View style={styles.activityRow}>
       <View style={styles.activityIcon}>
-        <Ionicons name={icon} size={18} color={APP_COLORS.primary} />
+        <Ionicons name={icon} size={18} color={colors.primary} />
       </View>
       <View style={styles.activityContent}>
         <Text style={styles.activityLabel}>{label}</Text>
@@ -344,7 +348,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
             accessibilityLabel="Tampilkan semua laboratorium"
             onPress={() => setFitAllToken(value => value + 1)}
             style={styles.locationButton}>
-            <Ionicons name="albums-outline" size={20} color={APP_COLORS.primary} />
+            <Ionicons name="albums-outline" size={20} color={colors.primary} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -354,9 +358,9 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
             }}
             style={styles.locationButton}>
             {locationLoading ? (
-              <ActivityIndicator color={APP_COLORS.primary} size="small" />
+              <ActivityIndicator color={colors.primary} size="small" />
             ) : (
-              <Ionicons name="locate-outline" size={21} color={APP_COLORS.primary} />
+              <Ionicons name="locate-outline" size={21} color={colors.primary} />
             )}
           </Pressable>
         </View>
@@ -455,7 +459,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
 
         {laboratoriesLoading || schedulesLoading ? (
           <View style={styles.inlineLoading}>
-            <ActivityIndicator color={APP_COLORS.primary} />
+            <ActivityIndicator color={colors.primary} />
             <Text style={styles.emptyActivity}>Memuat informasi laboratorium...</Text>
           </View>
         ) : laboratoriesError || schedulesError ? (
@@ -533,7 +537,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
           <Ionicons
             name="location-outline"
             size={12}
-            color={locationError ? APP_COLORS.dangerText : APP_COLORS.textSecondary}
+            color={locationError ? colors.dangerText : colors.textSecondary}
           />{' '}
           {locationHintText}
         </Text>
@@ -558,343 +562,344 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  header: {
-    width: '100%',
-    flexShrink: 0,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.md,
-    paddingBottom: APP_SPACING.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  headerTitleCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  eyebrow: {
-    color: APP_COLORS.primary,
-    fontFamily: APP_FONTS.bold,
-    fontSize: 10,
-    letterSpacing: 1.2,
-  },
-  title: {
-    color: APP_COLORS.inkPrimary,
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    color: APP_COLORS.textSecondary,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
-  },
-  locationButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  headerButtons: {
-    flexDirection: 'row',
-    flexShrink: 0,
-    gap: 8,
-  },
-  chipBarWrapper: {
-    width: '100%',
-    flexShrink: 0,
-    minHeight: 46,
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.sm,
-  },
-  chipScroll: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  chipRow: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingVertical: 2,
-    alignItems: 'center',
-    gap: 8,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 38,
-    gap: 6,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  chipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  chipDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: APP_COLORS.mapLabPin,
-  },
-  chipDotActive: {
-    borderWidth: 2,
-    borderColor: APP_COLORS.white,
-  },
-  chipText: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 12,
-  },
-  chipTextActive: {
-    color: APP_COLORS.white,
-  },
-  legendDotLab: {
-    backgroundColor: APP_COLORS.mapLabPin,
-  },
-  legendDotUser: {
-    backgroundColor: APP_COLORS.mapUserPin,
-  },
-  legendDotSelected: {
-    backgroundColor: APP_COLORS.mapLabSelected,
-    borderWidth: 2,
-    borderColor: APP_COLORS.tetsuKon,
-  },
-  pickBanner: {
-    position: 'absolute',
-    bottom: 12,
-    left: 12,
-    right: 12,
-    backgroundColor: APP_COLORS.danger,
-    borderRadius: APP_RADIUS.md,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  pickBannerText: {
-    color: APP_COLORS.white,
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  pickActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-  },
-  saveButton: {
-    alignSelf: 'flex-start',
-    minHeight: 40,
-    justifyContent: 'center',
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  saveButtonText: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.white,
-    fontSize: 12,
-  },
-  buttonDisabled: {
-    opacity: 0.45,
-  },
-  mapContainer: {
-    flex: 1,
-    minHeight: 170,
-    marginHorizontal: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.hero,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  mapLegend: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: APP_RADIUS.md,
-    gap: 6,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-  },
-  legendText: {
-    color: APP_COLORS.inkPrimary,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-  },
-  infoPanel: {
-    flexShrink: 1,
-    backgroundColor: APP_COLORS.white,
-    borderTopLeftRadius: APP_RADIUS.modal,
-    borderTopRightRadius: APP_RADIUS.modal,
-    borderTopWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginTop: APP_SPACING.sm,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.sm,
-    paddingBottom: APP_SPACING.md,
-    maxHeight: 290,
-    minHeight: 160,
-  },
-  sheetHandle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: APP_COLORS.neutral300,
-    marginBottom: APP_SPACING.sm,
-  },
-  panelHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: APP_SPACING.sm,
-  },
-  panelHeadingText: {
-    flex: 1,
-  },
-  panelTitle: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 16,
-  },
-  panelSubtitle: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  radiusBadge: {
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-  },
-  radiusText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.tetsuKon,
-    fontSize: 11,
-  },
-  activityList: {
-    flexGrow: 0,
-  },
-  activityListContent: {
-    paddingBottom: 4,
-  },
-  activityRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 6,
-  },
-  activityIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activityContent: {
-    flex: 1,
-  },
-  activityLabel: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.textSecondary,
-    fontSize: 11,
-    letterSpacing: 0.3,
-  },
-  activityTitle: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 14,
-    marginTop: 2,
-  },
-  activityMeta: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  activityBadgeWrap: {
-    marginTop: 4,
-  },
-  emptyActivity: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: APP_COLORS.divider,
-    marginVertical: 4,
-  },
-  inlineLoading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-  },
-  errorText: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.dangerText,
-    fontSize: 12,
-  },
-  locationHint: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 6,
-  },
-  locationHintError: {
-    color: APP_COLORS.dangerText,
-  },
-  settingsButton: {
-    alignSelf: 'flex-start',
-    minHeight: 40,
-    justifyContent: 'center',
-    marginTop: 8,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  settingsButtonText: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.tetsuKon,
-    fontSize: 12,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    header: {
+      width: '100%',
+      flexShrink: 0,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: APP_SPACING.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    headerTitleCol: {
+      flex: 1,
+      minWidth: 0,
+    },
+    eyebrow: {
+      color: colors.primary,
+      fontFamily: APP_FONTS.bold,
+      fontSize: 10,
+      letterSpacing: 1.2,
+    },
+    title: {
+      color: colors.inkPrimary,
+      fontFamily: APP_FONTS.bold,
+      fontSize: 20,
+      lineHeight: 26,
+      letterSpacing: -0.3,
+    },
+    subtitle: {
+      color: colors.textSecondary,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 17,
+      marginTop: 2,
+    },
+    locationButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.white,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    headerButtons: {
+      flexDirection: 'row',
+      flexShrink: 0,
+      gap: 8,
+    },
+    chipBarWrapper: {
+      width: '100%',
+      flexShrink: 0,
+      minHeight: 46,
+      justifyContent: 'center',
+      marginBottom: APP_SPACING.sm,
+    },
+    chipScroll: {
+      flexGrow: 0,
+      flexShrink: 0,
+    },
+    chipRow: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingVertical: 2,
+      alignItems: 'center',
+      gap: 8,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 38,
+      gap: 6,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+    },
+    chipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    chipDot: {
+      width: 9,
+      height: 9,
+      borderRadius: 5,
+      backgroundColor: colors.mapLabPin,
+    },
+    chipDotActive: {
+      borderWidth: 2,
+      borderColor: colors.white,
+    },
+    chipText: {
+      fontFamily: APP_FONTS.semiBold,
+      color: colors.inkPrimary,
+      fontSize: 12,
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    legendDotLab: {
+      backgroundColor: colors.mapLabPin,
+    },
+    legendDotUser: {
+      backgroundColor: colors.mapUserPin,
+    },
+    legendDotSelected: {
+      backgroundColor: colors.mapLabSelected,
+      borderWidth: 2,
+      borderColor: colors.tetsuKon,
+    },
+    pickBanner: {
+      position: 'absolute',
+      bottom: 12,
+      left: 12,
+      right: 12,
+      backgroundColor: colors.danger,
+      borderRadius: APP_RADIUS.md,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+    },
+    pickBannerText: {
+      color: colors.white,
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      textAlign: 'center',
+    },
+    pickActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 8,
+    },
+    saveButton: {
+      alignSelf: 'flex-start',
+      minHeight: 40,
+      justifyContent: 'center',
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.primary,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+    },
+    saveButtonText: {
+      fontFamily: APP_FONTS.semiBold,
+      color: colors.white,
+      fontSize: 12,
+    },
+    buttonDisabled: {
+      opacity: 0.45,
+    },
+    mapContainer: {
+      flex: 1,
+      minHeight: 170,
+      marginHorizontal: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.hero,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    mapLegend: {
+      position: 'absolute',
+      top: 12,
+      left: 12,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.md,
+      gap: 6,
+    },
+    legendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    legendDot: {
+      width: 9,
+      height: 9,
+      borderRadius: 5,
+    },
+    legendText: {
+      color: colors.inkPrimary,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+    },
+    infoPanel: {
+      flexShrink: 1,
+      backgroundColor: colors.white,
+      borderTopLeftRadius: APP_RADIUS.modal,
+      borderTopRightRadius: APP_RADIUS.modal,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+      marginTop: APP_SPACING.sm,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.sm,
+      paddingBottom: APP_SPACING.md,
+      maxHeight: 290,
+      minHeight: 160,
+    },
+    sheetHandle: {
+      alignSelf: 'center',
+      width: 36,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.neutral300,
+      marginBottom: APP_SPACING.sm,
+    },
+    panelHeading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      marginBottom: APP_SPACING.sm,
+    },
+    panelHeadingText: {
+      flex: 1,
+    },
+    panelTitle: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.inkPrimary,
+      fontSize: 16,
+    },
+    panelSubtitle: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 2,
+    },
+    radiusBadge: {
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.nordicBreeze,
+      paddingHorizontal: 11,
+      paddingVertical: 5,
+    },
+    radiusText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.tetsuKon,
+      fontSize: 11,
+    },
+    activityList: {
+      flexGrow: 0,
+    },
+    activityListContent: {
+      paddingBottom: 4,
+    },
+    activityRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+      paddingVertical: 6,
+    },
+    activityIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    activityContent: {
+      flex: 1,
+    },
+    activityLabel: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.textSecondary,
+      fontSize: 11,
+      letterSpacing: 0.3,
+    },
+    activityTitle: {
+      fontFamily: APP_FONTS.semiBold,
+      color: colors.inkPrimary,
+      fontSize: 14,
+      marginTop: 2,
+    },
+    activityMeta: {
+      fontFamily: APP_FONTS.regular,
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 2,
+    },
+    activityBadgeWrap: {
+      marginTop: 4,
+    },
+    emptyActivity: {
+      fontFamily: APP_FONTS.regular,
+      color: colors.textSecondary,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: colors.divider,
+      marginVertical: 4,
+    },
+    inlineLoading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingVertical: 10,
+    },
+    errorText: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.dangerText,
+      fontSize: 12,
+    },
+    locationHint: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 11,
+      lineHeight: 16,
+      marginTop: 6,
+    },
+    locationHintError: {
+      color: colors.dangerText,
+    },
+    settingsButton: {
+      alignSelf: 'flex-start',
+      minHeight: 40,
+      justifyContent: 'center',
+      marginTop: 8,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.nordicBreeze,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    settingsButtonText: {
+      fontFamily: APP_FONTS.semiBold,
+      color: colors.tetsuKon,
+      fontSize: 12,
+    },
+  });
 
 export default LaboratoryMapScreen;

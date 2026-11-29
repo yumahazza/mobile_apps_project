@@ -2,7 +2,7 @@
  * Header identitas pengguna berdasarkan akun Firebase yang aktif.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -10,11 +10,12 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 export interface HeaderRolePickerProps {
@@ -27,6 +28,8 @@ export const HeaderRolePicker: React.FC<HeaderRolePickerProps> = ({
   showGreeting = true,
 }) => {
   const { activeUser } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const assistant = activeUser.role === 'assistant';
 
   const roleBadge = (
@@ -47,8 +50,8 @@ export const HeaderRolePicker: React.FC<HeaderRolePickerProps> = ({
         size={14}
         color={
           assistant
-            ? APP_COLORS.primary
-            : APP_COLORS.opened
+            ? colors.primary
+            : colors.opened
         }
       />
 
@@ -85,60 +88,61 @@ export const HeaderRolePicker: React.FC<HeaderRolePickerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: APP_SPACING.lg,
-    paddingVertical: APP_SPACING.md,
-    gap: APP_SPACING.md,
-    backgroundColor: APP_COLORS.background,
-  },
-  introduction: {
-    flex: 1,
-    minWidth: 0,
-  },
-  greeting: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    lineHeight: 24,
-    color: APP_COLORS.inkPrimary,
-  },
-  identity: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  accountBadge: {
-    minHeight: 36,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: APP_SPACING.md,
-    borderWidth: 1,
-    borderRadius: APP_RADIUS.pill,
-  },
-  accountAssistant: {
-    backgroundColor: APP_COLORS.softBlue,
-    borderColor: APP_COLORS.infoBorder,
-  },
-  accountStudent: {
-    backgroundColor: APP_COLORS.openedSoft,
-    borderColor: APP_COLORS.openedBorder,
-  },
-  roleText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-  },
-  textAssistant: {
-    color: APP_COLORS.primary,
-  },
-  textStudent: {
-    color: APP_COLORS.opened,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: APP_SPACING.lg,
+      paddingVertical: APP_SPACING.md,
+      gap: APP_SPACING.md,
+      backgroundColor: colors.background,
+    },
+    introduction: {
+      flex: 1,
+      minWidth: 0,
+    },
+    greeting: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 18,
+      lineHeight: 24,
+      color: colors.inkPrimary,
+    },
+    identity: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    accountBadge: {
+      minHeight: 36,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: APP_SPACING.md,
+      borderWidth: 1,
+      borderRadius: APP_RADIUS.pill,
+    },
+    accountAssistant: {
+      backgroundColor: colors.softBlue,
+      borderColor: colors.infoBorder,
+    },
+    accountStudent: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.openedBorder,
+    },
+    roleText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+    },
+    textAssistant: {
+      color: colors.primary,
+    },
+    textStudent: {
+      color: colors.opened,
+    },
+  });
 
 export default HeaderRolePicker;

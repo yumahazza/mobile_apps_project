@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { APP_COLORS, APP_FONTS, APP_RADIUS } from '@/constants/theme';
+import { APP_FONTS, APP_RADIUS, type ThemeColors } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
 import type { SemanticTone } from '@/services/paymentUiCore';
 
 interface PaymentToneBadgeProps {
@@ -8,37 +9,45 @@ interface PaymentToneBadgeProps {
   tone: SemanticTone;
 }
 
-const TONE_STYLE_MAP: Record<
-  SemanticTone,
-  { bg: string; border: string; text: string }
-> = {
-  warning: {
-    bg: APP_COLORS.notOpenedSoft,
-    border: APP_COLORS.warningBorder,
-    text: APP_COLORS.notOpened,
-  },
-  success: {
-    bg: APP_COLORS.openedSoft,
-    border: APP_COLORS.openedBorder,
-    text: APP_COLORS.opened,
-  },
-  danger: {
-    bg: APP_COLORS.dangerSoft,
-    border: APP_COLORS.dangerBorder,
-    text: APP_COLORS.dangerText,
-  },
-  neutral: {
-    bg: APP_COLORS.finishedSoft,
-    border: APP_COLORS.border,
-    text: APP_COLORS.finished,
-  },
-};
+function resolveTonePalette(
+  colors: ThemeColors,
+  tone: SemanticTone,
+): { bg: string; border: string; text: string } {
+  switch (tone) {
+    case 'warning':
+      return {
+        bg: colors.notOpenedSoft,
+        border: colors.warningBorder,
+        text: colors.notOpened,
+      };
+    case 'success':
+      return {
+        bg: colors.openedSoft,
+        border: colors.openedBorder,
+        text: colors.opened,
+      };
+    case 'danger':
+      return {
+        bg: colors.dangerSoft,
+        border: colors.dangerBorder,
+        text: colors.dangerText,
+      };
+    case 'neutral':
+    default:
+      return {
+        bg: colors.finishedSoft,
+        border: colors.border,
+        text: colors.finished,
+      };
+  }
+}
 
 export const PaymentToneBadge: React.FC<PaymentToneBadgeProps> = ({
   label,
   tone,
 }) => {
-  const palette = TONE_STYLE_MAP[tone];
+  const { colors } = useAppTheme();
+  const palette = resolveTonePalette(colors, tone);
 
   return (
     <View

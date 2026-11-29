@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { APP_COLORS, APP_FONTS, APP_RADIUS, APP_SPACING } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import { APP_FONTS, APP_RADIUS, APP_SPACING, type ThemeColors } from '@/constants/theme';
 import {
   getStudentDirectory,
   PracticumSchedule,
@@ -14,6 +15,8 @@ interface ParticipantRosterProps {
 }
 
 export const ParticipantRoster: React.FC<ParticipantRosterProps> = ({ schedule }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const enrolledKey = `${schedule.id}:${schedule.enrolledStudents.join('|')}`;
   const [prevEnrolledKey, setPrevEnrolledKey] = useState(enrolledKey);
   const [students, setStudents] = useState<StudentOption[]>([]);
@@ -60,11 +63,11 @@ export const ParticipantRoster: React.FC<ParticipantRosterProps> = ({ schedule }
           <Text style={styles.title}>Peserta Terdaftar</Text>
           <Text style={styles.caption}>{selected.length} praktikan dipilih</Text>
         </View>
-        <Ionicons name="people-outline" size={20} color={APP_COLORS.primary} />
+        <Ionicons name="people-outline" size={20} color={colors.primary} />
       </View>
 
       {loading ? (
-        <ActivityIndicator color={APP_COLORS.primary} />
+        <ActivityIndicator color={colors.primary} />
       ) : students.length === 0 ? (
         <Text style={styles.empty}>Belum ada akun praktikan terdaftar.</Text>
       ) : (
@@ -75,7 +78,7 @@ export const ParticipantRoster: React.FC<ParticipantRosterProps> = ({ schedule }
               <Ionicons
                 name={active ? 'checkbox' : 'square-outline'}
                 size={20}
-                color={active ? APP_COLORS.primary : APP_COLORS.neutral400}
+                color={active ? colors.primary : colors.neutral400}
               />
               <View style={styles.copy}>
                 <Text style={styles.name}>{student.name}</Text>
@@ -95,7 +98,7 @@ export const ParticipantRoster: React.FC<ParticipantRosterProps> = ({ schedule }
         disabled={saving || loading}
         onPress={save}>
         {saving ? (
-          <ActivityIndicator color={APP_COLORS.white} />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.saveText}>Simpan Daftar Peserta</Text>
         )}
@@ -104,80 +107,81 @@ export const ParticipantRoster: React.FC<ParticipantRosterProps> = ({ schedule }
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    padding: APP_SPACING.lg,
-    marginBottom: APP_SPACING.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  title: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 15,
-  },
-  caption: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 44,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-  },
-  copy: {
-    flex: 1,
-  },
-  name: {
-    fontFamily: APP_FONTS.semiBold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 14,
-  },
-  meta: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 1,
-  },
-  empty: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.textSecondary,
-    fontSize: 13,
-    paddingVertical: 8,
-  },
-  save: {
-    marginTop: 12,
-    minHeight: 44,
-    backgroundColor: APP_COLORS.primary,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: APP_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.white,
-    fontSize: 13,
-  },
-  disabled: {
-    opacity: 0.55,
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      padding: APP_SPACING.lg,
+      marginBottom: APP_SPACING.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    title: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.inkPrimary,
+      fontSize: 15,
+    },
+    caption: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 2,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 44,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    copy: {
+      flex: 1,
+    },
+    name: {
+      fontFamily: APP_FONTS.semiBold,
+      color: colors.inkPrimary,
+      fontSize: 14,
+    },
+    meta: {
+      fontFamily: APP_FONTS.regular,
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 1,
+    },
+    empty: {
+      fontFamily: APP_FONTS.regular,
+      color: colors.textSecondary,
+      fontSize: 13,
+      paddingVertical: 8,
+    },
+    save: {
+      marginTop: 12,
+      minHeight: 44,
+      backgroundColor: colors.primary,
+      paddingVertical: 11,
+      paddingHorizontal: 14,
+      borderRadius: APP_RADIUS.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    saveText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.white,
+      fontSize: 13,
+    },
+    disabled: {
+      opacity: 0.55,
+    },
+    pressed: {
+      opacity: 0.82,
+    },
+  });

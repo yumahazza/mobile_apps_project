@@ -2,7 +2,7 @@
  * LeaveRequestSection Component
  * Kartu ringkas pengajuan & status izin praktikan yang selalu sinkron dengan sesi terpilih.
  */
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -17,17 +17,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card } from '@/components/Card';
 import { CustomButton } from '@/components/CustomButton';
 import { StatusBadge } from '@/components/StatusBadge';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
 import {
   submitLeaveRequest,
   validateLeaveReason,
 } from '@/services/leaveRequestService';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface LeaveRequestSectionProps {
@@ -53,6 +54,9 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
   isAttended = false,
   onNavigateToLeaveScreen,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { leaveRequest, loading } = useStudentLeaveForSchedule(
     scheduleId,
     studentId,
@@ -106,7 +110,7 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
     return (
       <Card style={styles.card}>
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color={APP_COLORS.primary} />
+          <ActivityIndicator size="small" color={colors.primary} />
           <Text style={styles.loadingText}>Memuat status izin...</Text>
         </View>
       </Card>
@@ -149,7 +153,7 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
                 <Ionicons
                   name="chevron-forward"
                   size={14}
-                  color={APP_COLORS.inkPrimary}
+                  color={colors.inkPrimary}
                 />
               }
               onPress={onNavigateToLeaveScreen}
@@ -174,7 +178,7 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
             <Ionicons
               name="document-text-outline"
               size={18}
-              color={APP_COLORS.primary}
+              color={colors.primary}
             />
           </View>
           <View style={styles.titleTextCol}>
@@ -198,7 +202,7 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
                 <Ionicons
                   name="create-outline"
                   size={15}
-                  color={APP_COLORS.inkPrimary}
+                  color={colors.inkPrimary}
                 />
               }
               onPress={handleOpenModal}
@@ -215,7 +219,7 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
                 <Ionicons
                   name="chevron-forward"
                   size={14}
-                  color={APP_COLORS.inkPrimary}
+                  color={colors.inkPrimary}
                 />
               }
               onPress={onNavigateToLeaveScreen}
@@ -243,13 +247,13 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Tutup modal"
                 style={styles.closeModalBtn}>
-                <Ionicons name="close" size={20} color={APP_COLORS.textSecondary} />
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
               </Pressable>
             </View>
 
             {syncedCourseLabel ? (
               <View style={styles.sessionSummaryPill}>
-                <Ionicons name="book-outline" size={14} color={APP_COLORS.primary} />
+                <Ionicons name="book-outline" size={14} color={colors.primary} />
                 <Text style={styles.sessionSummaryText} numberOfLines={1}>
                   {syncedCourseLabel}
                 </Text>
@@ -260,7 +264,7 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
             <TextInput
               style={styles.textArea}
               placeholder="Contoh: Sakit demam, ada surat dokter..."
-              placeholderTextColor={APP_COLORS.neutral400}
+              placeholderTextColor={colors.neutral400}
               multiline
               numberOfLines={4}
               maxLength={500}
@@ -303,154 +307,155 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    paddingVertical: APP_SPACING.xs,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  statusHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleTextCol: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  cardSubtitle: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  compactFooter: {
-    marginTop: APP_SPACING.md,
-  },
-  compactActionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: APP_SPACING.sm,
-    marginTop: APP_SPACING.md,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(23, 24, 75, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: APP_SPACING.lg,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.modal,
-    padding: APP_SPACING.xl,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.sm,
-  },
-  modalTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    color: APP_COLORS.inkPrimary,
-  },
-  closeModalBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sessionSummaryPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: APP_COLORS.softBlue,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    marginBottom: APP_SPACING.md,
-  },
-  sessionSummaryText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-    flex: 1,
-  },
-  inputLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 6,
-  },
-  textArea: {
-    fontFamily: APP_FONTS.regular,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    minHeight: 92,
-    fontSize: 14,
-    lineHeight: 20,
-    color: APP_COLORS.inkPrimary,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  charCountText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-    textAlign: 'right',
-    marginTop: 4,
-  },
-  manualNoteText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: APP_SPACING.xs,
-    marginBottom: APP_SPACING.md,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-  },
-  modalBtnCol: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.md,
+    },
+    loadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      paddingVertical: APP_SPACING.xs,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    statusHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    iconBox: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    titleTextCol: {
+      flex: 1,
+    },
+    cardTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    cardSubtitle: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    compactFooter: {
+      marginTop: APP_SPACING.md,
+    },
+    compactActionsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: APP_SPACING.sm,
+      marginTop: APP_SPACING.md,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: APP_SPACING.lg,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 420,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.modal,
+      padding: APP_SPACING.xl,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.sm,
+    },
+    modalTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 18,
+      color: colors.inkPrimary,
+    },
+    closeModalBtn: {
+      width: 36,
+      height: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sessionSummaryPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.softBlue,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      marginBottom: APP_SPACING.md,
+    },
+    sessionSummaryText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+      flex: 1,
+    },
+    inputLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      marginBottom: 6,
+    },
+    textArea: {
+      fontFamily: APP_FONTS.regular,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      minHeight: 92,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.inkPrimary,
+      backgroundColor: colors.surfaceSubtle,
+    },
+    charCountText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+      textAlign: 'right',
+      marginTop: 4,
+    },
+    manualNoteText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: APP_SPACING.xs,
+      marginBottom: APP_SPACING.md,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+    },
+    modalBtnCol: {
+      flex: 1,
+    },
+  });
 
 export default LeaveRequestSection;

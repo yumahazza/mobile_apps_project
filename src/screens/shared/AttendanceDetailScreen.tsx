@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -18,10 +19,10 @@ import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import type { Schedule } from '@/data/schedules';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface AttendanceDetailScreenProps {
@@ -32,6 +33,8 @@ export const AttendanceDetailScreen: React.FC<AttendanceDetailScreenProps> = ({
   navigation,
 }) => {
   const { activeRole } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const record = navigation.params?.record as AttendanceRecordItem | undefined;
   const schedule = navigation.params?.schedule as
@@ -149,7 +152,7 @@ export const AttendanceDetailScreen: React.FC<AttendanceDetailScreenProps> = ({
           <Ionicons
             name="information-circle-outline"
             size={18}
-            color={APP_COLORS.primary}
+            color={colors.primary}
             style={styles.infoIcon}
           />
           <Text style={styles.infoCalloutText}>
@@ -169,114 +172,117 @@ export const AttendanceDetailScreen: React.FC<AttendanceDetailScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  emptyWrapper: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: APP_SPACING.lg,
-  },
-  studentHeroCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: APP_SPACING.xl,
-    paddingHorizontal: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.hero,
-    backgroundColor: APP_COLORS.intergalactic,
-    marginBottom: APP_SPACING.md,
-  },
-  avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.md,
-  },
-  avatarInitials: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    color: APP_COLORS.tetsuKon,
-  },
-  studentNameText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 19,
-    color: APP_COLORS.durantaYellow,
-    marginBottom: 2,
-    textAlign: 'center',
-  },
-  studentNimText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.heroTextMuted,
-  },
-  heroStatusWrap: {
-    marginTop: APP_SPACING.md,
-  },
-  infoCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
-  },
-  infoCardTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: APP_SPACING.sm,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.md,
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  lastRow: {
-    borderBottomWidth: 0,
-  },
-  detailLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  detailValue: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  infoCallout: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.softBlue,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-  },
-  infoIcon: {
-    marginRight: APP_SPACING.sm,
-  },
-  infoCalloutText: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 18,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    emptyWrapper: {
+      flex: 1,
+      justifyContent: 'center',
+      paddingHorizontal: APP_SPACING.lg,
+    },
+    studentHeroCard: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: APP_SPACING.xl,
+      paddingHorizontal: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.hero,
+      backgroundColor: colors.heroBg,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      marginBottom: APP_SPACING.md,
+    },
+    avatarCircle: {
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: colors.nordicBreeze,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: APP_SPACING.md,
+    },
+    avatarInitials: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 20,
+      color: colors.accentInk,
+    },
+    studentNameText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 19,
+      color: colors.accent,
+      marginBottom: 2,
+      textAlign: 'center',
+    },
+    studentNimText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.heroTextMuted,
+    },
+    heroStatusWrap: {
+      marginTop: APP_SPACING.md,
+    },
+    infoCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.md,
+    },
+    infoCardTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      marginBottom: APP_SPACING.sm,
+    },
+    detailRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.md,
+      paddingVertical: 11,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    lastRow: {
+      borderBottomWidth: 0,
+    },
+    detailLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    detailValue: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    infoCallout: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.softBlue,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+    },
+    infoIcon: {
+      marginRight: APP_SPACING.sm,
+    },
+    infoCalloutText: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      lineHeight: 18,
+    },
+  });
 
 export default AttendanceDetailScreen;

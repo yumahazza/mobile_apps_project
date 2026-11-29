@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
 import { ParticipantRoster } from '@/components/ParticipantRoster';
@@ -21,10 +22,10 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface StudentListScreenProps {
@@ -34,6 +35,9 @@ interface StudentListScreenProps {
 export const StudentListScreen: React.FC<StudentListScreenProps> = ({
   navigation,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const {
     activeUser,
     activeScheduleId,
@@ -86,7 +90,7 @@ export const StudentListScreen: React.FC<StudentListScreenProps> = ({
           <Card style={styles.sessionCard}>
             <View style={styles.sessionRow}>
               <View style={styles.iconBox}>
-                <Ionicons name="book-outline" size={18} color={APP_COLORS.primary} />
+                <Ionicons name="book-outline" size={18} color={colors.primary} />
               </View>
               <View style={styles.sessionTextCol}>
                 <Text style={styles.courseName}>{currentSchedule.courseName}</Text>
@@ -108,11 +112,11 @@ export const StudentListScreen: React.FC<StudentListScreenProps> = ({
         {currentSchedule && <ParticipantRoster schedule={currentSchedule} />}
 
         <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color={APP_COLORS.textSecondary} />
+          <Ionicons name="search" size={18} color={colors.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Cari nama atau NIM..."
-            placeholderTextColor={APP_COLORS.neutral400}
+            placeholderTextColor={colors.neutral400}
             value={searchQuery}
             onChangeText={setSearchQuery}
             autoCapitalize="none"
@@ -126,7 +130,7 @@ export const StudentListScreen: React.FC<StudentListScreenProps> = ({
               <Ionicons
                 name="close-circle"
                 size={16}
-                color={APP_COLORS.textSecondary}
+                color={colors.textSecondary}
               />
             </Pressable>
           )}
@@ -136,7 +140,7 @@ export const StudentListScreen: React.FC<StudentListScreenProps> = ({
           <Text style={styles.errorMessage}>{attendancesError}</Text>
         ) : attendancesLoading ? (
           <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color={APP_COLORS.primary} />
+            <ActivityIndicator size="small" color={colors.primary} />
             <Text style={styles.loadingRowText}>Memuat presensi...</Text>
           </View>
         ) : filteredLogs.length === 0 ? (
@@ -211,172 +215,173 @@ export const StudentListScreen: React.FC<StudentListScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  sessionCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
-  },
-  sessionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: APP_SPACING.md,
-  },
-  sessionTextCol: {
-    flex: 1,
-  },
-  courseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 2,
-  },
-  sessionMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: APP_SPACING.md,
-    height: 48,
-    marginBottom: APP_SPACING.md,
-  },
-  searchInput: {
-    flex: 1,
-    height: '100%',
-    marginLeft: APP_SPACING.sm,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  clearBtn: {
-    padding: 4,
-  },
-  tableCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    overflow: 'hidden',
-  },
-  tableHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.border,
-    paddingVertical: 10,
-    paddingHorizontal: APP_SPACING.md,
-  },
-  tableColTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  tableRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 54,
-    paddingVertical: 12,
-    paddingHorizontal: APP_SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  tableRowAlt: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  tableRowLast: {
-    borderBottomWidth: 0,
-  },
-  colNo: {
-    width: 28,
-    textAlign: 'center',
-  },
-  colName: {
-    flex: 1,
-    paddingHorizontal: APP_SPACING.sm,
-  },
-  colStatus: {
-    width: 78,
-    alignItems: 'center',
-  },
-  colTime: {
-    width: 60,
-    textAlign: 'right',
-  },
-  cellText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  timeCellText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  studentNameText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  studentNimText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-    marginTop: 1,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    marginBottom: 12,
-  },
-  loadingRowText: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-  },
-  loadingMessage: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 12,
-    marginBottom: 12,
-  },
-  errorMessage: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.dangerText,
-    fontSize: 12,
-    marginBottom: 12,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    sessionCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.md,
+    },
+    sessionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    iconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: APP_SPACING.md,
+    },
+    sessionTextCol: {
+      flex: 1,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      marginBottom: 2,
+    },
+    sessionMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: APP_SPACING.md,
+      height: 48,
+      marginBottom: APP_SPACING.md,
+    },
+    searchInput: {
+      flex: 1,
+      height: '100%',
+      marginLeft: APP_SPACING.sm,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    clearBtn: {
+      padding: 4,
+    },
+    tableCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    tableHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surfaceSubtle,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      paddingVertical: 10,
+      paddingHorizontal: APP_SPACING.md,
+    },
+    tableColTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    tableRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 54,
+      paddingVertical: 12,
+      paddingHorizontal: APP_SPACING.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    tableRowAlt: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    tableRowLast: {
+      borderBottomWidth: 0,
+    },
+    colNo: {
+      width: 28,
+      textAlign: 'center',
+    },
+    colName: {
+      flex: 1,
+      paddingHorizontal: APP_SPACING.sm,
+    },
+    colStatus: {
+      width: 78,
+      alignItems: 'center',
+    },
+    colTime: {
+      width: 60,
+      textAlign: 'right',
+    },
+    cellText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    timeCellText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    studentNameText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    studentNimText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 1,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    loadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      marginBottom: 12,
+    },
+    loadingRowText: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 12,
+    },
+    loadingMessage: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginBottom: 12,
+    },
+    errorMessage: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.dangerText,
+      fontSize: 12,
+      marginBottom: 12,
+    },
+  });
 
 export default StudentListScreen;

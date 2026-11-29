@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
 import { useScheduleFeedbacks } from '@/hooks/useRealtimeFeedback';
@@ -21,10 +22,10 @@ import { BottomNavigation } from '@/components/BottomNavigation';
 import { SentimentBadge } from '@/components/SentimentBadge';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface SessionRecapScreenProps {
@@ -34,6 +35,9 @@ interface SessionRecapScreenProps {
 export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
   navigation,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { activeScheduleId, setActiveScheduleId, activeUser } = useApp();
 
   const {
@@ -115,7 +119,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
         showsVerticalScrollIndicator={false}>
         {schedulesLoading ? (
           <View style={styles.messageState}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.messageStateText}>Memuat data sesi...</Text>
           </View>
         ) : schedulesError ? (
@@ -255,14 +259,14 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                   <Ionicons
                     name="clipboard-outline"
                     size={16}
-                    color={APP_COLORS.tetsuKon}
+                    color={colors.accentInk}
                   />
                   <Text style={styles.leaveShortcutText}>Review Izin</Text>
                 </View>
                 <Ionicons
                   name="chevron-forward"
                   size={16}
-                  color={APP_COLORS.tetsuKon}
+                  color={colors.accentInk}
                 />
               </Pressable>
             </View>
@@ -272,7 +276,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionTitle}>Daftar Hadir</Text>
                 {attendancesLoading && (
-                  <ActivityIndicator size="small" color={APP_COLORS.primary} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 )}
               </View>
 
@@ -280,12 +284,12 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                 <Ionicons
                   name="search"
                   size={18}
-                  color={APP_COLORS.textSecondary}
+                  color={colors.textSecondary}
                 />
                 <TextInput
                   style={styles.searchInput}
                   placeholder="Cari nama atau NIM..."
-                  placeholderTextColor={APP_COLORS.neutral400}
+                  placeholderTextColor={colors.neutral400}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   autoCapitalize="none"
@@ -299,7 +303,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                     <Ionicons
                       name="close-circle"
                       size={16}
-                      color={APP_COLORS.textSecondary}
+                      color={colors.textSecondary}
                     />
                   </Pressable>
                 )}
@@ -313,7 +317,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                 />
               ) : attendancesLoading ? (
                 <View style={styles.messageStateCompact}>
-                  <ActivityIndicator size="small" color={APP_COLORS.primary} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={styles.messageStateText}>Memuat presensi...</Text>
                 </View>
               ) : filteredAttendanceLogs.length === 0 ? (
@@ -367,7 +371,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                         <Ionicons
                           name="chevron-forward"
                           size={15}
-                          color={APP_COLORS.textMuted}
+                          color={colors.textMuted}
                           style={styles.rowChevron}
                         />
                       </Pressable>
@@ -382,7 +386,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionTitle}>Ulasan Praktikum</Text>
                 <View style={styles.aiBadgePill}>
-                  <Ionicons name="sparkles" size={11} color={APP_COLORS.primary} />
+                  <Ionicons name="sparkles" size={11} color={colors.primary} />
                   <Text style={styles.aiBadgePillText}>AI Sentimen</Text>
                 </View>
               </View>
@@ -415,7 +419,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                 />
               ) : feedbacksLoading ? (
                 <View style={styles.messageStateCompact}>
-                  <ActivityIndicator size="small" color={APP_COLORS.primary} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={styles.messageStateText}>Memuat ulasan...</Text>
                 </View>
               ) : feedbacks.length === 0 ? (
@@ -462,350 +466,351 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  messageState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: APP_SPACING.xl,
-    minHeight: 160,
-  },
-  messageStateCompact: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    paddingVertical: APP_SPACING.md,
-  },
-  messageStateText: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  scheduleTabsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: APP_SPACING.md,
-  },
-  scheduleChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    minWidth: 150,
-  },
-  scheduleChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  scheduleChipTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  scheduleChipTitleActive: {
-    color: APP_COLORS.white,
-  },
-  scheduleChipSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  scheduleChipSubActive: {
-    color: APP_COLORS.nordicBreeze,
-  },
-  reportCard: {
-    backgroundColor: APP_COLORS.intergalactic,
-    borderRadius: APP_RADIUS.hero,
-    padding: APP_SPACING.xl,
-    marginBottom: APP_SPACING.xl,
-  },
-  reportHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: APP_SPACING.md,
-  },
-  reportTitleGroup: {
-    flex: 1,
-  },
-  courseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: APP_COLORS.durantaYellow,
-    marginBottom: 4,
-  },
-  sessionMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.88)',
-  },
-  progressBlock: {
-    marginBottom: APP_SPACING.md,
-  },
-  progressTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  progressLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.white,
-  },
-  progressValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.durantaYellow,
-  },
-  progressTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 4,
-    backgroundColor: APP_COLORS.durantaYellow,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    borderRadius: APP_RADIUS.md,
-    paddingVertical: 10,
-    marginBottom: APP_SPACING.md,
-  },
-  metricCell: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  metricDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: APP_COLORS.heroBorderSoft,
-  },
-  metricValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.white,
-  },
-  metricLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.heroTextMuted,
-    marginTop: 1,
-  },
-  leaveShortcutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: APP_COLORS.durantaYellow,
-    borderRadius: APP_RADIUS.md,
-    minHeight: 46,
-    paddingHorizontal: APP_SPACING.lg,
-  },
-  leaveShortcutLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  leaveShortcutText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.tetsuKon,
-  },
-  sectionBlock: {
-    marginBottom: APP_SPACING.xl,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.sm,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.inkPrimary,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: APP_SPACING.md,
-    height: 46,
-    marginBottom: APP_SPACING.md,
-  },
-  searchInput: {
-    flex: 1,
-    height: '100%',
-    marginLeft: 8,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  clearSearchBtn: {
-    padding: 4,
-  },
-  attendancePanel: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    overflow: 'hidden',
-  },
-  attendanceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: APP_SPACING.lg,
-  },
-  attendanceRowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  avatarInitialBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  avatarInitialText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  studentCol: {
-    flex: 1,
-    marginRight: 8,
-  },
-  studentNameText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  studentNimText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-  },
-  rowChevron: {
-    marginLeft: 6,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  aiBadgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  aiBadgePillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  sentimentSummaryRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: APP_SPACING.md,
-  },
-  sentimentChip: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: APP_RADIUS.md,
-  },
-  sentimentPos: {
-    backgroundColor: APP_COLORS.openedSoft,
-  },
-  sentimentNet: {
-    backgroundColor: APP_COLORS.softBlue,
-  },
-  sentimentNeg: {
-    backgroundColor: APP_COLORS.dangerSoft,
-  },
-  sentimentPosText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 12,
-    color: APP_COLORS.opened,
-  },
-  sentimentNetText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-  },
-  sentimentNegText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 12,
-    color: APP_COLORS.dangerText,
-  },
-  feedbackList: {
-    gap: APP_SPACING.sm,
-  },
-  feedbackCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  feedbackCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  feedbackAuthorCol: {
-    flex: 1,
-    marginRight: 8,
-  },
-  feedbackAuthorName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  feedbackDateText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-    marginTop: 1,
-  },
-  feedbackCommentText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 20,
-    marginTop: 4,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    messageState: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: APP_SPACING.xl,
+      minHeight: 160,
+    },
+    messageStateCompact: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      paddingVertical: APP_SPACING.md,
+    },
+    messageStateText: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 13,
+      textAlign: 'center',
+    },
+    scheduleTabsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingBottom: APP_SPACING.md,
+    },
+    scheduleChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minWidth: 150,
+    },
+    scheduleChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    scheduleChipTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    scheduleChipTitleActive: {
+      color: colors.white,
+    },
+    scheduleChipSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    scheduleChipSubActive: {
+      color: colors.nordicBreeze,
+    },
+    reportCard: {
+      backgroundColor: colors.heroBg,
+      borderRadius: APP_RADIUS.hero,
+      padding: APP_SPACING.xl,
+      marginBottom: APP_SPACING.xl,
+    },
+    reportHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: 10,
+      marginBottom: APP_SPACING.md,
+    },
+    reportTitleGroup: {
+      flex: 1,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 20,
+      lineHeight: 26,
+      color: colors.accent,
+      marginBottom: 4,
+    },
+    sessionMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: 'rgba(255, 255, 255, 0.88)',
+    },
+    progressBlock: {
+      marginBottom: APP_SPACING.md,
+    },
+    progressTopRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    progressLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.white,
+    },
+    progressValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.accent,
+    },
+    progressTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: 'rgba(255, 255, 255, 0.22)',
+      overflow: 'hidden',
+    },
+    progressFill: {
+      height: '100%',
+      borderRadius: 4,
+      backgroundColor: colors.accent,
+    },
+    metricsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.heroSurfaceSoft,
+      borderRadius: APP_RADIUS.md,
+      paddingVertical: 10,
+      marginBottom: APP_SPACING.md,
+    },
+    metricCell: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    metricDivider: {
+      width: 1,
+      height: 24,
+      backgroundColor: colors.heroBorderSoft,
+    },
+    metricValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.white,
+    },
+    metricLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.heroTextMuted,
+      marginTop: 1,
+    },
+    leaveShortcutBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.accent,
+      borderRadius: APP_RADIUS.md,
+      minHeight: 46,
+      paddingHorizontal: APP_SPACING.lg,
+    },
+    leaveShortcutLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    leaveShortcutText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.accentInk,
+    },
+    sectionBlock: {
+      marginBottom: APP_SPACING.xl,
+    },
+    sectionHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.sm,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.inkPrimary,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: APP_SPACING.md,
+      height: 46,
+      marginBottom: APP_SPACING.md,
+    },
+    searchInput: {
+      flex: 1,
+      height: '100%',
+      marginLeft: 8,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    clearSearchBtn: {
+      padding: 4,
+    },
+    attendancePanel: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    attendanceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: APP_SPACING.lg,
+    },
+    attendanceRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    avatarInitialBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.nordicBreeze,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 12,
+    },
+    avatarInitialText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    studentCol: {
+      flex: 1,
+      marginRight: 8,
+    },
+    studentNameText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    studentNimText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    rowChevron: {
+      marginLeft: 6,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    aiBadgePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.softBlue,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    aiBadgePillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    sentimentSummaryRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: APP_SPACING.md,
+    },
+    sentimentChip: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.md,
+    },
+    sentimentPos: {
+      backgroundColor: colors.openedSoft,
+    },
+    sentimentNet: {
+      backgroundColor: colors.softBlue,
+    },
+    sentimentNeg: {
+      backgroundColor: colors.dangerSoft,
+    },
+    sentimentPosText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 12,
+      color: colors.opened,
+    },
+    sentimentNetText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    sentimentNegText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 12,
+      color: colors.dangerText,
+    },
+    feedbackList: {
+      gap: APP_SPACING.sm,
+    },
+    feedbackCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    feedbackCardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 6,
+    },
+    feedbackAuthorCol: {
+      flex: 1,
+      marginRight: 8,
+    },
+    feedbackAuthorName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    feedbackDateText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 1,
+    },
+    feedbackCommentText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+      marginTop: 4,
+    },
+  });
 
 export default SessionRecapScreen;

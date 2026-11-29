@@ -1,12 +1,32 @@
 /**
- * Design tokens and theme definitions aligned with DESIGN_ANTI_AI_SLOP_GUIDELINES.md
- * Palette source: assets/palette/image 12.png (MP067) + WCAG AA semantic status tokens.
+ * Design tokens and theme definitions aligned with DSG.md (4 Multi-Theme Palettes).
  * Font family: Sora (@expo-google-fonts/sora).
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
+import {
+  APP_THEME_IDS,
+  APP_THEME_OPTIONS,
+  DEFAULT_APP_THEME_ID,
+  getThemeColors,
+  isValidAppThemeId,
+  type AppThemeId,
+  type AppThemeOption,
+  type ThemeColors,
+} from '@/constants/themePalettes';
+
+export {
+  APP_THEME_IDS,
+  APP_THEME_OPTIONS,
+  DEFAULT_APP_THEME_ID,
+  getThemeColors,
+  isValidAppThemeId,
+  type AppThemeId,
+  type AppThemeOption,
+  type ThemeColors,
+};
 
 export const APP_FONTS = {
   regular: 'Sora_400Regular',
@@ -18,18 +38,18 @@ export const APP_FONTS = {
 
 export const Colors = {
   light: {
-    text: '#17184B',
-    background: '#F0EEE9',
+    text: '#2E2E2E',
+    background: '#F5F5F2',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#D3DDE7',
-    textSecondary: '#4A5073',
+    backgroundSelected: '#DBDBDB',
+    textSecondary: '#4B5568',
   },
   dark: {
-    text: '#F0EEE9',
-    background: '#17184B',
-    backgroundElement: '#273287',
-    backgroundSelected: '#3441A1',
-    textSecondary: '#D3DDE7',
+    text: '#F5F5F2',
+    background: '#1F2A44',
+    backgroundElement: '#2E2E2E',
+    backgroundSelected: '#4AD1B0',
+    textSecondary: '#DBDBDB',
   },
 } as const;
 
@@ -69,105 +89,7 @@ export const Spacing = {
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
 
-export const APP_COLORS = {
-  // Core Palette 
-  cloudDancer: '#F0EEE9',
-  tetsuKon: '#17184B',
-  intergalactic: '#273287',
-  durantaYellow: '#D8E63C',
-  nordicBreeze: '#D3DDE7',
-  lightViolet: '#D6B4FC',
-
-  // Navbar Active Accent & Dock
-  navbarDock: '#17184B',
-  navbarDockBorder: 'rgba(255, 255, 255, 0.1)',
-  navbarActive: '#D8E63C',
-  navbarTosca: '#D8E63C',
-  navbarInactive: '#D3DDE7',
-
-  // Pastel Secondary Accents (harmonized with references/image1,2,16)
-  pastelMint: '#D6E8E4',
-  pastelPinkSoft: '#FCE7F3',
-  pastelPinkText: '#9D174D',
-  pastelVioletSoft: '#EDE9FE',
-  pastelVioletText: '#5B21B6',
-
-  // Hero & Overlay Surface Helpers
-  scrim: 'rgba(23, 24, 75, 0.5)',
-  heroSurfaceSoft: 'rgba(255, 255, 255, 0.14)',
-  heroBorderSoft: 'rgba(255, 255, 255, 0.22)',
-  heroTextMuted: 'rgba(255, 255, 255, 0.86)',
-  inputErrorBg: '#FFFBFB',
-
-  // Map Semantic Markers
-  mapLabPin: '#D97706',
-  mapLabSelected: '#F59E0B',
-  mapUserPin: '#2563EB',
-
-  // Brand & Primary Aliases
-  deepNavy: '#17184B',
-  accentBlue: '#273287',
-  lightBlue: '#C3CFDC',
-  softBlue: '#E8EDF3',
-
-  primary: '#273287',
-  primaryHover: '#1E266D',
-  deepBlue: '#17184B',
-  accent: '#D8E63C',
-  primary500: '#273287',
-  primary100: '#D3DDE7',
-  primary50: '#E8EDF3',
-
-  // Status (WCAG AA contrast >= 4.5:1)
-  opened: '#166534',
-  openedSoft: '#DCFCE7',
-  openedBorder: '#BBF7D0',
-  notOpened: '#92400E',
-  notOpenedSoft: '#FEF3C7',
-  warningBorder: '#FDE68A',
-  finished: '#4A5073',
-  finishedSoft: '#E2E8F0',
-  danger: '#DC2626',
-  dangerText: '#B91C1C',
-  dangerSoft: '#FEE2E2',
-  dangerBorder: '#FECACA',
-  error: '#DC2626',
-  errorSoft: '#FEE2E2',
-  info: '#273287',
-  infoSoft: '#E8EDF3',
-  infoBorder: '#C3CFDC',
-
-  // Neutrals & Surfaces
-  neutral950: '#17184B',
-  neutral700: '#353A63',
-  neutral500: '#4A5073',
-  neutral400: '#646B8F',
-  neutral300: '#CBD5E1',
-  neutral200: '#DCE2EA',
-  neutral100: '#EAE6DF',
-  neutral50: '#F7F5F0',
-  white: '#FFFFFF',
-
-  // Semantic Aliases
-  navyHeading: '#17184B',
-  inkPrimary: '#17184B',
-  background: '#F0EEE9',
-  surface: '#FFFFFF',
-  surfaceSubtle: '#F7F5F0',
-  surfaceSecondary: '#D3DDE7',
-  surfaceAlternate: '#D6B4FC',
-  border: '#CBD5E1',
-  divider: '#E2DFD9',
-  textPrimary: '#17184B',
-  textSecondary: '#4A5073',
-  textMuted: '#5C6384',
-  success: '#166534',
-  successBg: '#DCFCE7',
-  warning: '#92400E',
-  warningBg: '#FEF3C7',
-  completed: '#4A5073',
-  completedBg: '#E2E8F0',
-} as const;
+export const APP_COLORS: ThemeColors = getThemeColors(DEFAULT_APP_THEME_ID);
 
 export const APP_SPACING = {
   xs: 4,

@@ -25,7 +25,8 @@ import {
 import { resolveNotificationNavigation } from '@/services/notificationTriggerRules';
 import type { LeaveRequestItem } from '@/types/leaveRequest';
 import type { NotificationType } from '@/types/notification';
-import { APP_COLORS } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import type { ThemeColors } from '@/constants/theme';
 
 export interface FeedNotificationItem {
   id: string;
@@ -42,7 +43,10 @@ export interface FeedNotificationItem {
   targetParams?: Record<string, any>;
 }
 
-function getPushNotificationStyle(type: NotificationType): {
+function getPushNotificationStyle(
+  type: NotificationType,
+  colors: ThemeColors,
+): {
   iconName: keyof typeof Ionicons.glyphMap;
   iconBgColor: string;
   iconColor: string;
@@ -51,56 +55,57 @@ function getPushNotificationStyle(type: NotificationType): {
     case 'SESSION_OPENED':
       return {
         iconName: 'notifications-outline',
-        iconBgColor: APP_COLORS.openedSoft,
-        iconColor: APP_COLORS.opened,
+        iconBgColor: colors.openedSoft,
+        iconColor: colors.opened,
       };
     case 'SCHEDULE_UPDATED':
       return {
         iconName: 'calendar-outline',
-        iconBgColor: APP_COLORS.softBlue,
-        iconColor: APP_COLORS.primary,
+        iconBgColor: colors.softBlue,
+        iconColor: colors.primary,
       };
     case 'LEAVE_APPROVED':
       return {
         iconName: 'checkmark-circle-outline',
-        iconBgColor: APP_COLORS.openedSoft,
-        iconColor: APP_COLORS.opened,
+        iconBgColor: colors.openedSoft,
+        iconColor: colors.opened,
       };
     case 'LEAVE_REJECTED':
       return {
         iconName: 'close-circle-outline',
-        iconBgColor: APP_COLORS.dangerSoft,
-        iconColor: APP_COLORS.dangerText,
+        iconBgColor: colors.dangerSoft,
+        iconColor: colors.dangerText,
       };
     case 'FINE_CREATED':
       return {
         iconName: 'receipt-outline',
-        iconBgColor: APP_COLORS.notOpenedSoft,
-        iconColor: APP_COLORS.notOpened,
+        iconBgColor: colors.notOpenedSoft,
+        iconColor: colors.notOpened,
       };
     case 'PAYMENT_ACTION_REQUIRED':
       return {
         iconName: 'card-outline',
-        iconBgColor: APP_COLORS.notOpenedSoft,
-        iconColor: APP_COLORS.notOpened,
+        iconBgColor: colors.notOpenedSoft,
+        iconColor: colors.notOpened,
       };
     case 'PAYMENT_SUCCESS':
       return {
         iconName: 'checkmark-circle-outline',
-        iconBgColor: APP_COLORS.openedSoft,
-        iconColor: APP_COLORS.opened,
+        iconBgColor: colors.openedSoft,
+        iconColor: colors.opened,
       };
     case 'PAYMENT_FAILED':
       return {
         iconName: 'alert-circle-outline',
-        iconBgColor: APP_COLORS.dangerSoft,
-        iconColor: APP_COLORS.dangerText,
+        iconBgColor: colors.dangerSoft,
+        iconColor: colors.dangerText,
       };
   }
 }
 
 export function useNotificationsFeed() {
   const { activeRole, activeUser, isAuthenticated } = useApp();
+  const { colors } = useAppTheme();
   const activeUid = isAuthenticated ? activeUser.id : '';
   const isStudent = activeRole === 'student';
 
@@ -184,7 +189,7 @@ export function useNotificationsFeed() {
 
     // 1. Riwayat push notification dari koleksi `notifications` Firestore
     storedNotifications.forEach((entry) => {
-      const styleMeta = getPushNotificationStyle(entry.type);
+      const styleMeta = getPushNotificationStyle(entry.type, colors);
       const id = `push-${entry.id}`;
       const target = resolveNotificationNavigation(
         {
@@ -228,8 +233,8 @@ export function useNotificationsFeed() {
               id,
               source: 'derived',
               iconName: 'document-text-outline',
-              iconBgColor: APP_COLORS.notOpenedSoft,
-              iconColor: APP_COLORS.notOpened,
+              iconBgColor: colors.notOpenedSoft,
+              iconColor: colors.notOpened,
               title: 'Pengajuan Izin Menunggu',
               message: `${req.studentName} · ${schedule.courseName} (${schedule.className})`,
               meta: req.createdAt,
@@ -248,8 +253,8 @@ export function useNotificationsFeed() {
             id,
             source: 'derived',
             iconName: 'radio-outline',
-            iconBgColor: APP_COLORS.openedSoft,
-            iconColor: APP_COLORS.opened,
+            iconBgColor: colors.openedSoft,
+            iconColor: colors.opened,
             title: 'Sesi Sedang Dibuka',
             message: `${s.courseName} (${s.className}) · ${s.room}`,
             meta: `${s.date} · ${s.time}`,
@@ -267,8 +272,8 @@ export function useNotificationsFeed() {
             id,
             source: 'derived',
             iconName: 'calendar-outline',
-            iconBgColor: APP_COLORS.softBlue,
-            iconColor: APP_COLORS.primary,
+            iconBgColor: colors.softBlue,
+            iconColor: colors.primary,
             title: 'Jadwal Menunggu Dibuka',
             message: `${s.courseName} (${s.className}) · ${s.room}`,
             meta: `${s.date} · ${s.time}`,
@@ -287,8 +292,8 @@ export function useNotificationsFeed() {
             id,
             source: 'derived',
             iconName: 'stats-chart-outline',
-            iconBgColor: APP_COLORS.finishedSoft,
-            iconColor: APP_COLORS.finished,
+            iconBgColor: colors.finishedSoft,
+            iconColor: colors.finished,
             title: 'Rekap & Ulasan Tersedia',
             message: `${s.courseName} (${s.className})`,
             meta: `${s.date} · ${s.time}`,
@@ -311,8 +316,8 @@ export function useNotificationsFeed() {
           id,
           source: 'derived',
           iconName: 'notifications-outline',
-          iconBgColor: APP_COLORS.openedSoft,
-          iconColor: APP_COLORS.opened,
+          iconBgColor: colors.openedSoft,
+          iconColor: colors.opened,
           title: 'Presensi Dibuka',
           message: `${s.courseName} (${s.className}) · ${s.room}`,
           meta: `${s.date} · ${s.time}`,
@@ -340,15 +345,15 @@ export function useNotificationsFeed() {
           ? 'close-circle-outline'
           : 'time-outline',
         iconBgColor: isApproved
-          ? APP_COLORS.openedSoft
+          ? colors.openedSoft
           : isRejected
-          ? APP_COLORS.dangerSoft
-          : APP_COLORS.notOpenedSoft,
+          ? colors.dangerSoft
+          : colors.notOpenedSoft,
         iconColor: isApproved
-          ? APP_COLORS.opened
+          ? colors.opened
           : isRejected
-          ? APP_COLORS.dangerText
-          : APP_COLORS.notOpened,
+          ? colors.dangerText
+          : colors.notOpened,
         title: isApproved
           ? 'Izin Diterima'
           : isRejected
@@ -371,8 +376,8 @@ export function useNotificationsFeed() {
           id,
           source: 'derived',
           iconName: 'chatbubbles-outline',
-          iconBgColor: APP_COLORS.softBlue,
-          iconColor: APP_COLORS.primary,
+          iconBgColor: colors.softBlue,
+          iconColor: colors.primary,
           title: 'Sesi Selesai · Kirim Ulasan',
           message: `${s.courseName} (${s.className})`,
           meta: `${s.date} · ${s.time}`,
@@ -394,10 +399,10 @@ export function useNotificationsFeed() {
             : 'checkmark-circle-outline',
         iconBgColor:
           rec.status === 'Izin'
-            ? APP_COLORS.notOpenedSoft
-            : APP_COLORS.openedSoft,
+            ? colors.notOpenedSoft
+            : colors.openedSoft,
         iconColor:
-          rec.status === 'Izin' ? APP_COLORS.notOpened : APP_COLORS.opened,
+          rec.status === 'Izin' ? colors.notOpened : colors.opened,
         title: `Kehadiran: ${rec.status}`,
         message: `${matchedSchedule?.courseName || 'Praktikum'} · ${rec.timestamp}`,
         meta: rec.date,
@@ -418,8 +423,8 @@ export function useNotificationsFeed() {
           id,
           source: 'derived',
           iconName: 'calendar-outline',
-          iconBgColor: APP_COLORS.softBlue,
-          iconColor: APP_COLORS.primary,
+          iconBgColor: colors.softBlue,
+          iconColor: colors.primary,
           title: 'Jadwal Terdaftar',
           message: `${s.courseName} (${s.className}) · ${s.room}`,
           meta: `${s.date} · ${s.time}`,
@@ -439,6 +444,7 @@ export function useNotificationsFeed() {
     historyRecords,
     studentLeaves,
     readIdSet,
+    colors,
   ]);
 
   const unreadCount = useMemo(

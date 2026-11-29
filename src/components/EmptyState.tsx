@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface EmptyStateProps {
@@ -24,8 +25,8 @@ interface EmptyStateProps {
 export const EmptyState: React.FC<EmptyStateProps> = ({
   icon,
   iconName,
-  iconColor = APP_COLORS.textSecondary,
-  iconBgColor = APP_COLORS.softBlue,
+  iconColor,
+  iconBgColor,
   badge,
   title,
   description,
@@ -33,20 +34,24 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionTitle,
   onActionPress,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const resolvedIcon = iconName ?? icon ?? 'file-tray-outline';
+  const resolvedIconColor = iconColor ?? colors.textSecondary;
+  const resolvedIconBgColor = iconBgColor ?? colors.softBlue;
 
   return (
     <View style={styles.container}>
       <View
         style={[
           styles.iconContainer,
-          { backgroundColor: iconBgColor },
+          { backgroundColor: resolvedIconBgColor },
         ]}
       >
         <Ionicons
           name={resolvedIcon}
           size={32}
-          color={iconColor}
+          color={resolvedIconColor}
         />
       </View>
 
@@ -65,7 +70,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <Ionicons
             name="information-circle-outline"
             size={16}
-            color={APP_COLORS.primary}
+            color={colors.primary}
           />
           <Text style={styles.hintText}>{hint}</Text>
         </View>
@@ -87,90 +92,91 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    alignSelf: 'center',
-    padding: APP_SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginVertical: APP_SPACING.sm,
-  },
-  iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.md,
-  },
-  badge: {
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: APP_SPACING.xs,
-    borderRadius: APP_RADIUS.pill,
-    marginBottom: APP_SPACING.sm,
-  },
-  badgeText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-    textAlign: 'center',
-  },
-  title: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: APP_SPACING.xs,
-    textAlign: 'center',
-  },
-  description: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 19,
-    maxWidth: 300,
-  },
-  hintContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.xs,
-    width: '100%',
-    marginTop: APP_SPACING.md,
-    padding: APP_SPACING.md,
-    backgroundColor: APP_COLORS.softBlue,
-    borderRadius: APP_RADIUS.md,
-  },
-  hintText: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.textSecondary,
-  },
-  actionButton: {
-    marginTop: APP_SPACING.md,
-    minHeight: 42,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingVertical: APP_SPACING.sm,
-    backgroundColor: APP_COLORS.primary,
-    borderRadius: APP_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionButtonPressed: {
-    opacity: 0.78,
-  },
-  actionButtonText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.white,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      width: '100%',
+      alignSelf: 'center',
+      padding: APP_SPACING.xl,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginVertical: APP_SPACING.sm,
+    },
+    iconContainer: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: APP_SPACING.md,
+    },
+    badge: {
+      backgroundColor: colors.softBlue,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.xs,
+      borderRadius: APP_RADIUS.pill,
+      marginBottom: APP_SPACING.sm,
+    },
+    badgeText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.primary,
+      textAlign: 'center',
+    },
+    title: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      marginBottom: APP_SPACING.xs,
+      textAlign: 'center',
+    },
+    description: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: 19,
+      maxWidth: 300,
+    },
+    hintContainer: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.xs,
+      width: '100%',
+      marginTop: APP_SPACING.md,
+      padding: APP_SPACING.md,
+      backgroundColor: colors.softBlue,
+      borderRadius: APP_RADIUS.md,
+    },
+    hintText: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    actionButton: {
+      marginTop: APP_SPACING.md,
+      minHeight: 42,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingVertical: APP_SPACING.sm,
+      backgroundColor: colors.primary,
+      borderRadius: APP_RADIUS.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    actionButtonPressed: {
+      opacity: 0.78,
+    },
+    actionButtonText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.white,
+    },
+  });
 
 export default EmptyState;

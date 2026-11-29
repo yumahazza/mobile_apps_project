@@ -18,13 +18,14 @@ import { EmptyState } from '@/components/EmptyState';
 import { PaymentToneBadge } from '@/components/PaymentToneBadge';
 import { ResponsiveContainer } from '@/components/ResponsiveContainer';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useStudentPayments } from '@/hooks/useStudentPayments';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import { openMidtransCheckoutUrl } from '@/services/paymentClientService';
@@ -51,6 +52,8 @@ export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({
   navigation,
 }) => {
   const { activeUser } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
     payments,
     loading,
@@ -177,7 +180,7 @@ export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({
           <Ionicons
             name="calendar-outline"
             size={14}
-            color={APP_COLORS.textSecondary}
+            color={colors.textSecondary}
           />
           <Text style={styles.metaText}>
             {item.paidAt || item.createdAt || '-'}
@@ -300,7 +303,7 @@ export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({
 
         {loading ? (
           <View style={styles.stateBox}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Memuat riwayat pembayaran...</Text>
           </View>
         ) : error ? (
@@ -341,178 +344,179 @@ export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.md,
-    paddingBottom: APP_SPACING.xxxl,
-    gap: APP_SPACING.md,
-  },
-  filterRow: {
-    gap: APP_SPACING.sm,
-    paddingVertical: 2,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.surface,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  filterChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  filterChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  filterChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  banner: {
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    padding: APP_SPACING.md,
-  },
-  bannerSuccess: {
-    backgroundColor: APP_COLORS.openedSoft,
-    borderColor: APP_COLORS.openedBorder,
-  },
-  bannerError: {
-    backgroundColor: APP_COLORS.dangerSoft,
-    borderColor: APP_COLORS.dangerBorder,
-  },
-  bannerInfo: {
-    backgroundColor: APP_COLORS.infoSoft,
-    borderColor: APP_COLORS.infoBorder,
-  },
-  bannerText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  bannerSuccessText: {
-    color: APP_COLORS.opened,
-  },
-  bannerErrorText: {
-    color: APP_COLORS.dangerText,
-  },
-  bannerInfoText: {
-    color: APP_COLORS.info,
-  },
-  stateBox: {
-    paddingVertical: APP_SPACING.xl,
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  listColumn: {
-    gap: APP_SPACING.md,
-  },
-  paymentCard: {
-    backgroundColor: APP_COLORS.surface,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.xs,
-  },
-  paymentCardTint: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  cardTitleBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  courseTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 20,
-  },
-  orderIdText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  metaText: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  hintText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.textSecondary,
-  },
-  cardFooter: {
-    marginTop: 6,
-    paddingTop: APP_SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    flexWrap: 'wrap',
-  },
-  amountCaption: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  amountValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
-  primaryChipBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: APP_RADIUS.sm,
-    backgroundColor: APP_COLORS.primary,
-  },
-  primaryChipBtnText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.white,
-  },
-  secondaryChipBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: APP_RADIUS.sm,
-    backgroundColor: APP_COLORS.softBlue,
-  },
-  secondaryChipBtnText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    filterRow: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    filterChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    filterChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    filterChipTextActive: {
+      color: colors.white,
+    },
+    banner: {
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      padding: APP_SPACING.md,
+    },
+    bannerSuccess: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.openedBorder,
+    },
+    bannerError: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.dangerBorder,
+    },
+    bannerInfo: {
+      backgroundColor: colors.infoSoft,
+      borderColor: colors.infoBorder,
+    },
+    bannerText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+    bannerSuccessText: {
+      color: colors.opened,
+    },
+    bannerErrorText: {
+      color: colors.dangerText,
+    },
+    bannerInfoText: {
+      color: colors.info,
+    },
+    stateBox: {
+      paddingVertical: APP_SPACING.xl,
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    listColumn: {
+      gap: APP_SPACING.md,
+    },
+    paymentCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    paymentCardTint: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    cardTopRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    cardTitleBlock: {
+      flex: 1,
+      gap: 2,
+    },
+    courseTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+    },
+    orderIdText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 2,
+    },
+    metaText: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    hintText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    cardFooter: {
+      marginTop: 6,
+      paddingTop: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      flexWrap: 'wrap',
+    },
+    amountCaption: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    amountValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    actionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      flexWrap: 'wrap',
+    },
+    primaryChipBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.sm,
+      backgroundColor: colors.primary,
+    },
+    primaryChipBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.white,
+    },
+    secondaryChipBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.sm,
+      backgroundColor: colors.softBlue,
+    },
+    secondaryChipBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+  });

@@ -31,13 +31,14 @@ import type {
   MembershipCandidate,
 } from '@/types/laboratoryMembership';
 import type { Laboratory } from '@/types/laboratory';
+import { useAppTheme } from '@/context/ThemeContext';
 import { showMessage } from '@/services/dialogService';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface Props {
@@ -45,6 +46,9 @@ interface Props {
 }
 
 export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const courseId = String(navigation.params?.courseId ?? '');
   const [labsState, setLabsState] = useState<Laboratory[]>([]);
   const [labId, setLabId] = useState(String(navigation.params?.laboratoryId ?? ''));
@@ -244,101 +248,101 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
         showsVerticalScrollIndicator={false}>
         {!courseId ? (
           <View style={styles.warningBanner}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={18}
-              color={APP_COLORS.dangerText}
-            />
-            <Text style={styles.warningText}>
-              Cakupan mata kuliah Aslab belum tersedia. Hubungkan courseId dari profil atau route terlebih dahulu.
-            </Text>
-          </View>
-        ) : null}
+              <Ionicons
+                name="alert-circle-outline"
+                size={18}
+                color={colors.dangerText}
+              />
+              <Text style={styles.warningText}>
+                Cakupan mata kuliah Aslab belum tersedia. Hubungkan courseId dari profil atau route terlebih dahulu.
+              </Text>
+            </View>
+          ) : null}
 
-        {/* Pilih Laboratorium */}
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionLabel}>Pilih Laboratorium</Text>
-          {labs.length === 0 ? (
-            <Text style={styles.muted}>
-              Belum ada laboratorium aktif pada cakupan mata kuliah ini.
-            </Text>
-          ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipRow}>
-              {labs.map((l) => {
-                const active = labId === l.id;
-                return (
-                  <Pressable
-                    key={l.id}
-                    onPress={() => setLabId(l.id)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={({ pressed }) => [
-                      styles.chip,
-                      active && styles.chipActive,
-                      pressed && !active && styles.pressed,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.chipText,
-                        active && styles.chipTextActive,
+          {/* Pilih Laboratorium */}
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionLabel}>Pilih Laboratorium</Text>
+            {labs.length === 0 ? (
+              <Text style={styles.muted}>
+                Belum ada laboratorium aktif pada cakupan mata kuliah ini.
+              </Text>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipRow}>
+                {labs.map((l) => {
+                  const active = labId === l.id;
+                  return (
+                    <Pressable
+                      key={l.id}
+                      onPress={() => setLabId(l.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={({ pressed }) => [
+                        styles.chip,
+                        active && styles.chipActive,
+                        pressed && !active && styles.pressed,
                       ]}>
-                      {l.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-        </View>
-
-        {/* Segmented Role Tabs */}
-        <View style={styles.tabsTrack} accessibilityRole="tablist">
-          {(['student', 'asprak'] as const).map((r) => {
-            const active = role === r;
-            return (
-              <Pressable
-                key={r}
-                onPress={() => setRole(r)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.tab,
-                  active && styles.tabActive,
-                  pressed && !active && styles.pressed,
-                ]}>
-                <Text
-                  style={[styles.tabText, active && styles.tabTextActive]}>
-                  {r === 'student' ? 'Praktikan' : 'Asprak'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Header Daftar & Tombol Tambah */}
-        <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.heading}>Daftar {title}</Text>
-            <Text style={styles.countSubtitle}>{rows.length} terdaftar</Text>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          active && styles.chipTextActive,
+                        ]}>
+                        {l.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
           </View>
-          <CustomButton
-            title={`Tambah ${title}`}
-            variant="primary"
-            size="sm"
-            fullWidth={false}
-            disabled={!courseId || !labId}
-            leftIcon={<Ionicons name="add" size={16} color={APP_COLORS.white} />}
-            onPress={() => setModal(true)}
-          />
-        </View>
 
-        {/* Daftar Anggota dalam Panel Putih Bersekat Tipis */}
-        {loading ? (
-          <View style={styles.stateBox}>
-            <ActivityIndicator color={APP_COLORS.primary} />
+          {/* Segmented Role Tabs */}
+          <View style={styles.tabsTrack} accessibilityRole="tablist">
+            {(['student', 'asprak'] as const).map((r) => {
+              const active = role === r;
+              return (
+                <Pressable
+                  key={r}
+                  onPress={() => setRole(r)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  style={({ pressed }) => [
+                    styles.tab,
+                    active && styles.tabActive,
+                    pressed && !active && styles.pressed,
+                  ]}>
+                  <Text
+                    style={[styles.tabText, active && styles.tabTextActive]}>
+                    {r === 'student' ? 'Praktikan' : 'Asprak'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Header Daftar & Tombol Tambah */}
+          <View style={styles.rowBetween}>
+            <View>
+              <Text style={styles.heading}>Daftar {title}</Text>
+              <Text style={styles.countSubtitle}>{rows.length} terdaftar</Text>
+            </View>
+            <CustomButton
+              title={`Tambah ${title}`}
+              variant="primary"
+              size="sm"
+              fullWidth={false}
+              disabled={!courseId || !labId}
+              leftIcon={<Ionicons name="add" size={16} color={colors.white} />}
+              onPress={() => setModal(true)}
+            />
+          </View>
+
+          {/* Daftar Anggota dalam Panel Putih Bersekat Tipis */}
+          {loading ? (
+            <View style={styles.stateBox}>
+              <ActivityIndicator color={colors.primary} />
             <Text style={styles.muted}>Memuat daftar {title.toLowerCase()}...</Text>
           </View>
         ) : rows.length === 0 ? (
@@ -397,7 +401,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                     <Ionicons
                       name="swap-horizontal-outline"
                       size={16}
-                      color={APP_COLORS.inkPrimary}
+                      color={colors.inkPrimary}
                     />
                     <Text style={styles.transferBtnText}>Pindah</Text>
                   </Pressable>
@@ -436,7 +440,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel="Tutup"
                 style={styles.closeCircleBtn}>
-                <Ionicons name="close" size={20} color={APP_COLORS.inkPrimary} />
+                <Ionicons name="close" size={20} color={colors.inkPrimary} />
               </Pressable>
             </View>
 
@@ -444,13 +448,13 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
               <Ionicons
                 name="search-outline"
                 size={18}
-                color={APP_COLORS.textSecondary}
+                color={colors.textSecondary}
               />
               <TextInput
                 value={query}
                 onChangeText={search}
                 placeholder="Ketik email atau NIM (min. 2 karakter)"
-                placeholderTextColor={APP_COLORS.neutral400}
+                placeholderTextColor={colors.neutral400}
                 style={styles.searchInput}
                 autoCapitalize="none"
                 editable={!busy}
@@ -480,7 +484,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                   <Ionicons
                     name="add-circle-outline"
                     size={22}
-                    color={APP_COLORS.primary}
+                    color={colors.primary}
                   />
                 </Pressable>
               ))}
@@ -528,7 +532,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel="Tutup"
                 style={styles.closeCircleBtn}>
-                <Ionicons name="close" size={20} color={APP_COLORS.inkPrimary} />
+                <Ionicons name="close" size={20} color={colors.inkPrimary} />
               </Pressable>
             </View>
 
@@ -563,7 +567,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                         }
                         size={20}
                         color={
-                          selected ? APP_COLORS.white : APP_COLORS.textMuted
+                          selected ? colors.white : colors.textMuted
                         }
                       />
                     </Pressable>
@@ -599,288 +603,289 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxxl,
-    gap: APP_SPACING.md,
-  },
-  warningBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.sm,
-    backgroundColor: APP_COLORS.errorSoft,
-    borderColor: APP_COLORS.dangerBorder,
-    borderWidth: 1,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-  },
-  warningText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: APP_COLORS.dangerText,
-  },
-  sectionBlock: {
-    gap: APP_SPACING.sm,
-  },
-  sectionLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  chipRow: {
-    gap: APP_SPACING.sm,
-    paddingVertical: 2,
-  },
-  chip: {
-    minHeight: 42,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingVertical: APP_SPACING.sm,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    justifyContent: 'center',
-  },
-  chipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  chipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  chipTextActive: {
-    color: APP_COLORS.white,
-  },
-  tabsTrack: {
-    flexDirection: 'row',
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.lg,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: 4,
-    gap: 4,
-  },
-  tab: {
-    flex: 1,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: APP_RADIUS.md,
-  },
-  tabActive: {
-    backgroundColor: APP_COLORS.tetsuKon,
-  },
-  tabText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  tabTextActive: {
-    color: APP_COLORS.white,
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  heading: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    color: APP_COLORS.inkPrimary,
-  },
-  countSubtitle: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-  },
-  stateBox: {
-    alignItems: 'center',
-    padding: APP_SPACING.xl,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    gap: APP_SPACING.sm,
-  },
-  rosterPanel: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    overflow: 'hidden',
-  },
-  memberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.md,
-    padding: APP_SPACING.lg,
-  },
-  memberRowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  avatarCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitial: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.tetsuKon,
-  },
-  memberInfoCol: {
-    flex: 1,
-    gap: 2,
-  },
-  memberName: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  muted: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.textSecondary,
-  },
-  memberBadgeRow: {
-    marginTop: 4,
-  },
-  transferBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minHeight: 44,
-    paddingHorizontal: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.nordicBreeze,
-  },
-  transferBtnText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: APP_COLORS.scrim,
-    justifyContent: 'flex-end',
-  },
-  overlayCenter: {
-    flex: 1,
-    backgroundColor: APP_COLORS.scrim,
-    justifyContent: 'center',
-    padding: APP_SPACING.lg,
-  },
-  modalCard: {
-    backgroundColor: APP_COLORS.white,
-    borderTopLeftRadius: APP_RADIUS.modal,
-    borderTopRightRadius: APP_RADIUS.modal,
-    padding: APP_SPACING.xl,
-    gap: APP_SPACING.md,
-    maxHeight: '85%',
-  },
-  dialogCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.modal,
-    padding: APP_SPACING.xl,
-    gap: APP_SPACING.md,
-    maxHeight: '80%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  modalTitleCol: {
-    flex: 1,
-    gap: 2,
-  },
-  closeCircleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchFieldWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    minHeight: 48,
-    paddingHorizontal: APP_SPACING.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    minHeight: 46,
-  },
-  candidateList: {
-    gap: APP_SPACING.sm,
-    paddingVertical: 2,
-  },
-  candidateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    minHeight: 52,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: APP_SPACING.sm,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-  },
-  candidateCardSelected: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  candidateTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  candidateTextSelected: {
-    color: APP_COLORS.white,
-  },
-  emptyCandidateText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-    paddingVertical: APP_SPACING.md,
-  },
-  dialogActions: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-    marginTop: APP_SPACING.xs,
-  },
-  dialogBtnCol: {
-    flex: 1,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    content: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    warningBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.sm,
+      backgroundColor: colors.errorSoft,
+      borderColor: colors.dangerBorder,
+      borderWidth: 1,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+    },
+    warningText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.dangerText,
+    },
+    sectionBlock: {
+      gap: APP_SPACING.sm,
+    },
+    sectionLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    chipRow: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    chip: {
+      minHeight: 42,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingVertical: APP_SPACING.sm,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+    },
+    chipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    chipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    tabsTrack: {
+      flexDirection: 'row',
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 4,
+      gap: 4,
+    },
+    tab: {
+      flex: 1,
+      minHeight: 42,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: APP_RADIUS.md,
+    },
+    tabActive: {
+      backgroundColor: colors.tetsuKon,
+    },
+    tabText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    tabTextActive: {
+      color: colors.white,
+    },
+    rowBetween: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    heading: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 17,
+      color: colors.inkPrimary,
+    },
+    countSubtitle: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    stateBox: {
+      alignItems: 'center',
+      padding: APP_SPACING.xl,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: APP_SPACING.sm,
+    },
+    rosterPanel: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    memberRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.md,
+      padding: APP_SPACING.lg,
+    },
+    memberRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    avatarCircle: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.nordicBreeze,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarInitial: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.tetsuKon,
+    },
+    memberInfoCol: {
+      flex: 1,
+      gap: 2,
+    },
+    memberName: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    muted: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    memberBadgeRow: {
+      marginTop: 4,
+    },
+    transferBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      minHeight: 44,
+      paddingHorizontal: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.nordicBreeze,
+    },
+    transferBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    overlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'flex-end',
+    },
+    overlayCenter: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'center',
+      padding: APP_SPACING.lg,
+    },
+    modalCard: {
+      backgroundColor: colors.white,
+      borderTopLeftRadius: APP_RADIUS.modal,
+      borderTopRightRadius: APP_RADIUS.modal,
+      padding: APP_SPACING.xl,
+      gap: APP_SPACING.md,
+      maxHeight: '85%',
+    },
+    dialogCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.modal,
+      padding: APP_SPACING.xl,
+      gap: APP_SPACING.md,
+      maxHeight: '80%',
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    modalTitleCol: {
+      flex: 1,
+      gap: 2,
+    },
+    closeCircleBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.surfaceSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    searchFieldWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      minHeight: 48,
+      paddingHorizontal: APP_SPACING.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.surfaceSubtle,
+    },
+    searchInput: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      minHeight: 46,
+    },
+    candidateList: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    candidateCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      minHeight: 52,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+    },
+    candidateCardSelected: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    candidateTextCol: {
+      flex: 1,
+      gap: 2,
+    },
+    candidateTextSelected: {
+      color: colors.white,
+    },
+    emptyCandidateText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      paddingVertical: APP_SPACING.md,
+    },
+    dialogActions: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+      marginTop: APP_SPACING.xs,
+    },
+    dialogBtnCol: {
+      flex: 1,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+  });
 
 export default LaboratoryMembersScreen;

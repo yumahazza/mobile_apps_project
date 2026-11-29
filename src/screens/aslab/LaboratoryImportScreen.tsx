@@ -42,12 +42,13 @@ import { showMessage } from '@/services/dialogService';
 import { AppHeader } from '@/components/AppHeader';
 import { BulkImportPreview } from '@/components/BulkImportPreview';
 import { CustomButton } from '@/components/CustomButton';
+import { useAppTheme } from '@/context/ThemeContext';
 import { ResponsiveContainer } from '@/components/ResponsiveContainer';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 export interface CourseScopeOption {
@@ -82,6 +83,9 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
   existingCodesByCourse,
   onCommitRows,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const paramCourses = navigation.params?.courses as
     | readonly CourseScopeOption[]
     | undefined;
@@ -274,7 +278,7 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
               editable={!submitting}
               autoCapitalize="characters"
               placeholder="Contoh: IF301-PPK"
-              placeholderTextColor={APP_COLORS.neutral400}
+              placeholderTextColor={colors.neutral400}
               style={styles.courseInput}
             />
           </View>
@@ -303,7 +307,7 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
                 <Ionicons
                   name="download-outline"
                   size={18}
-                  color={APP_COLORS.tetsuKon}
+                  color={colors.tetsuKon}
                 />
               ) : undefined
             }
@@ -323,7 +327,7 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
                 <Ionicons
                   name="folder-open-outline"
                   size={18}
-                  color={APP_COLORS.white}
+                  color={colors.white}
                 />
               ) : undefined
             }
@@ -337,7 +341,7 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
             <Ionicons
               name="alert-circle-outline"
               size={18}
-              color={APP_COLORS.dangerText}
+              color={colors.dangerText}
             />
             <Text style={styles.errorBannerText}>{parseError}</Text>
           </View>
@@ -379,108 +383,109 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  controlCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.md,
-  },
-  stepSection: {
-    gap: APP_SPACING.xs,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  sectionHint: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: APP_COLORS.textSecondary,
-  },
-  courseChipList: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-    paddingTop: APP_SPACING.xs,
-  },
-  courseChip: {
-    minHeight: 40,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: APP_SPACING.sm,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    justifyContent: 'center',
-  },
-  courseChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  courseChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  courseChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  courseInputWrap: {
-    marginTop: APP_SPACING.xs,
-    gap: 4,
-  },
-  inputLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-  },
-  courseInput: {
-    minHeight: 46,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    backgroundColor: APP_COLORS.white,
-    paddingHorizontal: APP_SPACING.md,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: APP_COLORS.divider,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: APP_SPACING.sm,
-    marginTop: APP_SPACING.xs,
-  },
-  halfBtn: {
-    flex: 1,
-    minWidth: 145,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.sm,
-    marginTop: APP_SPACING.xs,
-    padding: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.errorSoft,
-    borderWidth: 1,
-    borderColor: APP_COLORS.danger,
-  },
-  errorBannerText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: APP_COLORS.dangerText,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    controlCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.md,
+    },
+    stepSection: {
+      gap: APP_SPACING.xs,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    sectionHint: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.textSecondary,
+    },
+    courseChipList: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+      paddingTop: APP_SPACING.xs,
+    },
+    courseChip: {
+      minHeight: 40,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.sm,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSubtle,
+      justifyContent: 'center',
+    },
+    courseChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    courseChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    courseChipTextActive: {
+      color: colors.white,
+    },
+    courseInputWrap: {
+      marginTop: APP_SPACING.xs,
+      gap: 4,
+    },
+    inputLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    courseInput: {
+      minHeight: 46,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.white,
+      paddingHorizontal: APP_SPACING.md,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.divider,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: APP_SPACING.sm,
+      marginTop: APP_SPACING.xs,
+    },
+    halfBtn: {
+      flex: 1,
+      minWidth: 145,
+    },
+    errorBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.sm,
+      marginTop: APP_SPACING.xs,
+      padding: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.errorSoft,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+    errorBannerText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.dangerText,
+    },
+  });
 
 export default LaboratoryImportScreen;

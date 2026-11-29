@@ -16,14 +16,15 @@ import { AppHeader } from '@/components/AppHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { PaymentToneBadge } from '@/components/PaymentToneBadge';
 import { ResponsiveContainer } from '@/components/ResponsiveContainer';
+import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
-import { useApp } from '@/context/AppContext';
 import { useStudentFines } from '@/hooks/useStudentFines';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import {
@@ -49,6 +50,8 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
   navigation,
 }) => {
   const { activeUser } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { fines, summary, loading, error } = useStudentFines(activeUser.id);
   const [selectedFilter, setSelectedFilter] = useState<FineFilterOption>('ALL');
 
@@ -75,7 +78,7 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
           <Ionicons
             name="receipt-outline"
             size={14}
-            color={APP_COLORS.durantaYellow}
+            color={colors.durantaYellow}
           />
           <Text style={styles.historyShortcutText}>Riwayat Bayar</Text>
         </Pressable>
@@ -134,7 +137,7 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
           <Ionicons
             name="calendar-outline"
             size={14}
-            color={APP_COLORS.textSecondary}
+            color={colors.textSecondary}
           />
           <Text style={styles.infoText}>
             {[item.sessionDate, item.sessionTime].filter(Boolean).join(' · ') ||
@@ -148,7 +151,7 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
             <Ionicons
               name="time-outline"
               size={14}
-              color={APP_COLORS.notOpened}
+              color={colors.notOpened}
             />
             <Text style={styles.lateInfoText}>
               Terlambat {item.lateMinutes} menit
@@ -188,8 +191,8 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
               size={14}
               color={
                 item.status === 'unpaid'
-                  ? APP_COLORS.white
-                  : APP_COLORS.inkPrimary
+                  ? colors.white
+                  : colors.inkPrimary
               }
             />
           </View>
@@ -241,7 +244,7 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
 
         {loading ? (
           <View style={styles.stateBox}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Memuat daftar tagihan...</Text>
           </View>
         ) : error ? (
@@ -250,7 +253,7 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
               <Ionicons
                 name="alert-circle-outline"
                 size={20}
-                color={APP_COLORS.dangerText}
+                color={colors.dangerText}
               />
               <Text style={styles.errorTitle}>Tidak Dapat Memuat Tagihan</Text>
             </View>
@@ -260,8 +263,8 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
           <View style={styles.stateBox}>
             <EmptyState
               icon="checkmark-circle-outline"
-              iconColor={APP_COLORS.opened}
-              iconBgColor={APP_COLORS.openedSoft}
+              iconColor={colors.opened}
+              iconBgColor={colors.openedSoft}
               title={
                 selectedFilter === 'ALL'
                   ? 'Belum Ada Tagihan Denda'
@@ -292,218 +295,221 @@ export const FineListScreen: React.FC<FineListScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.md,
-    paddingBottom: APP_SPACING.xxxl,
-    gap: APP_SPACING.md,
-  },
-  summaryCard: {
-    backgroundColor: APP_COLORS.tetsuKon,
-    borderRadius: APP_RADIUS.hero,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.xs,
-  },
-  summaryTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  summaryLabelPill: {
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  summaryLabelText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: APP_COLORS.durantaYellow,
-  },
-  historyShortcut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: APP_RADIUS.pill,
-    borderWidth: 1,
-    borderColor: APP_COLORS.heroBorderSoft,
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-  },
-  historyShortcutText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.white,
-  },
-  summaryAmount: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 26,
-    color: APP_COLORS.white,
-    marginTop: 4,
-  },
-  summarySub: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: APP_COLORS.heroTextMuted,
-  },
-  filterRow: {
-    gap: APP_SPACING.sm,
-    paddingVertical: 2,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.surface,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  filterChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  filterChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  filterChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  listColumn: {
-    gap: APP_SPACING.md,
-  },
-  fineCard: {
-    backgroundColor: APP_COLORS.surface,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.sm,
-  },
-  fineCardTint: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  cardTitleBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  courseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 20,
-  },
-  metaText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  infoText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  lateInfoText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.notOpened,
-  },
-  cardFooter: {
-    marginTop: 4,
-    paddingTop: APP_SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  amountCaption: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  amountText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-  },
-  ctaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: APP_RADIUS.md,
-  },
-  ctaPillPrimary: {
-    backgroundColor: APP_COLORS.primary,
-  },
-  ctaPillMuted: {
-    backgroundColor: APP_COLORS.softBlue,
-  },
-  ctaPillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-  },
-  ctaPillTextPrimary: {
-    color: APP_COLORS.white,
-  },
-  ctaPillTextMuted: {
-    color: APP_COLORS.inkPrimary,
-  },
-  stateBox: {
-    paddingVertical: APP_SPACING.xl,
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  errorCard: {
-    backgroundColor: APP_COLORS.dangerSoft,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.dangerBorder,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.xs,
-  },
-  errorHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  errorTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.dangerText,
-  },
-  errorBody: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: APP_COLORS.dangerText,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    summaryCard: {
+      backgroundColor: colors.heroBg,
+      borderRadius: APP_RADIUS.hero,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    summaryTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    summaryLabelPill: {
+      backgroundColor: colors.heroSurfaceSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    summaryLabelText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      color: colors.durantaYellow,
+    },
+    historyShortcut: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+      borderWidth: 1,
+      borderColor: colors.heroBorderSoft,
+      backgroundColor: colors.heroSurfaceSoft,
+    },
+    historyShortcutText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.white,
+    },
+    summaryAmount: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 26,
+      color: colors.white,
+      marginTop: 4,
+    },
+    summarySub: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.heroTextMuted,
+    },
+    filterRow: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    filterChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    filterChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    filterChipTextActive: {
+      color: colors.white,
+    },
+    listColumn: {
+      gap: APP_SPACING.md,
+    },
+    fineCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.sm,
+    },
+    fineCardTint: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    cardTitleBlock: {
+      flex: 1,
+      gap: 2,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+    },
+    metaText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    infoText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    lateInfoText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.notOpened,
+    },
+    cardFooter: {
+      marginTop: 4,
+      paddingTop: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    amountCaption: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    amountText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    ctaPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.md,
+    },
+    ctaPillPrimary: {
+      backgroundColor: colors.primary,
+    },
+    ctaPillMuted: {
+      backgroundColor: colors.softBlue,
+    },
+    ctaPillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+    },
+    ctaPillTextPrimary: {
+      color: colors.white,
+    },
+    ctaPillTextMuted: {
+      color: colors.inkPrimary,
+    },
+    stateBox: {
+      paddingVertical: APP_SPACING.xl,
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    errorCard: {
+      backgroundColor: colors.dangerSoft,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    errorHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    errorTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.dangerText,
+    },
+    errorBody: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.dangerText,
+    },
+    pressed: {
+      opacity: 0.85,
+    },
+  });
