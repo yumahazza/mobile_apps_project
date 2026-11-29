@@ -18,6 +18,8 @@ import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
 import { useStudentFeedback } from '@/hooks/useRealtimeFeedback';
 import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
+import { useStudentFines } from '@/hooks/useStudentFines';
+import { formatIdrCurrency } from '@/services/paymentUiCore';
 import {
   subscribeToStudentAttendanceForSchedule,
 } from '@/services/attendanceService';
@@ -57,6 +59,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   const { schedules, loading: schedulesLoading, error: schedulesError } =
     useFirestoreSchedules(activeUser.id, 'student');
   const hasUnreadNotifications = useHasUnreadNotifications();
+  const { summary: finesSummary } = useStudentFines(activeUser?.id);
 
   const {
     todayKey,
@@ -487,6 +490,38 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
             </Text>
           </View>
         )}
+
+        {finesSummary.unpaidCount > 0 ? (
+          <Pressable
+            onPress={() => navigation.navigate('FineList')}
+            accessibilityRole="button"
+            accessibilityLabel="Lihat tagihan denda belum dibayar"
+            style={({ pressed }) => [
+              styles.unpaidFineBanner,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.unpaidFineIconBox}>
+              <Ionicons
+                name="receipt-outline"
+                size={18}
+                color={APP_COLORS.notOpened}
+              />
+            </View>
+            <View style={styles.unpaidFineTextCol}>
+              <Text style={styles.unpaidFineTitle}>
+                {finesSummary.unpaidCount} Tagihan Denda Aktif
+              </Text>
+              <Text style={styles.unpaidFineSub} numberOfLines={1}>
+                Total {formatIdrCurrency(finesSummary.totalUnpaidAmount)} · Ketuk untuk bayar
+              </Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={APP_COLORS.notOpened}
+            />
+          </Pressable>
+        ) : null}
 
         <View style={styles.sectionDivider} />
 
@@ -1161,6 +1196,40 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+  },
+  unpaidFineBanner: {
+    marginTop: APP_SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: APP_SPACING.sm,
+    backgroundColor: APP_COLORS.notOpenedSoft,
+    borderWidth: 1,
+    borderColor: APP_COLORS.warningBorder,
+    borderRadius: APP_RADIUS.card,
+    paddingHorizontal: APP_SPACING.md,
+    paddingVertical: APP_SPACING.md,
+  },
+  unpaidFineIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: APP_COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unpaidFineTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  unpaidFineTitle: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 13,
+    color: APP_COLORS.notOpened,
+  },
+  unpaidFineSub: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.inkPrimary,
   },
 });
 

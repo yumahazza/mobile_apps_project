@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentAttendanceHistory } from '@/hooks/useStudentAttendanceHistory';
+import { useStudentFines } from '@/hooks/useStudentFines';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
@@ -41,6 +42,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
   } = useStudentAttendanceHistory(activeUser.id);
 
   const { schedules } = useFirestoreSchedules(activeUser.id, 'student');
+  const { summary: finesSummary } = useStudentFines(activeUser.id);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>('ALL');
@@ -98,6 +100,57 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
+        {/* Pintasan Tagihan Denda & Riwayat Pembayaran */}
+        <View style={styles.financeQuickRow}>
+          <Pressable
+            onPress={() => navigation.navigate('FineList')}
+            accessibilityRole="button"
+            accessibilityLabel="Buka daftar tagihan denda"
+            style={({ pressed }) => [
+              styles.financeQuickBtn,
+              finesSummary.unpaidCount > 0 && styles.financeQuickBtnAlert,
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons
+              name="receipt-outline"
+              size={16}
+              color={
+                finesSummary.unpaidCount > 0
+                  ? APP_COLORS.notOpened
+                  : APP_COLORS.primary
+              }
+            />
+            <Text style={styles.financeQuickLabel} numberOfLines={1}>
+              Tagihan Denda
+            </Text>
+            {finesSummary.unpaidCount > 0 ? (
+              <View style={styles.financeBadge}>
+                <Text style={styles.financeBadgeText}>
+                  {finesSummary.unpaidCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate('PaymentHistory')}
+            accessibilityRole="button"
+            accessibilityLabel="Buka riwayat pembayaran"
+            style={({ pressed }) => [
+              styles.financeQuickBtn,
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons
+              name="card-outline"
+              size={16}
+              color={APP_COLORS.primary}
+            />
+            <Text style={styles.financeQuickLabel} numberOfLines={1}>
+              Riwayat Bayar
+            </Text>
+          </Pressable>
+        </View>
+
         {/* Search Field */}
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={APP_COLORS.textSecondary} />
@@ -261,6 +314,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: APP_SPACING.lg,
     paddingTop: APP_SPACING.sm,
     paddingBottom: APP_SPACING.xxl,
+  },
+  financeQuickRow: {
+    flexDirection: 'row',
+    gap: APP_SPACING.sm,
+    marginBottom: APP_SPACING.md,
+  },
+  financeQuickBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 42,
+    paddingHorizontal: APP_SPACING.md,
+    borderRadius: APP_RADIUS.md,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+  },
+  financeQuickBtnAlert: {
+    backgroundColor: APP_COLORS.notOpenedSoft,
+    borderColor: APP_COLORS.warningBorder,
+  },
+  financeQuickLabel: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 12,
+    color: APP_COLORS.inkPrimary,
+  },
+  financeBadge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: APP_COLORS.notOpened,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  financeBadgeText: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 11,
+    color: APP_COLORS.white,
   },
   searchBox: {
     flexDirection: 'row',

@@ -35,4 +35,7 @@ export type StudentScreenName =
   | 'AttendanceDetail'
   | 'Notifications'
   | 'LaboratoryMap'
-  | 'StudentAttendance';
+  | 'StudentAttendance'
+  | 'FineList'
+  | 'FineDetail'
+  | 'PaymentHistory';

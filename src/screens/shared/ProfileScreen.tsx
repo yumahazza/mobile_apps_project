@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useStudentFines } from '@/hooks/useStudentFines';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { CustomButton } from '@/components/CustomButton';
@@ -40,6 +41,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [activeModal, setActiveModal] = useState<
     'info' | 'settings' | null
   >(null);
+
+  const { summary: finesSummary } = useStudentFines(
+    activeRole === 'student' ? activeUser.id : undefined,
+  );
 
   const initials = (activeUser.name || 'U')
     .split(' ')
@@ -161,6 +166,65 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 color={APP_COLORS.textMuted}
               />
             </Pressable>
+          ) : null}
+
+          {activeRole === 'student' ? (
+            <>
+              <Pressable
+                onPress={() => navigation.navigate('FineList')}
+                style={({ pressed }) => [
+                  styles.menuItem,
+                  pressed && styles.pressed,
+                ]}>
+                <View style={styles.menuLeft}>
+                  <View style={styles.menuIconBox}>
+                    <Ionicons
+                      name="receipt-outline"
+                      size={19}
+                      color={APP_COLORS.primary}
+                    />
+                  </View>
+                  <Text style={styles.menuLabel}>Tagihan Denda</Text>
+                </View>
+                <View style={styles.menuRight}>
+                  {finesSummary.unpaidCount > 0 ? (
+                    <View style={styles.badgePill}>
+                      <Text style={styles.badgePillText}>
+                        {finesSummary.unpaidCount} aktif
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={APP_COLORS.textMuted}
+                  />
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() => navigation.navigate('PaymentHistory')}
+                style={({ pressed }) => [
+                  styles.menuItem,
+                  pressed && styles.pressed,
+                ]}>
+                <View style={styles.menuLeft}>
+                  <View style={styles.menuIconBox}>
+                    <Ionicons
+                      name="card-outline"
+                      size={19}
+                      color={APP_COLORS.primary}
+                    />
+                  </View>
+                  <Text style={styles.menuLabel}>Riwayat Pembayaran</Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={APP_COLORS.textMuted}
+                />
+              </Pressable>
+            </>
           ) : null}
 
           <Pressable
@@ -411,6 +475,22 @@ const styles = StyleSheet.create({
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  menuRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  badgePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: APP_RADIUS.pill,
+    backgroundColor: APP_COLORS.notOpenedSoft,
+  },
+  badgePillText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 11,
+    color: APP_COLORS.notOpened,
   },
   menuIconBox: {
     width: 34,

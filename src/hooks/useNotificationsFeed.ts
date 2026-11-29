@@ -72,6 +72,30 @@ function getPushNotificationStyle(type: NotificationType): {
         iconBgColor: APP_COLORS.dangerSoft,
         iconColor: APP_COLORS.dangerText,
       };
+    case 'FINE_CREATED':
+      return {
+        iconName: 'receipt-outline',
+        iconBgColor: APP_COLORS.notOpenedSoft,
+        iconColor: APP_COLORS.notOpened,
+      };
+    case 'PAYMENT_ACTION_REQUIRED':
+      return {
+        iconName: 'card-outline',
+        iconBgColor: APP_COLORS.notOpenedSoft,
+        iconColor: APP_COLORS.notOpened,
+      };
+    case 'PAYMENT_SUCCESS':
+      return {
+        iconName: 'checkmark-circle-outline',
+        iconBgColor: APP_COLORS.openedSoft,
+        iconColor: APP_COLORS.opened,
+      };
+    case 'PAYMENT_FAILED':
+      return {
+        iconName: 'alert-circle-outline',
+        iconBgColor: APP_COLORS.dangerSoft,
+        iconColor: APP_COLORS.dangerText,
+      };
   }
 }
 
@@ -166,9 +190,14 @@ export function useNotificationsFeed() {
         {
           type: entry.type,
           relatedId: entry.relatedId,
-          scheduleId: entry.relatedId,
+          scheduleId: entry.scheduleId ?? entry.relatedId,
+          fineId: entry.fineId,
+          paymentId: entry.paymentId,
         },
         activeRole,
+        isStudent
+          ? { availableScreens: ['FineList', 'FineDetail', 'PaymentHistory'] }
+          : undefined,
       );
 
       items.push({
