@@ -363,30 +363,34 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
       </View>
 
       {laboratories.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chipRow}>
-          {laboratories.map(lab => {
-            const active = lab.id === selectedLaboratory?.id;
-            const distance = distanceByLab[lab.id];
-            return (
-              <Pressable
-                key={lab.id}
-                accessibilityRole="button"
-                disabled={pickMode}
-                onPress={() => handleSelectLaboratory(lab)}
-                style={[styles.chip, active && styles.chipActive]}>
-                <View style={[styles.chipDot, active && styles.chipDotActive]} />
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {lab.name}
-                  {distance !== undefined ? ` · ${formatDistanceMeters(distance)}` : ''}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <View style={styles.chipBarWrapper}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipScroll}
+            contentContainerStyle={styles.chipRow}>
+            {laboratories.map(lab => {
+              const active = lab.id === selectedLaboratory?.id;
+              const distance = distanceByLab[lab.id];
+              return (
+                <Pressable
+                  key={lab.id}
+                  accessibilityRole="button"
+                  disabled={pickMode}
+                  onPress={() => handleSelectLaboratory(lab)}
+                  style={[styles.chip, active && styles.chipActive]}>
+                  <View style={[styles.chipDot, active && styles.chipDotActive]} />
+                  <Text
+                    style={[styles.chipText, active && styles.chipTextActive]}
+                    numberOfLines={1}>
+                    {lab.name}
+                    {distance !== undefined ? ` · ${formatDistanceMeters(distance)}` : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       ) : null}
 
       <View style={styles.mapContainer}>
@@ -561,6 +565,7 @@ const styles = StyleSheet.create({
   },
   header: {
     width: '100%',
+    flexShrink: 0,
     paddingHorizontal: APP_SPACING.lg,
     paddingTop: APP_SPACING.md,
     paddingBottom: APP_SPACING.sm,
@@ -608,12 +613,21 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     gap: 8,
   },
+  chipBarWrapper: {
+    width: '100%',
+    flexShrink: 0,
+    minHeight: 46,
+    justifyContent: 'center',
+    marginBottom: APP_SPACING.sm,
+  },
   chipScroll: {
     flexGrow: 0,
-    marginBottom: APP_SPACING.sm,
+    flexShrink: 0,
   },
   chipRow: {
     paddingHorizontal: APP_SPACING.lg,
+    paddingVertical: 2,
+    alignItems: 'center',
     gap: 8,
   },
   chip: {
@@ -702,7 +716,7 @@ const styles = StyleSheet.create({
   },
   mapContainer: {
     flex: 1,
-    minHeight: 220,
+    minHeight: 170,
     marginHorizontal: APP_SPACING.lg,
     borderRadius: APP_RADIUS.hero,
     overflow: 'hidden',
@@ -737,6 +751,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   infoPanel: {
+    flexShrink: 1,
     backgroundColor: APP_COLORS.white,
     borderTopLeftRadius: APP_RADIUS.modal,
     borderTopRightRadius: APP_RADIUS.modal,
@@ -746,8 +761,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: APP_SPACING.lg,
     paddingTop: APP_SPACING.sm,
     paddingBottom: APP_SPACING.md,
-    maxHeight: 320,
-    minHeight: 196,
+    maxHeight: 290,
+    minHeight: 160,
   },
   sheetHandle: {
     alignSelf: 'center',

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
 import { APP_COLORS, APP_FONTS, APP_SPACING } from '@/constants/theme';
 
 export interface AppHeaderProps {
@@ -19,11 +20,40 @@ export interface AppHeaderProps {
   subtitle?: string;
 }
 
+const NotificationBellButton: React.FC<{
+  onPress: () => void;
+  hasUnread: boolean;
+}> = ({ onPress, hasUnread }) => (
+  <Pressable
+    onPress={onPress}
+    hitSlop={8}
+    accessibilityRole="button"
+    accessibilityLabel="Notifikasi"
+    style={({ pressed }) => [
+      styles.circleButton,
+      pressed && styles.pressed,
+    ]}>
+    <Ionicons
+      name="notifications-outline"
+      size={20}
+      color={APP_COLORS.inkPrimary}
+    />
+    {hasUnread ? <View style={styles.notificationDot} /> : null}
+  </Pressable>
+);
+
+const LiveNotificationBellButton: React.FC<{ onPress: () => void }> = ({
+  onPress,
+}) => {
+  const hasUnread = useHasUnreadNotifications();
+  return <NotificationBellButton onPress={onPress} hasUnread={hasUnread} />;
+};
+
 export const AppHeader: React.FC<AppHeaderProps> = ({
   title = '',
   onBack,
   onNotificationPress,
-  hasUnreadNotifications = true,
+  hasUnreadNotifications,
   rightAction,
   subtitle,
 }) => {
@@ -66,22 +96,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           {rightAction ? (
             rightAction
           ) : onNotificationPress ? (
-            <Pressable
-              onPress={onNotificationPress}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Notifikasi"
-              style={({ pressed }) => [
-                styles.circleButton,
-                pressed && styles.pressed,
-              ]}>
-              <Ionicons
-                name="notifications-outline"
-                size={20}
-                color={APP_COLORS.inkPrimary}
+            typeof hasUnreadNotifications === 'boolean' ? (
+              <NotificationBellButton
+                onPress={onNotificationPress}
+                hasUnread={hasUnreadNotifications}
               />
-              {hasUnreadNotifications && <View style={styles.notificationDot} />}
-            </Pressable>
+            ) : (
+              <LiveNotificationBellButton onPress={onNotificationPress} />
+            )
           ) : (
             <View style={styles.placeholder} />
           )}

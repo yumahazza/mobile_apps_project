@@ -13,6 +13,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
   type Timestamp,
 } from '@react-native-firebase/firestore';
 import { getSafeFirestoreDb } from '@/services/firebaseClient';
@@ -142,4 +143,44 @@ export async function markNotificationAsRead(
   } catch {
     return false;
   }
+}
+
+/**
+ * Menandai seluruh notifikasi yang belum dibaca sebagai sudah dibaca secara batch.
+ * Jika batch gagal karena konflik dokumen tunggal, otomatis fallback menandai satu per satu.
+ */
+export async function markAllNotificationsAsRead(
+  notificationIds: readonly string[],
+): Promise<number> {
+  const uniqueIds = Array.from(
+    new Set(notificationIds.map((id) => id.trim()).filter(Boolean)),
+  );
+  if (uniqueIds.length === 0) return 0;
+
+  const db = getSafeFirestoreDb();
+  if (!db) return 0;
+
+  const CHUNK_SIZE = 400;
+  let updatedCount = 0;
+
+  for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+    try {
+      const batch = writeBatch(db);
+      for (const id of chunk) {
+        batch.update(doc(db, NOTIFICATIONS_COLLECTION, id), {
+          readAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      updatedCount += chunk.length;
+    } catch {
+      const results = await Promise.all(
+        chunk.map((id) => markNotificationAsRead(id)),
+      );
+      updatedCount += results.filter(Boolean).length;
+    }
+  }
+
+  return updatedCount;
 }

@@ -17,6 +17,7 @@ import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
 import { useStudentFeedback } from '@/hooks/useRealtimeFeedback';
+import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
 import {
   subscribeToStudentAttendanceForSchedule,
 } from '@/services/attendanceService';
@@ -26,6 +27,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
+import { CalendarOutlineIcon } from '@/components/CalendarOutlineIcon';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   formatNextPracticumLabel,
@@ -54,6 +56,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   } = useApp();
   const { schedules, loading: schedulesLoading, error: schedulesError } =
     useFirestoreSchedules(activeUser.id, 'student');
+  const hasUnreadNotifications = useHasUnreadNotifications();
 
   const {
     todayKey,
@@ -196,7 +199,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
           size={20}
           color={APP_COLORS.inkPrimary}
         />
-        <View style={styles.notifDot} />
+        {hasUnreadNotifications ? <View style={styles.notifDot} /> : null}
       </Pressable>
     </View>
   );
@@ -277,12 +280,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
               styles.calendarLinkPill,
               pressed && styles.pressed,
             ]}>
-            <Ionicons
-              name="calendar-outline"
-              size={15}
-              color={APP_COLORS.primary}
-            />
-            <Text style={styles.linkActionText}>Kalender</Text>
+            <CalendarOutlineIcon size={19} color={APP_COLORS.inkPrimary} />
           </Pressable>
         </View>
 
@@ -781,15 +779,14 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
   },
   calendarLinkPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: APP_RADIUS.pill,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   linkActionText: {
     fontFamily: APP_FONTS.semiBold,

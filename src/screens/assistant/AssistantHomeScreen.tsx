@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
+import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
 import { subscribeToScheduleAttendances } from '@/services/attendanceService';
 import {
   openPracticumSession,
@@ -23,6 +24,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
+import { CalendarOutlineIcon } from '@/components/CalendarOutlineIcon';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   formatNextPracticumLabel,
@@ -59,6 +61,7 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
     loading: schedulesLoading,
     error: schedulesError,
   } = useFirestoreSchedules(activeUser.id, 'assistant');
+  const hasUnreadNotifications = useHasUnreadNotifications();
 
   const {
     todayKey,
@@ -250,7 +253,7 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
               size={20}
               color={APP_COLORS.inkPrimary}
             />
-            <View style={styles.notifDot} />
+            {hasUnreadNotifications ? <View style={styles.notifDot} /> : null}
           </Pressable>
         </View>
 
@@ -305,12 +308,7 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
               styles.calendarLinkPill,
               pressed && styles.pressed,
             ]}>
-            <Ionicons
-              name="calendar-outline"
-              size={15}
-              color={APP_COLORS.primary}
-            />
-            <Text style={styles.linkActionText}>Kalender</Text>
+            <CalendarOutlineIcon size={19} color={APP_COLORS.inkPrimary} />
           </Pressable>
         </View>
 
@@ -839,15 +837,14 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
   },
   calendarLinkPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: APP_RADIUS.pill,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: APP_COLORS.white,
     borderWidth: 1,
     borderColor: APP_COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   linkActionText: {
     fontFamily: APP_FONTS.semiBold,

@@ -142,7 +142,7 @@ const LaboratoryOSMMap: React.FC<LaboratoryOSMMapProps> = ({
   onPickLocation,
   onSelectLaboratory,
 }) => (
-  <div style={{ width: '100%', height: '100%', minHeight: 260, overflow: 'hidden', borderRadius: 12 }}>
+  <div style={{ width: '100%', height: '100%', minHeight: 170, overflow: 'hidden', borderRadius: 12 }}>
     <MapContainer center={initialCenter} zoom={14} scrollWheelZoom style={{ width: '100%', height: '100%' }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

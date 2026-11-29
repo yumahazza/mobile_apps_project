@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,16 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
-import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
-import { useStudentLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
-import { useStudentAttendanceHistory } from '@/hooks/useStudentAttendanceHistory';
-import { useUserNotifications } from '@/hooks/useUserNotifications';
-import { subscribeToScheduleLeaveRequests } from '@/services/leaveRequestService';
-import { markNotificationAsRead } from '@/services/notificationHistoryService';
-import { resolveNotificationNavigation } from '@/services/notificationTriggerRules';
+import {
+  useNotificationsFeed,
+  type FeedNotificationItem,
+} from '@/hooks/useNotificationsFeed';
 import { openAppNotificationSettings } from '@/services/pushNotificationService';
-import type { LeaveRequestItem } from '@/types/leaveRequest';
-import type { NotificationType } from '@/types/notification';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
@@ -36,373 +31,36 @@ interface NotificationScreenProps {
   navigation: NavigationProp;
 }
 
-interface NotificationItem {
-  id: string;
-  iconName: keyof typeof Ionicons.glyphMap;
-  iconBgColor: string;
-  iconColor: string;
-  title: string;
-  message: string;
-  meta: string;
-  unread?: boolean;
-  onPress: () => void;
-}
-
-function getPushNotificationStyle(type: NotificationType): {
-  iconName: keyof typeof Ionicons.glyphMap;
-  iconBgColor: string;
-  iconColor: string;
-} {
-  switch (type) {
-    case 'SESSION_OPENED':
-      return {
-        iconName: 'notifications-outline',
-        iconBgColor: APP_COLORS.openedSoft,
-        iconColor: APP_COLORS.opened,
-      };
-    case 'SCHEDULE_UPDATED':
-      return {
-        iconName: 'calendar-outline',
-        iconBgColor: APP_COLORS.softBlue,
-        iconColor: APP_COLORS.primary,
-      };
-    case 'LEAVE_APPROVED':
-      return {
-        iconName: 'checkmark-circle-outline',
-        iconBgColor: APP_COLORS.openedSoft,
-        iconColor: APP_COLORS.opened,
-      };
-    case 'LEAVE_REJECTED':
-      return {
-        iconName: 'close-circle-outline',
-        iconBgColor: APP_COLORS.dangerSoft,
-        iconColor: APP_COLORS.dangerText,
-      };
-  }
-}
-
 export const NotificationScreen: React.FC<NotificationScreenProps> = ({
   navigation,
 }) => {
   const {
     activeRole,
-    activeUser,
-    isAuthenticated,
     setActiveScheduleId,
     pushRegistration,
     refreshPushRegistration,
   } = useApp();
 
   const {
-    notifications: storedNotifications,
+    notifications,
     unreadCount,
-    loading: storedNotifLoading,
-  } = useUserNotifications(isAuthenticated ? activeUser.id : undefined);
+    hasUnreadNotifications,
+    isLoading,
+    schedulesError,
+    markingAllRead,
+    markItemAsRead,
+    markAllAsRead,
+  } = useNotificationsFeed();
 
-  const {
-    schedules,
-    loading: schedulesLoading,
-    error: schedulesError,
-  } = useFirestoreSchedules(activeUser.id, activeRole);
-
-  const isStudent = activeRole === 'student';
-
-  const {
-    leaveRequests: studentLeaves,
-    loading: studentLeavesLoading,
-  } = useStudentLeaveRequests(isStudent ? activeUser.id : undefined);
-
-  const {
-    historyRecords,
-    loading: historyLoading,
-  } = useStudentAttendanceHistory(isStudent ? activeUser.id : undefined);
-
-  const [assistantLeavesBySchedule, setAssistantLeavesBySchedule] = useState<
-    Record<string, LeaveRequestItem[]>
-  >({});
-
-  const scheduleIdsKey = !isStudent
-    ? schedules.map((schedule) => schedule.id).join('|')
-    : '';
-
-  useEffect(() => {
-    if (!scheduleIdsKey) {
-      return undefined;
+  const handleNotificationPress = (item: FeedNotificationItem) => {
+    void markItemAsRead(item);
+    if (item.targetParams?.scheduleId) {
+      setActiveScheduleId(item.targetParams.scheduleId);
     }
-
-    const scheduleIds = scheduleIdsKey.split('|').filter(Boolean);
-    const unsubscribes = scheduleIds.map((scheduleId) =>
-      subscribeToScheduleLeaveRequests(
-        scheduleId,
-        (items) => {
-          setAssistantLeavesBySchedule((prev) => ({
-            ...prev,
-            [scheduleId]: items,
-          }));
-        },
-        () => {
-          // Abaikan error per jadwal agar notifikasi lain tetap tampil.
-        },
-      ),
-    );
-
-    return () => {
-      unsubscribes.forEach((unsubscribe) => unsubscribe());
-    };
-  }, [scheduleIdsKey]);
-
-  const notifications = useMemo<NotificationItem[]>(() => {
-    const items: NotificationItem[] = [];
-
-    // 1. Riwayat push notification otomatis dari koleksi `notifications` Firestore
-    storedNotifications.forEach((entry) => {
-      const styleMeta = getPushNotificationStyle(entry.type);
-      items.push({
-        id: `push-${entry.id}`,
-        iconName: styleMeta.iconName,
-        iconBgColor: styleMeta.iconBgColor,
-        iconColor: styleMeta.iconColor,
-        title: entry.title,
-        message: entry.body,
-        meta: entry.createdAt,
-        unread: !entry.readAt,
-        onPress: () => {
-          if (!entry.readAt) {
-            void markNotificationAsRead(entry.id);
-          }
-          const target = resolveNotificationNavigation(
-            {
-              type: entry.type,
-              relatedId: entry.relatedId,
-              scheduleId: entry.relatedId,
-            },
-            activeRole,
-          );
-          if (target.params?.scheduleId) {
-            setActiveScheduleId(target.params.scheduleId);
-          }
-          if (target.screen !== 'Notifications') {
-            navigation.navigate(target.screen, target.params);
-          }
-        },
-      });
-    });
-
-    if (!isStudent) {
-      schedules.forEach((schedule) => {
-        const leaves = assistantLeavesBySchedule[schedule.id] ?? [];
-        leaves
-          .filter((req) => req.status === 'MENUNGGU')
-          .forEach((req) => {
-            items.push({
-              id: `leave-pending-${req.id}`,
-              iconName: 'document-text-outline',
-              iconBgColor: APP_COLORS.notOpenedSoft,
-              iconColor: APP_COLORS.notOpened,
-              title: 'Pengajuan Izin Menunggu',
-              message: `${req.studentName} · ${schedule.courseName} (${schedule.className})`,
-              meta: req.createdAt,
-              onPress: () => {
-                setActiveScheduleId(schedule.id);
-                navigation.navigate('LeaveApproval', { scheduleId: schedule.id });
-              },
-            });
-          });
-      });
-
-      schedules
-        .filter((s) => s.status === 'DIBUKA')
-        .forEach((s) => {
-          items.push({
-            id: `open-${s.id}`,
-            iconName: 'radio-outline',
-            iconBgColor: APP_COLORS.openedSoft,
-            iconColor: APP_COLORS.opened,
-            title: 'Sesi Sedang Dibuka',
-            message: `${s.courseName} (${s.className}) · ${s.room}`,
-            meta: `${s.date} · ${s.time}`,
-            onPress: () => {
-              setActiveScheduleId(s.id);
-              navigation.navigate('SessionControl', { scheduleId: s.id });
-            },
-          });
-        });
-
-      schedules
-        .filter((s) => s.status === 'BELUM_DIBUKA')
-        .forEach((s) => {
-          items.push({
-            id: `upcoming-${s.id}`,
-            iconName: 'calendar-outline',
-            iconBgColor: APP_COLORS.softBlue,
-            iconColor: APP_COLORS.primary,
-            title: 'Jadwal Menunggu Dibuka',
-            message: `${s.courseName} (${s.className}) · ${s.room}`,
-            meta: `${s.date} · ${s.time}`,
-            onPress: () => {
-              setActiveScheduleId(s.id);
-              navigation.navigate('SessionControl', { scheduleId: s.id });
-            },
-          });
-        });
-
-      schedules
-        .filter((s) => s.status === 'SELESAI')
-        .slice(0, 5)
-        .forEach((s) => {
-          items.push({
-            id: `recap-${s.id}`,
-            iconName: 'stats-chart-outline',
-            iconBgColor: APP_COLORS.finishedSoft,
-            iconColor: APP_COLORS.finished,
-            title: 'Rekap & Ulasan Tersedia',
-            message: `${s.courseName} (${s.className})`,
-            meta: `${s.date} · ${s.time}`,
-            onPress: () => {
-              setActiveScheduleId(s.id);
-              navigation.navigate('SessionRecap', { scheduleId: s.id });
-            },
-          });
-        });
-
-      return items;
+    if (item.targetScreen) {
+      navigation.navigate(item.targetScreen, item.targetParams);
     }
-
-    const attendedScheduleIds = new Set(historyRecords.map((r) => r.scheduleId));
-
-    schedules
-      .filter((s) => s.status === 'DIBUKA' && !attendedScheduleIds.has(s.id))
-      .forEach((s) => {
-        items.push({
-          id: `stu-open-${s.id}`,
-          iconName: 'notifications-outline',
-          iconBgColor: APP_COLORS.openedSoft,
-          iconColor: APP_COLORS.opened,
-          title: 'Presensi Dibuka',
-          message: `${s.courseName} (${s.className}) · ${s.room}`,
-          meta: `${s.date} · ${s.time}`,
-          onPress: () => {
-            setActiveScheduleId(s.id);
-            navigation.navigate('SessionDetail', { scheduleId: s.id });
-          },
-        });
-      });
-
-    studentLeaves.forEach((req) => {
-      const matchedSchedule = schedules.find((s) => s.id === req.scheduleId);
-      const courseLabel =
-        matchedSchedule?.courseName || req.courseName || 'Praktikum';
-      const classLabel = matchedSchedule?.className || req.className || '';
-      const isApproved = req.status === 'DITERIMA';
-      const isRejected = req.status === 'DITOLAK';
-
-      items.push({
-        id: `stu-leave-${req.id}`,
-        iconName: isApproved
-          ? 'checkmark-circle-outline'
-          : isRejected
-          ? 'close-circle-outline'
-          : 'time-outline',
-        iconBgColor: isApproved
-          ? APP_COLORS.openedSoft
-          : isRejected
-          ? APP_COLORS.dangerSoft
-          : APP_COLORS.notOpenedSoft,
-        iconColor: isApproved
-          ? APP_COLORS.opened
-          : isRejected
-          ? APP_COLORS.dangerText
-          : APP_COLORS.notOpened,
-        title: isApproved
-          ? 'Izin Diterima'
-          : isRejected
-          ? 'Izin Ditolak'
-          : 'Izin Menunggu Review',
-        message: `${courseLabel}${classLabel ? ` · ${classLabel}` : ''}`,
-        meta: req.reviewedAt || req.createdAt,
-        onPress: () => {
-          setActiveScheduleId(req.scheduleId);
-          navigation.navigate('LeaveRequest', { scheduleId: req.scheduleId });
-        },
-      });
-    });
-
-    schedules
-      .filter((s) => s.status === 'SELESAI')
-      .slice(0, 5)
-      .forEach((s) => {
-        items.push({
-          id: `stu-finished-${s.id}`,
-          iconName: 'chatbubbles-outline',
-          iconBgColor: APP_COLORS.softBlue,
-          iconColor: APP_COLORS.primary,
-          title: 'Sesi Selesai · Kirim Ulasan',
-          message: `${s.courseName} (${s.className})`,
-          meta: `${s.date} · ${s.time}`,
-          onPress: () => {
-            setActiveScheduleId(s.id);
-            navigation.navigate('SessionDetail', { scheduleId: s.id });
-          },
-        });
-      });
-
-    historyRecords.slice(0, 5).forEach((rec) => {
-      const matchedSchedule = schedules.find((s) => s.id === rec.scheduleId);
-      items.push({
-        id: `stu-att-${rec.id}`,
-        iconName:
-          rec.status === 'Izin' ? 'document-text-outline' : 'checkmark-circle-outline',
-        iconBgColor:
-          rec.status === 'Izin' ? APP_COLORS.notOpenedSoft : APP_COLORS.openedSoft,
-        iconColor:
-          rec.status === 'Izin' ? APP_COLORS.notOpened : APP_COLORS.opened,
-        title: `Kehadiran: ${rec.status}`,
-        message: `${matchedSchedule?.courseName || 'Praktikum'} · ${rec.timestamp}`,
-        meta: rec.date,
-        onPress: () => {
-          navigation.navigate('AttendanceDetail', {
-            record: rec,
-            schedule: matchedSchedule,
-          });
-        },
-      });
-    });
-
-    schedules
-      .filter((s) => s.status === 'BELUM_DIBUKA')
-      .forEach((s) => {
-        items.push({
-          id: `stu-upcoming-${s.id}`,
-          iconName: 'calendar-outline',
-          iconBgColor: APP_COLORS.softBlue,
-          iconColor: APP_COLORS.primary,
-          title: 'Jadwal Terdaftar',
-          message: `${s.courseName} (${s.className}) · ${s.room}`,
-          meta: `${s.date} · ${s.time}`,
-          onPress: () => {
-            setActiveScheduleId(s.id);
-            navigation.navigate('SessionDetail', { scheduleId: s.id });
-          },
-        });
-      });
-
-    return items;
-  }, [
-    activeRole,
-    isStudent,
-    storedNotifications,
-    schedules,
-    assistantLeavesBySchedule,
-    historyRecords,
-    studentLeaves,
-    navigation,
-    setActiveScheduleId,
-  ]);
-
-  const isLoading =
-    storedNotifLoading ||
-    schedulesLoading ||
-    (isStudent && (studentLeavesLoading || historyLoading));
+  };
 
   const showPushWarning =
     !pushRegistration.isRegistering &&
@@ -414,7 +72,7 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
       <AppHeader
         title="Notifikasi"
         onBack={() => navigation.goBack()}
-        hasUnreadNotifications={unreadCount > 0}
+        hasUnreadNotifications={hasUnreadNotifications}
       />
 
       <ScrollView
@@ -464,6 +122,7 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
             </View>
           </View>
         ) : null}
+
         {isLoading ? (
           <View style={styles.stateContainer}>
             <ActivityIndicator size="large" color={APP_COLORS.primary} />
@@ -482,48 +141,96 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
             description="Pembaruan sesi, presensi, dan izin akan tampil di sini."
           />
         ) : (
-          <View style={styles.listContainer}>
-            {notifications.map((item) => (
-              <Card
-                key={item.id}
-                onPress={item.onPress}
-                style={[
-                  styles.notifCard,
-                  item.unread && styles.notifCardUnread,
+          <>
+            <View style={styles.toolbarRow}>
+              <Text style={styles.toolbarSummary}>
+                {unreadCount > 0
+                  ? `${unreadCount} notifikasi belum dibaca`
+                  : 'Semua notifikasi sudah dibaca'}
+              </Text>
+
+              <Pressable
+                onPress={() => {
+                  void markAllAsRead();
+                }}
+                disabled={unreadCount === 0 || markingAllRead}
+                accessibilityRole="button"
+                accessibilityLabel="Baca semua notifikasi"
+                accessibilityState={{
+                  disabled: unreadCount === 0 || markingAllRead,
+                }}
+                style={({ pressed }) => [
+                  styles.markAllBtn,
+                  (unreadCount === 0 || markingAllRead) &&
+                    styles.markAllBtnDisabled,
+                  pressed && unreadCount > 0 && !markingAllRead && styles.pressed,
                 ]}>
-                <View style={styles.notifRow}>
-                  <View
-                    style={[
-                      styles.iconBox,
-                      { backgroundColor: item.iconBgColor },
-                    ]}>
+                {markingAllRead ? (
+                  <ActivityIndicator size="small" color={APP_COLORS.primary} />
+                ) : (
+                  <Ionicons
+                    name="checkmark-done-outline"
+                    size={16}
+                    color={
+                      unreadCount > 0
+                        ? APP_COLORS.primary
+                        : APP_COLORS.textMuted
+                    }
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.markAllBtnText,
+                    unreadCount === 0 && styles.markAllBtnTextDisabled,
+                  ]}>
+                  {markingAllRead ? 'Menandai...' : 'Baca Semua'}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.listContainer}>
+              {notifications.map((item) => (
+                <Card
+                  key={item.id}
+                  onPress={() => handleNotificationPress(item)}
+                  style={[
+                    styles.notifCard,
+                    item.unread && styles.notifCardUnread,
+                  ]}>
+                  <View style={styles.notifRow}>
+                    <View
+                      style={[
+                        styles.iconBox,
+                        { backgroundColor: item.iconBgColor },
+                      ]}>
+                      <Ionicons
+                        name={item.iconName}
+                        size={19}
+                        color={item.iconColor}
+                      />
+                    </View>
+                    <View style={styles.textContent}>
+                      <View style={styles.titleRow}>
+                        <Text style={styles.notifTitle} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        {item.unread ? <View style={styles.unreadDot} /> : null}
+                      </View>
+                      <Text style={styles.notifMessage} numberOfLines={2}>
+                        {item.message}
+                      </Text>
+                      <Text style={styles.notifTime}>{item.meta}</Text>
+                    </View>
                     <Ionicons
-                      name={item.iconName}
-                      size={19}
-                      color={item.iconColor}
+                      name="chevron-forward"
+                      size={16}
+                      color={APP_COLORS.textMuted}
                     />
                   </View>
-                  <View style={styles.textContent}>
-                    <View style={styles.titleRow}>
-                      <Text style={styles.notifTitle} numberOfLines={1}>
-                        {item.title}
-                      </Text>
-                      {item.unread ? <View style={styles.unreadDot} /> : null}
-                    </View>
-                    <Text style={styles.notifMessage} numberOfLines={2}>
-                      {item.message}
-                    </Text>
-                    <Text style={styles.notifTime}>{item.meta}</Text>
-                  </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={APP_COLORS.textMuted}
-                  />
-                </View>
-              </Card>
-            ))}
-          </View>
+                </Card>
+              ))}
+            </View>
+          </>
         )}
       </ScrollView>
 
@@ -557,6 +264,45 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: APP_COLORS.textSecondary,
   },
+  toolbarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: APP_SPACING.sm,
+    marginBottom: APP_SPACING.md,
+  },
+  toolbarSummary: {
+    flex: 1,
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textSecondary,
+  },
+  markAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: APP_RADIUS.pill,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.primary,
+  },
+  markAllBtnDisabled: {
+    borderColor: APP_COLORS.border,
+    backgroundColor: APP_COLORS.surfaceSubtle,
+    opacity: 0.72,
+  },
+  markAllBtnText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 12,
+    color: APP_COLORS.primary,
+  },
+  markAllBtnTextDisabled: {
+    color: APP_COLORS.textMuted,
+  },
   listContainer: {
     gap: APP_SPACING.sm,
   },
@@ -588,6 +334,7 @@ const styles = StyleSheet.create({
     paddingRight: APP_SPACING.sm,
   },
   notifTitle: {
+    flexShrink: 1,
     fontFamily: APP_FONTS.bold,
     fontSize: 14,
     color: APP_COLORS.inkPrimary,
@@ -614,7 +361,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: APP_COLORS.primary,
+    backgroundColor: APP_COLORS.danger,
   },
   pushStatusBanner: {
     backgroundColor: APP_COLORS.dangerSoft,
