@@ -1,9 +1,12 @@
 /**
- * Fritz — Server-Side Notification Trigger & Delivery Logic (Sprint 3)
+ * Fritz — Server-Side Notification Trigger & Delivery Logic (Sprint 3 & Sprint 4)
  *
  * Modul murni + orkestrator pengiriman FCM yang dipakai oleh Firebase Cloud Functions (`functions/index.js`)
- * serta dapat diuji langsung secara terisolasi tanpa kredensial server di aplikasi React Native.
+ * maupun standalone worker (`functions/worker.js`), serta dapat diuji langsung secara terisolasi
+ * tanpa kredensial server di aplikasi React Native.
  */
+
+const crypto = require('crypto');
 
 const PRACTICUM_NOTIFICATION_CHANNEL_ID = 'practicum_updates';
 const MAX_MULTICAST_BATCH_SIZE = 500;
@@ -23,6 +26,23 @@ const SCHEDULE_DETAIL_FIELDS = [
 
 function normalizeText(value) {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function formatRupiah(amount) {
+  const num = Number(amount);
+  if (!Number.isFinite(num) || num <= 0) return 'Rp0';
+  const rounded = Math.round(num);
+  const formatted = String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `Rp${formatted}`;
+}
+
+function buildDeterministicNotificationId(eventKey, recipientUid) {
+  const digest = crypto
+    .createHash('sha256')
+    .update(`${normalizeText(eventKey)}:${normalizeText(recipientUid)}`, 'utf8')
+    .digest('hex')
+    .slice(0, 28);
+  return `notif_${digest}`;
 }
 
 function dedupeRecipientUids(rawUids, excludeUid) {
@@ -177,6 +197,142 @@ function evaluateLeaveDecisionTrigger(before, after, leaveId) {
   };
 }
 
+/**
+ * Sprint 4 (`S4-F04`) — Pemicu 4: Tagihan Denda Baru (`FINE_CREATED`)
+ * Terpicu saat dokumen `fines/{fineId}` baru berstatus `unpaid` dibuat.
+ * Penerima: HANYA `studentId` pemilik tagihan.
+ */
+function evaluateFineCreatedTrigger(fineData, fineId) {
+  const cleanFineId = normalizeText(fineId);
+  if (!fineData || !cleanFineId) return null;
+
+  if (normalizeText(fineData.status) !== 'unpaid') {
+    return null;
+  }
+
+  const studentId = normalizeText(fineData.studentId);
+  const amount = Number(fineData.amount);
+  if (!studentId || !Number.isInteger(amount) || amount <= 0) {
+    return null;
+  }
+
+  const courseName = normalizeText(fineData.courseName) || 'Praktikum';
+  const className = normalizeText(fineData.className);
+  const scheduleId = normalizeText(fineData.scheduleId);
+  const classSuffix = className ? ` (${className})` : '';
+
+  return {
+    type: 'FINE_CREATED',
+    title: `Tagihan Denda: ${courseName}`,
+    body: `Terdapat tagihan denda keterlambatan sebesar ${formatRupiah(
+      amount,
+    )} pada sesi ${courseName}${classSuffix}. Silakan periksa detail tagihan.`,
+    relatedId: cleanFineId,
+    scheduleId: scheduleId || cleanFineId,
+    fineId: cleanFineId,
+    eventKey: `FINE_CREATED:${cleanFineId}`,
+    recipients: [studentId],
+  };
+}
+
+/**
+ * Sprint 4 (`S4-F04`) — Pemicu 5: Perubahan Status Pembayaran Terverifikasi
+ * (`PAYMENT_SUCCESS`, `PAYMENT_FAILED`, atau `PAYMENT_ACTION_REQUIRED`).
+ * Tidak terpicu saat klik tombol Bayar (status awal `pending`), dan mengabaikan kegagalan internal
+ * pra-Snap (`creation_failed`, `not_found_expired`).
+ */
+function evaluatePaymentStatusTrigger(before, after, paymentId) {
+  const cleanPaymentId = normalizeText(paymentId);
+  if (!after || !cleanPaymentId) return null;
+
+  const studentId = normalizeText(after.studentId);
+  const fineId = normalizeText(after.fineId);
+  const scheduleId = normalizeText(after.scheduleId) || fineId;
+  const amount = Number(after.amount);
+
+  if (!studentId || !fineId || !Number.isInteger(amount) || amount <= 0) {
+    return null;
+  }
+
+  // Jangan kirim notifikasi sukses ganda bila ditandai sebagai anomali attempt duplikat
+  if (after.anomalyDuplicatePaidAttempt) {
+    return null;
+  }
+
+  const prevStatus = normalizeText(before && before.status);
+  const nextStatus = normalizeText(after.status);
+  const gatewayStatus = normalizeText(after.gatewayStatus);
+  const courseName = normalizeText(after.courseName) || 'Praktikum';
+  const className = normalizeText(after.className);
+  const classSuffix = className ? ` (${className})` : '';
+
+  if (nextStatus === 'success' && prevStatus !== 'success') {
+    return {
+      type: 'PAYMENT_SUCCESS',
+      title: 'Pembayaran Denda Berhasil',
+      body: `Pembayaran sebesar ${formatRupiah(
+        amount,
+      )} untuk ${courseName}${classSuffix} telah terverifikasi lunas.`,
+      relatedId: fineId,
+      scheduleId,
+      fineId,
+      paymentId: cleanPaymentId,
+      eventKey: `PAYMENT_SUCCESS:${fineId}:${cleanPaymentId}`,
+      recipients: [studentId],
+    };
+  }
+
+  if (nextStatus === 'failed' && prevStatus !== 'failed') {
+    // Abaikan kegagalan teknis pembuatan sesi Snap sebelum pengguna masuk halaman pembayaran
+    if (
+      gatewayStatus === 'creation_failed' ||
+      gatewayStatus === 'not_found_expired'
+    ) {
+      return null;
+    }
+
+    const reasonLabel =
+      gatewayStatus === 'expire'
+        ? 'batas waktu pembayaran berakhir'
+        : gatewayStatus === 'cancel'
+        ? 'transaksi dibatalkan'
+        : 'pembayaran ditolak oleh gateway';
+
+    return {
+      type: 'PAYMENT_FAILED',
+      title: 'Pembayaran Denda Belum Berhasil',
+      body: `Pembayaran sebesar ${formatRupiah(
+        amount,
+      )} untuk ${courseName}${classSuffix} gagal (${reasonLabel}). Tagihan masih belum lunas.`,
+      relatedId: fineId,
+      scheduleId,
+      fineId,
+      paymentId: cleanPaymentId,
+      eventKey: `PAYMENT_FAILED:${cleanPaymentId}`,
+      recipients: [studentId],
+    };
+  }
+
+  const prevRequiresAction = Boolean(before && before.requiresAction);
+  if (nextStatus === 'pending' && Boolean(after.requiresAction) && !prevRequiresAction) {
+    return {
+      type: 'PAYMENT_ACTION_REQUIRED',
+      title: 'Tindakan Pembayaran Diperlukan',
+      body: `Transaksi sebesar ${formatRupiah(
+        amount,
+      )} untuk ${courseName}${classSuffix} memerlukan verifikasi lanjutan.`,
+      relatedId: fineId,
+      scheduleId,
+      fineId,
+      paymentId: cleanPaymentId,
+      eventKey: `PAYMENT_ACTION_REQUIRED:${cleanPaymentId}`,
+      recipients: [studentId],
+    };
+  }
+
+  return null;
+}
+
 function extractValidFcmTokens(userData) {
   if (!userData || !Array.isArray(userData.fcmTokens)) {
     return [];
@@ -193,11 +349,12 @@ function extractValidFcmTokens(userData) {
 
 /**
  * Mengirim notifikasi ke setiap penerima yang berhak:
- * 1. Menyimpan dokumen riwayat pada koleksi `notifications`
+ * 1. Menyimpan dokumen riwayat pada koleksi `notifications` (dengan ID deterministik bila `eventKey` tersedia
+ *    agar retry trigger tidak pernah membuat riwayat atau push ganda!)
  * 2. Mengambil `fcmTokens` milik penerima dari koleksi `users`
- * 3. Mengirim push FCM via `sendEachForMulticast` (dipisah per penerima agar `recipientUid` akurat)
+ * 3. Mengirim push FCM via `sendEachForMulticast`
  * 4. Membersihkan token yang tidak valid/sudah tidak terdaftar dari Firestore
- * 5. Menangani kegagalan tanpa melempar error yang menghentikan pengiriman ke penerima lain
+ * 5. Menangani kegagalan tanpa melempar error yang membatalkan transaksi bisnis utama
  */
 async function dispatchNotificationsToRecipients(dispatch, deps) {
   const { db, messaging, fieldValue, logger = console } = deps;
@@ -206,6 +363,7 @@ async function dispatchNotificationsToRecipients(dispatch, deps) {
     return {
       attemptedRecipients: 0,
       storedCount: 0,
+      duplicateSkippedCount: 0,
       sentTokenCount: 0,
       failedTokenCount: 0,
       prunedTokenCount: 0,
@@ -216,29 +374,97 @@ async function dispatchNotificationsToRecipients(dispatch, deps) {
   const summary = {
     attemptedRecipients: dispatch.recipients.length,
     storedCount: 0,
+    duplicateSkippedCount: 0,
     sentTokenCount: 0,
     failedTokenCount: 0,
     prunedTokenCount: 0,
     skippedNoTokenCount: 0,
   };
 
+  const cleanEventKey = normalizeText(dispatch.eventKey);
+
   for (const recipientUid of dispatch.recipients) {
     let notificationId = '';
+    let alreadyDispatched = false;
 
-    // 1. Simpan riwayat notifikasi ke koleksi `notifications`
+    // 1. Simpan riwayat notifikasi ke koleksi `notifications` (idempotent bila eventKey tersedia)
     try {
-      const notifRef = db.collection('notifications').doc();
-      notificationId = notifRef.id;
-      await notifRef.set({
-        id: notificationId,
-        recipientUid,
-        title: dispatch.title,
-        body: dispatch.body,
-        type: dispatch.type,
-        relatedId: dispatch.relatedId,
-        createdAt: fieldValue.serverTimestamp(),
-        readAt: null,
-      });
+      const notifCol = db.collection('notifications');
+      let notifRef;
+
+      if (cleanEventKey) {
+        notificationId = buildDeterministicNotificationId(cleanEventKey, recipientUid);
+        notifRef = notifCol.doc(notificationId);
+
+        if (typeof db.runTransaction === 'function' && typeof notifRef.get === 'function') {
+          await db.runTransaction(async (tx) => {
+            const existingSnap = await tx.get(notifRef);
+            if (existingSnap && existingSnap.exists) {
+              alreadyDispatched = true;
+              return;
+            }
+            tx.set(notifRef, {
+              id: notificationId,
+              recipientUid,
+              title: dispatch.title,
+              body: dispatch.body,
+              type: dispatch.type,
+              relatedId: dispatch.relatedId,
+              ...(dispatch.scheduleId ? { scheduleId: dispatch.scheduleId } : {}),
+              ...(dispatch.fineId ? { fineId: dispatch.fineId } : {}),
+              ...(dispatch.paymentId ? { paymentId: dispatch.paymentId } : {}),
+              eventKey: cleanEventKey,
+              createdAt: fieldValue.serverTimestamp(),
+              readAt: null,
+            });
+          });
+        } else {
+          if (typeof notifRef.get === 'function') {
+            const existingSnap = await notifRef.get();
+            if (existingSnap && existingSnap.exists) {
+              alreadyDispatched = true;
+            }
+          }
+          if (!alreadyDispatched) {
+            await notifRef.set({
+              id: notificationId,
+              recipientUid,
+              title: dispatch.title,
+              body: dispatch.body,
+              type: dispatch.type,
+              relatedId: dispatch.relatedId,
+              ...(dispatch.scheduleId ? { scheduleId: dispatch.scheduleId } : {}),
+              ...(dispatch.fineId ? { fineId: dispatch.fineId } : {}),
+              ...(dispatch.paymentId ? { paymentId: dispatch.paymentId } : {}),
+              eventKey: cleanEventKey,
+              createdAt: fieldValue.serverTimestamp(),
+              readAt: null,
+            });
+          }
+        }
+      } else {
+        notifRef = notifCol.doc();
+        notificationId = notifRef.id;
+        await notifRef.set({
+          id: notificationId,
+          recipientUid,
+          title: dispatch.title,
+          body: dispatch.body,
+          type: dispatch.type,
+          relatedId: dispatch.relatedId,
+          ...(dispatch.scheduleId ? { scheduleId: dispatch.scheduleId } : {}),
+          ...(dispatch.fineId ? { fineId: dispatch.fineId } : {}),
+          ...(dispatch.paymentId ? { paymentId: dispatch.paymentId } : {}),
+          createdAt: fieldValue.serverTimestamp(),
+          readAt: null,
+        });
+      }
+
+      if (alreadyDispatched) {
+        summary.duplicateSkippedCount += 1;
+        continue;
+      }
+
       summary.storedCount += 1;
     } catch (error) {
       logger.error(
@@ -282,6 +508,9 @@ async function dispatchNotificationsToRecipients(dispatch, deps) {
             type: dispatch.type,
             relatedId: dispatch.relatedId,
             scheduleId: dispatch.scheduleId || dispatch.relatedId,
+            ...(dispatch.fineId ? { fineId: dispatch.fineId } : {}),
+            ...(dispatch.paymentId ? { paymentId: dispatch.paymentId } : {}),
+            ...(cleanEventKey ? { eventKey: cleanEventKey } : {}),
             recipientUid,
             notificationId,
             title: dispatch.title,
@@ -345,10 +574,14 @@ async function dispatchNotificationsToRecipients(dispatch, deps) {
 
 module.exports = {
   PRACTICUM_NOTIFICATION_CHANNEL_ID,
+  formatRupiah,
+  buildDeterministicNotificationId,
   dedupeRecipientUids,
   evaluateSessionOpenedTrigger,
   evaluateScheduleUpdatedTrigger,
   evaluateLeaveDecisionTrigger,
+  evaluateFineCreatedTrigger,
+  evaluatePaymentStatusTrigger,
   extractValidFcmTokens,
   dispatchNotificationsToRecipients,
 };

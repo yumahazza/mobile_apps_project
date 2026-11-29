@@ -1,30 +1,43 @@
 /* global __dirname */
 /**
- * Fritz — Spark-Free Trusted Backend Worker untuk Push Notification Otomatis (Sprint 3)
+ * Fritz — Trusted Backend Server & Real-Time Notification Worker (Sprint 3 & Sprint 4)
  *
- * Alternatif 100% gratis untuk Firebase Spark Plan (tanpa perlu Blaze/Cloud Functions):
- * - Berjalan sebagai proses backend Node.js terpercaya memakai `firebase-admin`
- * - Memantau perubahan real-time (`onSnapshot`) pada koleksi `schedules` dan `leave_requests`
- * - Memicu pengiriman FCM (`sendEachForMulticast`) & penyimpanan riwayat `notifications`
- *   melalui modul `functions/notificationTriggers.js`
- * - Kredensial server TIDAK pernah disimpan di aplikasi React Native dan TIDAK di-commit ke Git
- *
- * Cara menjalankan:
- * 1. Unduh Service Account JSON dari Firebase Console:
- *    Project Settings -> Service accounts -> Generate new private key
- * 2. Simpan sebagai `functions/serviceAccountKey.json` (otomatis terabaikan oleh `functions/.gitignore`)
- *    ATAU set env `GOOGLE_APPLICATION_CREDENTIALS` / `FIREBASE_SERVICE_ACCOUNT_JSON`
- * 3. Jalankan: `cd functions && npm run worker`
+ * Mendukung penuh proyek tanpa paket Blaze (mis. hosting Node.js di Render/Railway/Fly.io atau tunnel HTTPS):
+ * 1. Memantau real-time `schedules`, `leave_requests`, `fines`, dan `payments` untuk mengirim FCM & riwayat `notifications`
+ * 2. Menjalankan HTTP API Pembayaran Midtrans Sandbox (`/payments/create`, `/payments/webhook`, `/payments/:paymentId`)
+ * 3. Kredensial server (`MIDTRANS_SERVER_KEY` & `serviceAccountKey.json`) HANYA dibaca di server, tidak pernah di-commit
  */
 
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
 const {
   evaluateSessionOpenedTrigger,
   evaluateScheduleUpdatedTrigger,
   evaluateLeaveDecisionTrigger,
+  evaluateFineCreatedTrigger,
+  evaluatePaymentStatusTrigger,
   dispatchNotificationsToRecipients,
 } = require('./notificationTriggers');
+const { createMidtransGatewayClient } = require('./paymentGateway');
+const { handlePaymentHttpRequest } = require('./paymentHandlers');
+
+function loadDotEnvIfPresent(envFilePath) {
+  if (!fs.existsSync(envFilePath)) return;
+  const content = fs.readFileSync(envFilePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIndex = line.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    const rawVal = line.slice(eqIndex + 1).trim();
+    const unquoted = rawVal.replace(/^['"]|['"]$/g, '');
+    if (key && process.env[key] === undefined) {
+      process.env[key] = unquoted;
+    }
+  }
+}
 
 function clonePlainObject(data) {
   if (!data || typeof data !== 'object') return null;
@@ -32,132 +45,254 @@ function clonePlainObject(data) {
 }
 
 /**
- * Menjalankan listener Firestore untuk `schedules` dan `leave_requests`.
- * Di-export agar dapat diuji secara terisolasi maupun dijalankan sebagai proses standalone.
+ * Menjalankan listener Firestore real-time untuk `schedules`, `leave_requests`, `fines`, dan `payments`.
  */
 function startNotificationWorker(deps) {
   const { db, messaging, fieldValue, logger = console } = deps;
   const schedulesCache = new Map();
   const leaveRequestsCache = new Map();
+  const finesCache = new Map();
+  const paymentsCache = new Map();
+
   let schedulesInitialized = false;
   let leavesInitialized = false;
+  let finesInitialized = false;
+  let paymentsInitialized = false;
 
   const deliveryDeps = { db, messaging, fieldValue, logger };
+  const unsubscribers = [];
 
-  const unsubscribeSchedules = db.collection('schedules').onSnapshot(
-    async (snapshot) => {
-      if (!schedulesInitialized) {
-        snapshot.docs.forEach((docSnap) => {
-          schedulesCache.set(docSnap.id, clonePlainObject(docSnap.data()));
-        });
-        schedulesInitialized = true;
-        logger.info(
-          `[Worker] Snapshot awal schedules dimuat (${schedulesCache.size} jadwal). Memantau perubahan...`,
-        );
-        return;
-      }
-
-      for (const change of snapshot.docChanges()) {
-        const docId = change.doc.id;
-        const after = clonePlainObject(change.doc.data());
-
-        if (change.type === 'added') {
-          schedulesCache.set(docId, after);
-          continue;
-        }
-
-        if (change.type === 'removed') {
-          schedulesCache.delete(docId);
-          continue;
-        }
-
-        if (change.type === 'modified') {
-          const before = schedulesCache.get(docId) || null;
-          schedulesCache.set(docId, after);
-
-          const sessionOpened = evaluateSessionOpenedTrigger(before, after, docId);
-          if (sessionOpened) {
-            const summary = await dispatchNotificationsToRecipients(
-              sessionOpened,
-              deliveryDeps,
-            );
-            logger.info(`[Worker] SESSION_OPENED (${docId}):`, summary);
-          }
-
-          const scheduleUpdated = evaluateScheduleUpdatedTrigger(
-            before,
-            after,
-            docId,
+  unsubscribers.push(
+    db.collection('schedules').onSnapshot(
+      async (snapshot) => {
+        if (!schedulesInitialized) {
+          snapshot.docs.forEach((docSnap) => {
+            schedulesCache.set(docSnap.id, clonePlainObject(docSnap.data()));
+          });
+          schedulesInitialized = true;
+          logger.info(
+            `[Worker] Snapshot awal schedules dimuat (${schedulesCache.size} jadwal). Memantau perubahan...`,
           );
-          if (scheduleUpdated) {
-            const summary = await dispatchNotificationsToRecipients(
-              scheduleUpdated,
-              deliveryDeps,
+          return;
+        }
+
+        for (const change of snapshot.docChanges()) {
+          const docId = change.doc.id;
+          const after = clonePlainObject(change.doc.data());
+
+          if (change.type === 'added') {
+            schedulesCache.set(docId, after);
+            continue;
+          }
+
+          if (change.type === 'removed') {
+            schedulesCache.delete(docId);
+            continue;
+          }
+
+          if (change.type === 'modified') {
+            const before = schedulesCache.get(docId) || null;
+            schedulesCache.set(docId, after);
+
+            const sessionOpened = evaluateSessionOpenedTrigger(before, after, docId);
+            if (sessionOpened) {
+              const summary = await dispatchNotificationsToRecipients(
+                sessionOpened,
+                deliveryDeps,
+              );
+              logger.info(`[Worker] SESSION_OPENED (${docId}):`, summary);
+            }
+
+            const scheduleUpdated = evaluateScheduleUpdatedTrigger(
+              before,
+              after,
+              docId,
             );
-            logger.info(`[Worker] SCHEDULE_UPDATED (${docId}):`, summary);
+            if (scheduleUpdated) {
+              const summary = await dispatchNotificationsToRecipients(
+                scheduleUpdated,
+                deliveryDeps,
+              );
+              logger.info(`[Worker] SCHEDULE_UPDATED (${docId}):`, summary);
+            }
           }
         }
-      }
-    },
-    (error) => {
-      logger.error('[Worker] Listener schedules mengalami error:', error);
-    },
+      },
+      (error) => {
+        logger.error('[Worker] Listener schedules mengalami error:', error);
+      },
+    ),
   );
 
-  const unsubscribeLeaves = db.collection('leave_requests').onSnapshot(
-    async (snapshot) => {
-      if (!leavesInitialized) {
-        snapshot.docs.forEach((docSnap) => {
-          leaveRequestsCache.set(docSnap.id, clonePlainObject(docSnap.data()));
-        });
-        leavesInitialized = true;
-        logger.info(
-          `[Worker] Snapshot awal leave_requests dimuat (${leaveRequestsCache.size} pengajuan). Memantau perubahan...`,
-        );
-        return;
-      }
-
-      for (const change of snapshot.docChanges()) {
-        const docId = change.doc.id;
-        const after = clonePlainObject(change.doc.data());
-
-        if (change.type === 'added') {
-          leaveRequestsCache.set(docId, after);
-          continue;
+  unsubscribers.push(
+    db.collection('leave_requests').onSnapshot(
+      async (snapshot) => {
+        if (!leavesInitialized) {
+          snapshot.docs.forEach((docSnap) => {
+            leaveRequestsCache.set(docSnap.id, clonePlainObject(docSnap.data()));
+          });
+          leavesInitialized = true;
+          logger.info(
+            `[Worker] Snapshot awal leave_requests dimuat (${leaveRequestsCache.size} pengajuan). Memantau perubahan...`,
+          );
+          return;
         }
 
-        if (change.type === 'removed') {
-          leaveRequestsCache.delete(docId);
-          continue;
-        }
+        for (const change of snapshot.docChanges()) {
+          const docId = change.doc.id;
+          const after = clonePlainObject(change.doc.data());
 
-        if (change.type === 'modified') {
-          const before = leaveRequestsCache.get(docId) || null;
-          leaveRequestsCache.set(docId, after);
+          if (change.type === 'added') {
+            leaveRequestsCache.set(docId, after);
+            continue;
+          }
 
-          const leaveDecision = evaluateLeaveDecisionTrigger(before, after, docId);
-          if (leaveDecision) {
-            const summary = await dispatchNotificationsToRecipients(
-              leaveDecision,
-              deliveryDeps,
-            );
-            logger.info(
-              `[Worker] ${leaveDecision.type} (${docId}):`,
-              summary,
-            );
+          if (change.type === 'removed') {
+            leaveRequestsCache.delete(docId);
+            continue;
+          }
+
+          if (change.type === 'modified') {
+            const before = leaveRequestsCache.get(docId) || null;
+            leaveRequestsCache.set(docId, after);
+
+            const leaveDecision = evaluateLeaveDecisionTrigger(before, after, docId);
+            if (leaveDecision) {
+              const summary = await dispatchNotificationsToRecipients(
+                leaveDecision,
+                deliveryDeps,
+              );
+              logger.info(`[Worker] ${leaveDecision.type} (${docId}):`, summary);
+            }
           }
         }
-      }
-    },
-    (error) => {
-      logger.error('[Worker] Listener leave_requests mengalami error:', error);
-    },
+      },
+      (error) => {
+        logger.error('[Worker] Listener leave_requests mengalami error:', error);
+      },
+    ),
   );
+
+  // Listener opsional koleksi Sprint 4 (`fines` & `payments`) — tetap kompatibel dengan mock minimal Sprint 3
+  try {
+    const finesCol = db.collection('fines');
+    if (finesCol && typeof finesCol.onSnapshot === 'function') {
+      unsubscribers.push(
+        finesCol.onSnapshot(
+          async (snapshot) => {
+            if (!finesInitialized) {
+              snapshot.docs.forEach((docSnap) => {
+                finesCache.set(docSnap.id, clonePlainObject(docSnap.data()));
+              });
+              finesInitialized = true;
+              logger.info(
+                `[Worker] Snapshot awal fines dimuat (${finesCache.size} tagihan). Memantau tagihan baru...`,
+              );
+              return;
+            }
+
+            for (const change of snapshot.docChanges()) {
+              const docId = change.doc.id;
+              const after = clonePlainObject(change.doc.data());
+
+              if (change.type === 'removed') {
+                finesCache.delete(docId);
+                continue;
+              }
+
+              if (change.type === 'added' && !finesCache.has(docId)) {
+                finesCache.set(docId, after);
+                const fineCreated = evaluateFineCreatedTrigger(after, docId);
+                if (fineCreated) {
+                  const summary = await dispatchNotificationsToRecipients(
+                    fineCreated,
+                    deliveryDeps,
+                  );
+                  logger.info(`[Worker] FINE_CREATED (${docId}):`, summary);
+                }
+                continue;
+              }
+
+              finesCache.set(docId, after);
+            }
+          },
+          (error) => {
+            logger.error('[Worker] Listener fines mengalami error:', error);
+          },
+        ),
+      );
+    }
+  } catch {
+    // Abaikan bila lingkungan uji tidak menyertakan koleksi `fines`.
+  }
+
+  try {
+    const paymentsCol = db.collection('payments');
+    if (paymentsCol && typeof paymentsCol.onSnapshot === 'function') {
+      unsubscribers.push(
+        paymentsCol.onSnapshot(
+          async (snapshot) => {
+            if (!paymentsInitialized) {
+              snapshot.docs.forEach((docSnap) => {
+                paymentsCache.set(docSnap.id, clonePlainObject(docSnap.data()));
+              });
+              paymentsInitialized = true;
+              logger.info(
+                `[Worker] Snapshot awal payments dimuat (${paymentsCache.size} transaksi). Memantau status pembayaran...`,
+              );
+              return;
+            }
+
+            for (const change of snapshot.docChanges()) {
+              const docId = change.doc.id;
+              const after = clonePlainObject(change.doc.data());
+
+              if (change.type === 'removed') {
+                paymentsCache.delete(docId);
+                continue;
+              }
+
+              const before = paymentsCache.get(docId) || null;
+              paymentsCache.set(docId, after);
+
+              if (change.type === 'modified' || change.type === 'added') {
+                const paymentDispatch = evaluatePaymentStatusTrigger(
+                  before,
+                  after,
+                  docId,
+                );
+                if (paymentDispatch) {
+                  const summary = await dispatchNotificationsToRecipients(
+                    paymentDispatch,
+                    deliveryDeps,
+                  );
+                  logger.info(
+                    `[Worker] ${paymentDispatch.type} (${docId}):`,
+                    summary,
+                  );
+                }
+              }
+            }
+          },
+          (error) => {
+            logger.error('[Worker] Listener payments mengalami error:', error);
+          },
+        ),
+      );
+    }
+  } catch {
+    // Abaikan bila lingkungan uji tidak menyertakan koleksi `payments`.
+  }
 
   return {
     stop: () => {
-      unsubscribeSchedules();
-      unsubscribeLeaves();
+      unsubscribers.forEach((unsub) => {
+        try {
+          unsub();
+        } catch {
+          // Abaikan error saat menghentikan listener.
+        }
+      });
     },
   };
 }
@@ -185,27 +320,60 @@ function loadServiceAccountCredential(admin) {
 }
 
 function runStandaloneWorker() {
+  loadDotEnvIfPresent(path.join(__dirname, '.env'));
+
   const admin = require('firebase-admin');
   if (!admin.apps.length) {
     const credential = loadServiceAccountCredential(admin);
     admin.initializeApp({ credential });
   }
 
-  console.log(
-    '[Worker] Memulai Spark-Free Push Notification Worker untuk ppk-praktikum-2a6ab...',
-  );
-
-  const worker = startNotificationWorker({
+  const deliveryDeps = {
     db: admin.firestore(),
     messaging: admin.messaging(),
     fieldValue: admin.firestore.FieldValue,
     logger: console,
+  };
+
+  console.log(
+    '[Backend] Memulai Push Notification Worker & Midtrans Sandbox Server...',
+  );
+
+  const worker = startNotificationWorker(deliveryDeps);
+
+  const port = Number.parseInt(
+    String(process.env.PORT || process.env.PAYMENT_SERVER_PORT || '8080'),
+    10,
+  );
+  const paymentDeps = {
+    ...deliveryDeps,
+    auth: admin.auth(),
+    gateway: createMidtransGatewayClient({ env: process.env }),
+    env: process.env,
+    onPaymentTransition: async ({ before, after, paymentId }) => {
+      const dispatch = evaluatePaymentStatusTrigger(before, after, paymentId);
+      if (dispatch) {
+        await dispatchNotificationsToRecipients(dispatch, deliveryDeps);
+      }
+    },
+  };
+
+  const server = http.createServer((req, res) => {
+    void handlePaymentHttpRequest(req, res, paymentDeps);
+  });
+
+  server.listen(port, () => {
+    console.log(
+      `[Backend] Endpoint pembayaran aktif di port ${port} (/payments/create, /payments/webhook, /payments/:paymentId)`,
+    );
   });
 
   const shutdown = () => {
-    console.log('\n[Worker] Menghentikan listener Firestore...');
+    console.log('\n[Backend] Menghentikan server dan listener Firestore...');
     worker.stop();
-    process.exit(0);
+    server.close(() => {
+      process.exit(0);
+    });
   };
 
   process.on('SIGINT', shutdown);
@@ -216,11 +384,12 @@ if (require.main === module) {
   try {
     runStandaloneWorker();
   } catch (error) {
-    console.error('[Worker] Gagal memulai:', error.message || error);
+    console.error('[Backend] Gagal memulai:', error.message || error);
     process.exit(1);
   }
 }
 
 module.exports = {
   startNotificationWorker,
+  loadDotEnvIfPresent,
 };

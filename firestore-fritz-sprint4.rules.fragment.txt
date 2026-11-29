@@ -1,0 +1,58 @@
+// FRITZ — Sprint 4 (S4-F02, S4-F03, S4-F04) Firestore Security Rules Fragment
+//
+// Diserahkan kepada Hana (pemilik final `firestore.rules` pada S4-H02) untuk digabungkan
+// tanpa menimbulkan konflik merge antar cabang developer.
+//
+// Asumsi helper autentikasi global di `firestore.rules` milik Hana:
+//   function signedIn() { return request.auth != null; }
+//   function isStudent() { return signedIn() && currentRole() == 'student'; }
+//   function aslabManagesCourse(courseId) { ... } // sesuai S4-H02 & S4-Y01
+
+// ----------------------------------------------------------------------------
+// 1. KOLEKSI FINES (Dibuat oleh backend Hana S4-H04, status bayar oleh Fritz S4-F03)
+// ----------------------------------------------------------------------------
+match /fines/{fineId} {
+  // Praktikan hanya dapat membaca tagihan miliknya sendiri.
+  // Aslab hanya dapat membaca tagihan pada mata kuliah dalam cakupannya (`courseIds`).
+  allow get, list: if signedIn() && (
+    (isStudent() && resource.data.studentId == request.auth.uid)
+    || ('courseId' in resource.data && aslabManagesCourse(resource.data.courseId))
+  );
+
+  // Seluruh mutasi tagihan (pembuatan denda keterlambatan & pelunasan terverifikasi)
+  // WAJIB melalui proses backend tepercaya (Admin SDK), tidak pernah langsung dari client.
+  allow create, update, delete: if false;
+}
+
+// ----------------------------------------------------------------------------
+// 2. KOLEKSI PAYMENTS (Payment Attempts Midtrans Sandbox — Fritz S4-F02 & S4-F03)
+// ----------------------------------------------------------------------------
+match /payments/{paymentId} {
+  // Praktikan hanya dapat membaca attempt pembayaran miliknya sendiri.
+  // Aslab hanya dapat membaca riwayat pembayaran pada mata kuliah dalam cakupannya.
+  allow get, list: if signedIn() && (
+    (isStudent() && resource.data.studentId == request.auth.uid)
+    || ('courseId' in resource.data && aslabManagesCourse(resource.data.courseId))
+  );
+
+  // Pembuatan order Snap, penyimpanan redirectUrl, dan rekonsiliasi webhook Midtrans
+  // WAJIB dilakukan di server (Admin SDK). Client dilarang menulis status/nominal.
+  allow create, update, delete: if false;
+}
+
+// ----------------------------------------------------------------------------
+// 3. KOLEKSI INTERNAL SERVER LEDGER (Deduplikasi Webhook & Idempotensi — Fritz)
+// ----------------------------------------------------------------------------
+match /payment_webhook_events/{eventId} {
+  allow read, write: if false;
+}
+
+// ----------------------------------------------------------------------------
+// 4. KOLEKSI NOTIFICATIONS (Dipertahankan dari Sprint 3 + jenis event Sprint 4)
+// ----------------------------------------------------------------------------
+// Event `type` baru yang ditulis server Admin SDK:
+//   'FINE_CREATED' | 'PAYMENT_SUCCESS' | 'PAYMENT_FAILED' | 'PAYMENT_ACTION_REQUIRED'
+// Aturan akses client tetap sama seperti Sprint 3:
+//   - allow get, list: signedIn() && resource.data.recipientUid == request.auth.uid
+//   - allow update: hanya pemilik mengubah `readAt` satu kali menjadi `request.time`
+//   - allow create, delete: false

@@ -1,12 +1,13 @@
 {
   "name": "ppk-push-notification-functions",
-  "description": "Firebase Cloud Functions untuk pemicu otomatis Push Notification FCM (Sprint 3 - Fritz)",
+  "description": "Backend Midtrans Sandbox Payment Gateway & Push Notification FCM (Sprint 3 & Sprint 4 - Fritz)",
   "main": "index.js",
   "engines": {
     "node": "20"
   },
   "scripts": {
     "worker": "node worker.js",
+    "server": "node worker.js",
     "deploy": "firebase deploy --only functions"
   },
   "dependencies": {

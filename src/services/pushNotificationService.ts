@@ -42,6 +42,7 @@ import notifee, {
 } from 'react-native-notify-kit';
 import { getSafeFirestoreDb } from '@/services/firebaseClient';
 import {
+  createNotificationDeduplicator,
   isNotificationForUser,
   isValidNotificationType,
 } from '@/services/notificationTriggerRules';
@@ -400,8 +401,14 @@ export function parseRemoteMessageToPayload(
     ? rawType
     : 'SESSION_OPENED';
 
-  const relatedId = readDataString(data, 'relatedId') || readDataString(data, 'scheduleId');
-  const scheduleId = readDataString(data, 'scheduleId') || relatedId;
+  const fineId = readDataString(data, 'fineId') || undefined;
+  const paymentId = readDataString(data, 'paymentId') || undefined;
+  const eventKey = readDataString(data, 'eventKey') || undefined;
+  const relatedId =
+    readDataString(data, 'relatedId') ||
+    fineId ||
+    readDataString(data, 'scheduleId');
+  const scheduleId = readDataString(data, 'scheduleId') || (fineId ? '' : relatedId);
   const recipientUid = readDataString(data, 'recipientUid') || undefined;
 
   return {
@@ -411,6 +418,9 @@ export function parseRemoteMessageToPayload(
     type,
     relatedId,
     scheduleId: scheduleId || undefined,
+    fineId,
+    paymentId,
+    eventKey,
     recipientUid,
   };
 }
@@ -435,7 +445,10 @@ export async function displayForegroundNotification(
       data: {
         type: payload.type,
         relatedId: payload.relatedId,
-        scheduleId: payload.scheduleId || payload.relatedId,
+        ...(payload.scheduleId ? { scheduleId: payload.scheduleId } : {}),
+        ...(payload.fineId ? { fineId: payload.fineId } : {}),
+        ...(payload.paymentId ? { paymentId: payload.paymentId } : {}),
+        ...(payload.eventKey ? { eventKey: payload.eventKey } : {}),
         ...(payload.recipientUid ? { recipientUid: payload.recipientUid } : {}),
       },
       android: {
@@ -515,6 +528,7 @@ export function setupUserPushNotifications(
   let isActive = true;
   let currentToken: string | null = null;
   const unsubscribers: (() => void)[] = [];
+  const foregroundDeduplicator = createNotificationDeduplicator();
 
   const emitState = (state: PushRegistrationState) => {
     if (isActive) {
@@ -638,6 +652,9 @@ export function setupUserPushNotifications(
         if (!isActive) return;
         const payload = parseRemoteMessageToPayload(remoteMessage);
         if (!payload || !isNotificationForUser(payload, uid)) {
+          return;
+        }
+        if (!foregroundDeduplicator.shouldProcess(payload)) {
           return;
         }
 

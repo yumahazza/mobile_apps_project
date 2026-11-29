@@ -13,6 +13,7 @@
 import type { UserRole } from '@/data/users';
 import type {
   NotificationNavigationTarget,
+  NotificationTargetScreen,
   NotificationType,
   PushNotificationPayload,
 } from '@/types/notification';
@@ -22,6 +23,10 @@ export const VALID_NOTIFICATION_TYPES: readonly NotificationType[] = [
   'SCHEDULE_UPDATED',
   'LEAVE_APPROVED',
   'LEAVE_REJECTED',
+  'FINE_CREATED',
+  'PAYMENT_SUCCESS',
+  'PAYMENT_FAILED',
+  'PAYMENT_ACTION_REQUIRED',
 ] as const;
 
 export interface ScheduleSnapshotData {
@@ -305,13 +310,152 @@ export function isNotificationForUser(
 }
 
 /**
+ * Menghasilkan kunci deterministik untuk deduplikasi push notification di sisi client (`S4-F04`),
+ * karena pengiriman FCM eksternal bersifat at-least-once (bukan exactly-once).
+ */
+export function getNotificationDedupeKey(
+  payload: Pick<
+    PushNotificationPayload,
+    'id' | 'eventKey' | 'type' | 'relatedId' | 'fineId' | 'paymentId'
+  >,
+): string {
+  const eventKey = normalizeText(payload.eventKey);
+  if (eventKey) return `evt:${eventKey}`;
+
+  const id = normalizeText(payload.id);
+  if (id) return `id:${id}`;
+
+  return [
+    payload.type,
+    normalizeText(payload.relatedId),
+    normalizeText(payload.fineId),
+    normalizeText(payload.paymentId),
+  ].join(':');
+}
+
+export function createNotificationDeduplicator(maxEntries = 100): {
+  shouldProcess: (
+    payload: Pick<
+      PushNotificationPayload,
+      'id' | 'eventKey' | 'type' | 'relatedId' | 'fineId' | 'paymentId'
+    >,
+  ) => boolean;
+  clear: () => void;
+} {
+  const seenKeys = new Set<string>();
+
+  return {
+    shouldProcess(payload) {
+      const key = getNotificationDedupeKey(payload);
+      if (!key) return true;
+      if (seenKeys.has(key)) return false;
+
+      if (seenKeys.size >= maxEntries) {
+        const oldestKey = seenKeys.values().next().value;
+        if (oldestKey !== undefined) {
+          seenKeys.delete(oldestKey);
+        }
+      }
+
+      seenKeys.add(key);
+      return true;
+    },
+    clear() {
+      seenKeys.clear();
+    },
+  };
+}
+
+export interface NotificationNavigationOptions {
+  /**
+   * Daftar nama layar tambahan yang sudah didaftarkan pada navigator aktif
+   * (mis. `['FineList', 'FineDetail', 'PaymentHistory']` setelah route Yuma/Hana terpasang).
+   * Mencegah layar kosong bila salah satu route sedang dalam tahap integrasi paralel.
+   */
+  availableScreens?: readonly NotificationTargetScreen[];
+}
+
+/**
  * Menentukan halaman tujuan ketika pengguna mengetuk notifikasi.
  */
 export function resolveNotificationNavigation(
-  payload: Pick<PushNotificationPayload, 'type' | 'relatedId' | 'scheduleId'>,
-  activeRole: UserRole,
+  payload: Pick<
+    PushNotificationPayload,
+    'type' | 'relatedId' | 'scheduleId' | 'fineId' | 'paymentId'
+  >,
+  activeRole: UserRole | 'aslab',
+  options?: NotificationNavigationOptions,
 ): NotificationNavigationTarget {
-  const targetScheduleId = normalizeText(payload.scheduleId) || normalizeText(payload.relatedId);
+  const fineId = normalizeText(payload.fineId);
+  const paymentId = normalizeText(payload.paymentId);
+  const scheduleId = normalizeText(payload.scheduleId);
+  const relatedId = normalizeText(payload.relatedId);
+  const targetScheduleId =
+    scheduleId ||
+    (payload.type === 'FINE_CREATED' ||
+    payload.type === 'PAYMENT_SUCCESS' ||
+    payload.type === 'PAYMENT_FAILED' ||
+    payload.type === 'PAYMENT_ACTION_REQUIRED'
+      ? ''
+      : relatedId);
+  const effectiveFineId =
+    fineId ||
+    (payload.type === 'FINE_CREATED' ||
+    payload.type === 'PAYMENT_SUCCESS' ||
+    payload.type === 'PAYMENT_FAILED' ||
+    payload.type === 'PAYMENT_ACTION_REQUIRED'
+      ? relatedId
+      : '');
+
+  const available = options?.availableScreens ?? [];
+  const hasScreen = (name: NotificationTargetScreen) => available.includes(name);
+
+  if (
+    (payload.type === 'FINE_CREATED' || payload.type === 'PAYMENT_ACTION_REQUIRED') &&
+    activeRole === 'student'
+  ) {
+    const params = {
+      ...(targetScheduleId ? { scheduleId: targetScheduleId } : {}),
+      ...(effectiveFineId ? { fineId: effectiveFineId } : {}),
+      ...(paymentId ? { paymentId } : {}),
+    };
+
+    if (effectiveFineId && hasScreen('FineDetail')) {
+      return { screen: 'FineDetail', params };
+    }
+    if (hasScreen('FineList')) {
+      return { screen: 'FineList', params };
+    }
+    if (targetScheduleId) {
+      return { screen: 'SessionDetail', params };
+    }
+    return { screen: 'Notifications', params };
+  }
+
+  if (
+    (payload.type === 'PAYMENT_SUCCESS' || payload.type === 'PAYMENT_FAILED') &&
+    activeRole === 'student'
+  ) {
+    const params = {
+      ...(targetScheduleId ? { scheduleId: targetScheduleId } : {}),
+      ...(effectiveFineId ? { fineId: effectiveFineId } : {}),
+      ...(paymentId ? { paymentId } : {}),
+    };
+
+    if (hasScreen('PaymentHistory')) {
+      return { screen: 'PaymentHistory', params };
+    }
+    if (effectiveFineId && hasScreen('FineDetail')) {
+      return { screen: 'FineDetail', params };
+    }
+    if (hasScreen('FineList')) {
+      return { screen: 'FineList', params };
+    }
+    if (targetScheduleId) {
+      return { screen: 'SessionDetail', params };
+    }
+    return { screen: 'Notifications', params };
+  }
 
   if (
     (payload.type === 'LEAVE_APPROVED' || payload.type === 'LEAVE_REJECTED') &&
