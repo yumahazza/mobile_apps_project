@@ -571,7 +571,7 @@ const createStyles = (colors: ThemeColors) =>
       width: 38,
       height: 38,
       borderRadius: 19,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.secondaryAccent,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: 10,
@@ -579,7 +579,7 @@ const createStyles = (colors: ThemeColors) =>
     studentAvatarText: {
       fontFamily: APP_FONTS.bold,
       fontSize: 14,
-      color: colors.inkPrimary,
+      color: colors.secondaryAccentInk,
     },
     studentInfoCol: {
       flex: 1,

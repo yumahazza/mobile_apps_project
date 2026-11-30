@@ -688,14 +688,14 @@ const createStyles = (colors: ThemeColors) =>
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.secondaryAccent,
       alignItems: 'center',
       justifyContent: 'center',
     },
     initialText: {
       fontFamily: APP_FONTS.bold,
       fontSize: 14,
-      color: colors.tetsuKon,
+      color: colors.secondaryAccentInk,
     },
     paymentMainCol: {
       flex: 1,

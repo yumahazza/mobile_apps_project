@@ -386,7 +386,7 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionTitle}>Ulasan Praktikum</Text>
                 <View style={styles.aiBadgePill}>
-                  <Ionicons name="sparkles" size={11} color={colors.primary} />
+                  <Ionicons name="sparkles" size={11} color={colors.accentAltInk} />
                   <Text style={styles.aiBadgePillText}>AI Sentimen</Text>
                 </View>
               </View>
@@ -692,7 +692,7 @@ const createStyles = (colors: ThemeColors) =>
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.secondaryAccent,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: 12,
@@ -700,7 +700,7 @@ const createStyles = (colors: ThemeColors) =>
     avatarInitialText: {
       fontFamily: APP_FONTS.bold,
       fontSize: 14,
-      color: colors.inkPrimary,
+      color: colors.secondaryAccentInk,
     },
     studentCol: {
       flex: 1,
@@ -727,7 +727,7 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      backgroundColor: colors.softBlue,
+      backgroundColor: colors.accentAlt,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: APP_RADIUS.pill,
@@ -735,7 +735,7 @@ const createStyles = (colors: ThemeColors) =>
     aiBadgePillText: {
       fontFamily: APP_FONTS.semiBold,
       fontSize: 11,
-      color: colors.primary,
+      color: colors.accentAltInk,
     },
     sentimentSummaryRow: {
       flexDirection: 'row',

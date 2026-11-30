@@ -1,12 +1,13 @@
 /**
- * Script Pengujian Sistem Multi-Tema (DSG.md: Default, Violis, Fallino, Winkle)
+ * Script Pengujian Sistem Multi-Tema (Default, Vivid, Fence, Celtic)
  *
  * Memverifikasi modul produksi `src/constants/themePalettes.ts`:
  * 1. Default theme ID = 'default' dan daftar lengkap 4 tema
- * 2. Validasi ID tema (`isValidAppThemeId`) dan metadata `APP_THEME_OPTIONS` (4 swatch hex)
- * 3. Paritas kunci token di semua 4 tema tanpa nilai kosong
- * 4. Nilai warna inti sesuai spesifikasi DSG.md untuk Default, Violis, Fallino, Winkle
- * 5. Kontras WCAG AA (>= 4.5:1) untuk pasangan teks dan latar utama pada seluruh tema
+ * 2. Validasi ID tema (`isValidAppThemeId`) dan penolakan ID usang ('violis', 'fallino', 'winkle')
+ * 3. Metadata `APP_THEME_OPTIONS` hanya menampilkan ID dan nama 4 tema untuk 2x2 picker Profil -> Pengaturan
+ * 4. Paritas kunci token di semua 4 tema tanpa nilai kosong
+ * 5. Nilai palet retro-modern baru terpasang sesuai spesifikasi untuk Default, Vivid, Fence, Celtic
+ * 6. Kontras WCAG AA (>= 4.5:1) terpenuhi pada seluruh pasangan warna teks & latar
  */
 
 function parseHexColor(hex) {
@@ -49,7 +50,7 @@ async function main() {
     isValidAppThemeId,
   } = palettes;
 
-  console.log('=== PENGUJIAN MULTI-TEMA DSG (DEFAULT, VIOLIS, FALLINO, WINKLE) ===\n');
+  console.log('=== PENGUJIAN MULTI-TEMA (DEFAULT, VIVID, FENCE, CELTIC) ===\n');
 
   let passed = 0;
   let failed = 0;
@@ -74,28 +75,28 @@ async function main() {
   run('Default theme adalah default dan daftar 4 tema lengkap', () => {
     assert(DEFAULT_APP_THEME_ID === 'default', 'DEFAULT_APP_THEME_ID harus default');
     assert(
-      JSON.stringify(APP_THEME_IDS) === JSON.stringify(['default', 'violis', 'fallino', 'winkle']),
-      'APP_THEME_IDS harus berisi default, violis, fallino, winkle',
+      JSON.stringify(APP_THEME_IDS) === JSON.stringify(['default', 'vivid', 'fence', 'celtic']),
+      'APP_THEME_IDS harus berisi default, vivid, fence, celtic',
     );
   });
 
-  run('isValidAppThemeId memvalidasi 4 tema resmi & menolak input liar', () => {
-    for (const id of ['default', 'violis', 'fallino', 'winkle']) {
+  run('isValidAppThemeId memvalidasi 4 tema resmi & menolak nama lama/liar', () => {
+    for (const id of ['default', 'vivid', 'fence', 'celtic']) {
       assert(isValidAppThemeId(id) === true, `Harus valid: ${id}`);
     }
-    for (const bad of ['', 'dark', 'light', 'DEFAULT', null, undefined, 123, {}]) {
+    for (const bad of ['', 'violis', 'fallino', 'winkle', 'dark', 'DEFAULT', null, undefined, 123, {}]) {
       assert(isValidAppThemeId(bad) === false, `Harus ditolak: ${String(bad)}`);
     }
   });
 
-  run('APP_THEME_OPTIONS lengkap untuk 2x2 picker Profil -> Pengaturan', () => {
+  run('APP_THEME_OPTIONS hanya berisi ID & nama tema untuk picker Profil -> Pengaturan', () => {
     assert(APP_THEME_OPTIONS.length === 4, 'Harus ada tepat 4 opsi tema');
+    const expectedNames = ['Default', 'Vivid', 'Fence', 'Celtic'];
     APP_THEME_OPTIONS.forEach((opt, idx) => {
       assert(opt.id === APP_THEME_IDS[idx], `Urutan tema index ${idx} cocok`);
-      assert(typeof opt.name === 'string' && opt.name.length > 0, 'Nama tema terisi');
-      assert(typeof opt.subtitle === 'string' && opt.subtitle.length > 0, 'Subtitle tema terisi');
-      assert(opt.swatches.length === 4, `Swatches ${opt.id} harus berjumlah 4`);
-      opt.swatches.forEach((hex) => parseHexColor(hex));
+      assert(opt.name === expectedNames[idx], `Nama tema index ${idx} harus ${expectedNames[idx]}`);
+      assert(!('swatches' in opt), `Opsi ${opt.id} tidak perlu swatches di Pengaturan`);
+      assert(!('subtitle' in opt), `Opsi ${opt.id} cukup nama tema saja`);
     });
   });
 
@@ -122,65 +123,97 @@ async function main() {
     }
   });
 
-  run('Token warna utama sesuai spesifikasi DSG.md', () => {
+  run('Seluruh warna palet murni (4 warna + hitam-putih retro, tanpa #000000/#FFFFFF dan tanpa warna tambahan)', () => {
+    const allowedByTheme = {
+      default: new Set(['#242359', '#FFC61E', '#0C7580', '#C93B28', '#FAF6EC', '#110F12']),
+      vivid: new Set(['#FEFAD2', '#ED679F', '#A855F7', '#391C2D', '#FAF6EC', '#110F12']),
+      fence: new Set(['#F1E48B', '#DB474D', '#472836', '#88B7B5', '#FAF6EC', '#110F12']),
+      celtic: new Set(['#FEF8F0', '#092122', '#235354', '#E2F3A9', '#FAF6EC', '#110F12']),
+    };
+    const statusKeys = new Set([
+      'opened', 'openedSoft', 'openedBorder', 'notOpened', 'notOpenedSoft', 'warningBorder',
+      'finished', 'finishedSoft', 'danger', 'dangerText', 'dangerSoft', 'dangerBorder',
+      'error', 'errorSoft', 'success', 'successBg', 'warning', 'warningBg',
+      'completed', 'completedBg', 'mapLabPin', 'mapLabSelected', 'mapUserPin', 'inputErrorBg',
+    ]);
+
+    for (const themeId of APP_THEME_IDS) {
+      const palette = getThemeColors(themeId);
+      const allowed = allowedByTheme[themeId];
+      for (const [key, value] of Object.entries(palette)) {
+        if (statusKeys.has(key) || typeof value !== 'string') continue;
+        if (value.startsWith('rgba(')) continue;
+        const upper = value.toUpperCase();
+        assert(upper !== '#FFFFFF' && upper !== '#000000', `${themeId}.${key} tidak boleh #FFFFFF/#000000`);
+        assert(allowed.has(upper), `${themeId}.${key}=${value} di luar 4 warna palet + hitam/putih retro`);
+      }
+    }
+
     const d = getThemeColors('default');
-    assert(d.background === '#F5F5F2', 'default.background');
-    assert(d.primary === '#1F2A44', 'default.primary');
-    assert(d.accent === '#E1FF7C', 'default.accent');
-    assert(d.secondaryAccent === '#4AD1B0', 'default.secondaryAccent');
-    assert(d.inkPrimary === '#2E2E2E', 'default.inkPrimary');
-    assert(d.surfaceSecondary === '#DBDBDB', 'default.surfaceSecondary');
+    assert(d.background === '#FAF6EC', 'default.background');
+    assert(d.white === '#FAF6EC', 'default.white');
+    assert(d.inkPrimary === '#110F12', 'default.inkPrimary');
+    assert(d.primary === '#242359', 'default.primary');
+    assert(d.accent === '#FFC61E', 'default.accent');
+    assert(d.secondaryAccent === '#0C7580', 'default.secondaryAccent');
+    assert(d.accentAlt === '#C93B28', 'default.accentAlt');
 
-    const v = getThemeColors('violis');
-    assert(v.background === '#FEFBF5', 'violis.background');
-    assert(v.primary === '#4B3193', 'violis.primary');
-    assert(v.accent === '#E6A23D', 'violis.accent');
-    assert(v.inkPrimary === '#200D57', 'violis.inkPrimary');
+    const v = getThemeColors('vivid');
+    assert(v.background === '#FEFAD2', 'vivid.background');
+    assert(v.white === '#FAF6EC', 'vivid.white');
+    assert(v.inkPrimary === '#110F12', 'vivid.inkPrimary');
+    assert(v.primary === '#391C2D', 'vivid.primary');
+    assert(v.accent === '#ED679F', 'vivid.accent');
+    assert(v.secondaryAccent === '#A855F7', 'vivid.secondaryAccent');
+    assert(v.accentAlt === '#A855F7', 'vivid.accentAlt');
 
-    const f = getThemeColors('fallino');
-    assert(f.background === '#F1EFE8', 'fallino.background');
-    assert(f.primary === '#004F54', 'fallino.primary');
-    assert(f.accent === '#FBA765', 'fallino.accent');
-    assert(f.inkPrimary === '#102C33', 'fallino.inkPrimary');
+    const f = getThemeColors('fence');
+    assert(f.background === '#FAF6EC', 'fence.background');
+    assert(f.white === '#FAF6EC', 'fence.white');
+    assert(f.inkPrimary === '#110F12', 'fence.inkPrimary');
+    assert(f.primary === '#472836', 'fence.primary');
+    assert(f.accent === '#F1E48B', 'fence.accent');
+    assert(f.secondaryAccent === '#88B7B5', 'fence.secondaryAccent');
+    assert(f.accentAlt === '#DB474D', 'fence.accentAlt');
 
-    const w = getThemeColors('winkle');
-    assert(w.background === '#EBFFF6', 'winkle.background');
-    assert(w.primary === '#64186B', 'winkle.primary');
-    assert(w.accent === '#57DE9F', 'winkle.accent');
-    assert(w.inkPrimary === '#03300A', 'winkle.inkPrimary');
+    const c = getThemeColors('celtic');
+    assert(c.background === '#FEF8F0', 'celtic.background');
+    assert(c.white === '#FAF6EC', 'celtic.white');
+    assert(c.inkPrimary === '#092122', 'celtic.inkPrimary');
+    assert(c.primary === '#235354', 'celtic.primary');
+    assert(c.accent === '#E2F3A9', 'celtic.accent');
+    assert(c.secondaryAccent === '#E2F3A9', 'celtic.secondaryAccent');
+    assert(c.accentAlt === '#235354', 'celtic.accentAlt');
   });
 
-  run('Kontras WCAG AA (>= 4.5:1 normal, >= 3.0:1 display/grafis) terpenuhi pada 4 tema', () => {
+  run('Kontras WCAG AA (>= 4.5:1) terpenuhi di seluruh 4 tema', () => {
     for (const themeId of APP_THEME_IDS) {
       const c = getThemeColors(themeId);
-      const normalPairs = [
+      const pairs = [
         ['inkPrimary on background', c.inkPrimary, c.background],
         ['inkPrimary on surface', c.inkPrimary, c.surface],
         ['inkPrimary on surfaceSubtle', c.inkPrimary, c.surfaceSubtle],
         ['inkPrimary on surfaceSecondary', c.inkPrimary, c.surfaceSecondary],
+        ['inkPrimary on lightViolet', c.inkPrimary, c.lightViolet],
         ['textSecondary on background', c.textSecondary, c.background],
         ['textSecondary on surface', c.textSecondary, c.surface],
+        ['textMuted on background', c.textMuted, c.background],
+        ['textMuted on surface', c.textMuted, c.surface],
         ['accentInk on accent', c.accentInk, c.accent],
+        ['secondaryAccentInk on secondaryAccent', c.secondaryAccentInk, c.secondaryAccent],
+        ['accentAltInk on accentAlt', c.accentAltInk, c.accentAlt],
         ['tetsuKon on nordicBreeze', c.tetsuKon, c.nordicBreeze],
         ['white on primary', c.white, c.primary],
         ['white on heroBg', c.white, c.heroBg],
         ['white on navbarDock', c.white, c.navbarDock],
+        ['accent on heroBg', c.accent, c.heroBg],
       ];
 
-      for (const [label, fg, bg] of normalPairs) {
+      for (const [label, fg, bg] of pairs) {
         const ratio = contrastRatio(fg, bg);
         assert(
           ratio >= 4.5,
           `${themeId} [${label}] (${fg} / ${bg}) contrast ${ratio.toFixed(2)} < 4.5`,
-        );
-      }
-
-      const displayPairs = [['accent on heroBg', c.accent, c.heroBg]];
-      for (const [label, fg, bg] of displayPairs) {
-        const ratio = contrastRatio(fg, bg);
-        assert(
-          ratio >= 3.0,
-          `${themeId} [${label}] (${fg} / ${bg}) contrast ${ratio.toFixed(2)} < 3.0`,
         );
       }
     }

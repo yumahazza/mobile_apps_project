@@ -1,67 +1,47 @@
 /**
- * Multi-theme palettes aligned with DSG.md (Default, Violis, Fallino, Winkle).
+ * Multi-theme palettes (Default, Vivid, Fence, Celtic).
  * Pure TypeScript without React Native / CSS imports so Node test scripts can import directly.
  */
 
-export type AppThemeId = 'default' | 'violis' | 'fallino' | 'winkle';
+export type AppThemeId = 'default' | 'vivid' | 'fence' | 'celtic';
 
 export const DEFAULT_APP_THEME_ID: AppThemeId = 'default';
 
 export const APP_THEME_IDS: readonly AppThemeId[] = [
   'default',
-  'violis',
-  'fallino',
-  'winkle',
+  'vivid',
+  'fence',
+  'celtic',
 ];
 
 export function isValidAppThemeId(value: unknown): value is AppThemeId {
   return (
     value === 'default' ||
-    value === 'violis' ||
-    value === 'fallino' ||
-    value === 'winkle'
+    value === 'vivid' ||
+    value === 'fence' ||
+    value === 'celtic'
   );
 }
 
 export interface AppThemeOption {
   id: AppThemeId;
   name: string;
-  subtitle: string;
-  swatches: readonly [string, string, string, string];
 }
 
 export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
-  {
-    id: 'default',
-    name: 'Default',
-    subtitle: 'Navy & Lime',
-    swatches: ['#1F2A44', '#E1FF7C', '#4AD1B0', '#DBDBDB'],
-  },
-  {
-    id: 'violis',
-    name: 'Violis',
-    subtitle: 'Violet & Gold',
-    swatches: ['#4B3193', '#E6A23D', '#EDD69A', '#200D57'],
-  },
-  {
-    id: 'fallino',
-    name: 'Fallino',
-    subtitle: 'Teal & Amber',
-    swatches: ['#004F54', '#FBA765', '#66023C', '#765A3F'],
-  },
-  {
-    id: 'winkle',
-    name: 'Winkle',
-    subtitle: 'Mint & Plum',
-    swatches: ['#64186B', '#57DE9F', '#B6B1F6', '#03300A'],
-  },
+  { id: 'default', name: 'Default' },
+  { id: 'vivid', name: 'Vivid' },
+  { id: 'fence', name: 'Fence' },
+  { id: 'celtic', name: 'Celtic' },
 ];
 
 interface ThemeSeedPalette {
   background: string;
   surface: string;
+  white: string;
   surfaceSubtle: string;
   surfaceSecondary: string;
+  surfaceVioletSoft: string;
   inkPrimary: string;
   textSecondary: string;
   textMuted: string;
@@ -71,7 +51,10 @@ interface ThemeSeedPalette {
   accent: string;
   accentInk: string;
   secondaryAccent: string;
+  secondaryAccentInk: string;
   accentAlt: string;
+  accentAltInk: string;
+  accentAltSoft: string;
   border: string;
   divider: string;
   softBlue: string;
@@ -107,115 +90,134 @@ const SHARED_STATUS_COLORS = {
   mapLabPin: '#D97706',
   mapLabSelected: '#F59E0B',
   mapUserPin: '#2563EB',
-  white: '#FFFFFF',
-  inputErrorBg: '#FFFBFB',
-  heroSurfaceSoft: 'rgba(255, 255, 255, 0.14)',
-  heroBorderSoft: 'rgba(255, 255, 255, 0.22)',
-  heroTextMuted: 'rgba(255, 255, 255, 0.88)',
-  navbarDockBorder: 'rgba(255, 255, 255, 0.12)',
-  navbarInactive: '#D3DDE7',
+  inputErrorBg: '#FEE2E2',
+  heroSurfaceSoft: 'rgba(250, 246, 236, 0.14)',
+  heroBorderSoft: 'rgba(250, 246, 236, 0.24)',
+  heroTextMuted: 'rgba(250, 246, 236, 0.88)',
+  navbarDockBorder: 'rgba(250, 246, 236, 0.14)',
+  navbarInactive: 'rgba(250, 246, 236, 0.72)',
 } as const;
 
 const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
   default: {
-    background: '#F5F5F2',
-    surface: '#FFFFFF',
-    surfaceSubtle: '#FAF9F6',
-    surfaceSecondary: '#DBDBDB',
-    inkPrimary: '#2E2E2E',
-    textSecondary: '#4B5568',
-    textMuted: '#5C6475',
-    primary: '#1F2A44',
-    primaryHover: '#161E31',
-    navbarDock: '#1F2A44',
-    accent: '#E1FF7C',
-    accentInk: '#1F2A44',
-    secondaryAccent: '#4AD1B0',
-    accentAlt: '#DBDBDB',
-    border: '#C9CDD4',
-    divider: '#E2E4E8',
-    softBlue: '#E8ECF2',
-    lightBlue: '#D0D7E2',
-    scrim: 'rgba(31, 42, 68, 0.5)',
-    pastelPinkSoft: '#FCE7F3',
-    pastelPinkText: '#9D174D',
-    pastelVioletSoft: '#E3F8F3',
-    pastelVioletText: '#0F5243',
+    background: '#FAF6EC',
+    surface: '#FAF6EC',
+    white: '#FAF6EC',
+    surfaceSubtle: '#FAF6EC',
+    surfaceSecondary: '#FFC61E',
+    surfaceVioletSoft: '#FAF6EC',
+    inkPrimary: '#110F12',
+    textSecondary: '#242359',
+    textMuted: '#0C7580',
+    primary: '#242359',
+    primaryHover: '#242359',
+    navbarDock: '#110F12',
+    accent: '#FFC61E',
+    accentInk: '#110F12',
+    secondaryAccent: '#0C7580',
+    secondaryAccentInk: '#FAF6EC',
+    accentAlt: '#C93B28',
+    accentAltInk: '#FAF6EC',
+    accentAltSoft: '#FAF6EC',
+    border: 'rgba(17, 15, 18, 0.22)',
+    divider: 'rgba(17, 15, 18, 0.12)',
+    softBlue: '#FFC61E',
+    lightBlue: '#242359',
+    scrim: 'rgba(17, 15, 18, 0.56)',
+    pastelPinkSoft: '#C93B28',
+    pastelPinkText: '#FAF6EC',
+    pastelVioletSoft: '#FFC61E',
+    pastelVioletText: '#110F12',
   },
-  violis: {
-    background: '#FEFBF5',
-    surface: '#FFFFFF',
-    surfaceSubtle: '#FCF8EE',
-    surfaceSecondary: '#EDD69A',
-    inkPrimary: '#200D57',
-    textSecondary: '#4E3D7A',
-    textMuted: '#5E4E8A',
-    primary: '#4B3193',
-    primaryHover: '#3A2376',
-    navbarDock: '#16052B',
-    accent: '#E6A23D',
-    accentInk: '#16052B',
-    secondaryAccent: '#EDD69A',
-    accentAlt: '#4B3193',
-    border: '#DFD4B8',
-    divider: '#ECE3CA',
-    softBlue: '#F3EEFA',
-    lightBlue: '#DDD1F3',
-    scrim: 'rgba(22, 5, 43, 0.52)',
-    pastelPinkSoft: '#FCE7F3',
-    pastelPinkText: '#9D174D',
-    pastelVioletSoft: '#EFEAFF',
-    pastelVioletText: '#200D57',
+  vivid: {
+    background: '#FEFAD2',
+    surface: '#FAF6EC',
+    white: '#FAF6EC',
+    surfaceSubtle: '#FEFAD2',
+    surfaceSecondary: '#ED679F',
+    surfaceVioletSoft: '#FEFAD2',
+    inkPrimary: '#110F12',
+    textSecondary: '#391C2D',
+    textMuted: '#391C2D',
+    primary: '#391C2D',
+    primaryHover: '#391C2D',
+    navbarDock: '#110F12',
+    accent: '#ED679F',
+    accentInk: '#110F12',
+    secondaryAccent: '#A855F7',
+    secondaryAccentInk: '#110F12',
+    accentAlt: '#A855F7',
+    accentAltInk: '#110F12',
+    accentAltSoft: '#FEFAD2',
+    border: 'rgba(17, 15, 18, 0.22)',
+    divider: 'rgba(17, 15, 18, 0.12)',
+    softBlue: '#FEFAD2',
+    lightBlue: '#391C2D',
+    scrim: 'rgba(17, 15, 18, 0.56)',
+    pastelPinkSoft: '#ED679F',
+    pastelPinkText: '#110F12',
+    pastelVioletSoft: '#A855F7',
+    pastelVioletText: '#110F12',
   },
-  fallino: {
-    background: '#F1EFE8',
-    surface: '#FFFFFF',
-    surfaceSubtle: '#F6F4EE',
-    surfaceSecondary: '#E8DFD1',
-    inkPrimary: '#102C33',
-    textSecondary: '#5B4631',
-    textMuted: '#6A533D',
-    primary: '#004F54',
-    primaryHover: '#003A3E',
-    navbarDock: '#102C33',
-    accent: '#FBA765',
-    accentInk: '#102C33',
-    secondaryAccent: '#66023C',
-    accentAlt: '#765A3F',
-    border: '#D5CFC2',
-    divider: '#E4DFD4',
-    softBlue: '#E7F0F0',
-    lightBlue: '#C7DBDC',
-    scrim: 'rgba(16, 44, 51, 0.52)',
-    pastelPinkSoft: '#F8E6F0',
-    pastelPinkText: '#66023C',
-    pastelVioletSoft: '#EFE6DC',
-    pastelVioletText: '#5B4631',
+  fence: {
+    background: '#FAF6EC',
+    surface: '#FAF6EC',
+    white: '#FAF6EC',
+    surfaceSubtle: '#FAF6EC',
+    surfaceSecondary: '#88B7B5',
+    surfaceVioletSoft: '#F1E48B',
+    inkPrimary: '#110F12',
+    textSecondary: '#472836',
+    textMuted: '#472836',
+    primary: '#472836',
+    primaryHover: '#472836',
+    navbarDock: '#110F12',
+    accent: '#F1E48B',
+    accentInk: '#110F12',
+    secondaryAccent: '#88B7B5',
+    secondaryAccentInk: '#110F12',
+    accentAlt: '#DB474D',
+    accentAltInk: '#110F12',
+    accentAltSoft: '#F1E48B',
+    border: 'rgba(17, 15, 18, 0.22)',
+    divider: 'rgba(17, 15, 18, 0.12)',
+    softBlue: '#F1E48B',
+    lightBlue: '#472836',
+    scrim: 'rgba(17, 15, 18, 0.56)',
+    pastelPinkSoft: '#DB474D',
+    pastelPinkText: '#110F12',
+    pastelVioletSoft: '#88B7B5',
+    pastelVioletText: '#110F12',
   },
-  winkle: {
-    background: '#EBFFF6',
-    surface: '#FFFFFF',
-    surfaceSubtle: '#F4FFF9',
-    surfaceSecondary: '#B6B1F6',
-    inkPrimary: '#03300A',
-    textSecondary: '#245232',
-    textMuted: '#2E623D',
-    primary: '#64186B',
-    primaryHover: '#4C1152',
-    navbarDock: '#03300A',
-    accent: '#57DE9F',
-    accentInk: '#03300A',
-    secondaryAccent: '#B6B1F6',
-    accentAlt: '#57DE9F',
-    border: '#B8E3CE',
-    divider: '#CEEFE0',
-    softBlue: '#F5EAF6',
-    lightBlue: '#E5CBE8',
-    scrim: 'rgba(3, 48, 10, 0.5)',
-    pastelPinkSoft: '#F5EAF6',
-    pastelPinkText: '#64186B',
-    pastelVioletSoft: '#ECEAFE',
-    pastelVioletText: '#2A216D',
+  celtic: {
+    background: '#FEF8F0',
+    surface: '#FAF6EC',
+    white: '#FAF6EC',
+    surfaceSubtle: '#FEF8F0',
+    surfaceSecondary: '#E2F3A9',
+    surfaceVioletSoft: '#E2F3A9',
+    inkPrimary: '#092122',
+    textSecondary: '#235354',
+    textMuted: '#235354',
+    primary: '#235354',
+    primaryHover: '#235354',
+    navbarDock: '#092122',
+    accent: '#E2F3A9',
+    accentInk: '#092122',
+    secondaryAccent: '#E2F3A9',
+    secondaryAccentInk: '#092122',
+    accentAlt: '#235354',
+    accentAltInk: '#FAF6EC',
+    accentAltSoft: '#FEF8F0',
+    border: 'rgba(9, 33, 34, 0.22)',
+    divider: 'rgba(9, 33, 34, 0.12)',
+    softBlue: '#E2F3A9',
+    lightBlue: '#235354',
+    scrim: 'rgba(9, 33, 34, 0.56)',
+    pastelPinkSoft: '#E2F3A9',
+    pastelPinkText: '#092122',
+    pastelVioletSoft: '#FEF8F0',
+    pastelVioletText: '#235354',
   },
 };
 
@@ -230,7 +232,10 @@ export interface ThemeColors {
   heroBg: string;
   accentInk: string;
   secondaryAccent: string;
+  secondaryAccentInk: string;
   accentAlt: string;
+  accentAltInk: string;
+  accentAltSoft: string;
 
   navbarDock: string;
   navbarDockBorder: string;
@@ -326,16 +331,19 @@ export function buildThemePalette(themeId: AppThemeId): ThemeColors {
     intergalactic: seed.primary,
     durantaYellow: seed.accent,
     nordicBreeze: seed.surfaceSecondary,
-    lightViolet: seed.secondaryAccent,
+    lightViolet: seed.surfaceVioletSoft,
 
     heroBg: seed.primary,
     accentInk: seed.accentInk,
     secondaryAccent: seed.secondaryAccent,
+    secondaryAccentInk: seed.secondaryAccentInk,
     accentAlt: seed.accentAlt,
+    accentAltInk: seed.accentAltInk,
+    accentAltSoft: seed.accentAltSoft,
 
     navbarDock: seed.navbarDock,
     navbarActive: seed.accent,
-    navbarTosca: seed.accent,
+    navbarTosca: seed.secondaryAccent,
 
     pastelMint: seed.secondaryAccent,
     pastelPinkSoft: seed.pastelPinkSoft,
@@ -375,9 +383,10 @@ export function buildThemePalette(themeId: AppThemeId): ThemeColors {
     inkPrimary: seed.inkPrimary,
     background: seed.background,
     surface: seed.surface,
+    white: seed.white,
     surfaceSubtle: seed.surfaceSubtle,
     surfaceSecondary: seed.surfaceSecondary,
-    surfaceAlternate: seed.secondaryAccent,
+    surfaceAlternate: seed.surfaceVioletSoft,
     border: seed.border,
     divider: seed.divider,
     textPrimary: seed.inkPrimary,
@@ -388,9 +397,9 @@ export function buildThemePalette(themeId: AppThemeId): ThemeColors {
 
 const THEME_CACHE: Record<AppThemeId, ThemeColors> = {
   default: buildThemePalette('default'),
-  violis: buildThemePalette('violis'),
-  fallino: buildThemePalette('fallino'),
-  winkle: buildThemePalette('winkle'),
+  vivid: buildThemePalette('vivid'),
+  fence: buildThemePalette('fence'),
+  celtic: buildThemePalette('celtic'),
 };
 
 export function getThemeColors(themeId: AppThemeId): ThemeColors {

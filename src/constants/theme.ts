@@ -1,5 +1,5 @@
 /**
- * Design tokens and theme definitions aligned with DSG.md (4 Multi-Theme Palettes).
+ * Design tokens and theme definitions aligned with DSG.md (Default, Vivid, Fence, Celtic).
  * Font family: Sora (@expo-google-fonts/sora).
  */
 
@@ -38,18 +38,18 @@ export const APP_FONTS = {
 
 export const Colors = {
   light: {
-    text: '#2E2E2E',
-    background: '#F5F5F2',
-    backgroundElement: '#FFFFFF',
-    backgroundSelected: '#DBDBDB',
-    textSecondary: '#4B5568',
+    text: '#110F12',
+    background: '#FAF6EC',
+    backgroundElement: '#FAF6EC',
+    backgroundSelected: '#FFC61E',
+    textSecondary: '#242359',
   },
   dark: {
-    text: '#F5F5F2',
-    background: '#1F2A44',
-    backgroundElement: '#2E2E2E',
-    backgroundSelected: '#4AD1B0',
-    textSecondary: '#DBDBDB',
+    text: '#FAF6EC',
+    background: '#110F12',
+    backgroundElement: '#242359',
+    backgroundSelected: '#FFC61E',
+    textSecondary: '#FAF6EC',
   },
 } as const;
 
@@ -185,7 +185,7 @@ export const APP_TYPOGRAPHY = {
 export const APP_SHADOWS = {
   card: Platform.select({
     ios: {
-      shadowColor: '#17184B',
+      shadowColor: '#110F12',
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
       shadowRadius: 4,
@@ -194,13 +194,13 @@ export const APP_SHADOWS = {
       elevation: 1,
     },
     web: {
-      boxShadow: '0 1px 3px rgba(23, 24, 75, 0.06)',
+      boxShadow: '0 1px 3px rgba(17, 15, 18, 0.06)',
     },
     default: {},
   }),
   modal: Platform.select({
     ios: {
-      shadowColor: '#17184B',
+      shadowColor: '#110F12',
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.14,
       shadowRadius: 18,
@@ -209,7 +209,7 @@ export const APP_SHADOWS = {
       elevation: 6,
     },
     web: {
-      boxShadow: '0 8px 24px rgba(23, 24, 75, 0.14)',
+      boxShadow: '0 8px 24px rgba(17, 15, 18, 0.14)',
     },
     default: {},
   }),

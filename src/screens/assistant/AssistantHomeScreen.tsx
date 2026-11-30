@@ -740,7 +740,7 @@ const createStyles = (colors: ThemeColors) =>
       width: 44,
       height: 44,
       borderRadius: 22,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.secondaryAccent,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,
@@ -748,7 +748,7 @@ const createStyles = (colors: ThemeColors) =>
     avatarInitials: {
       fontFamily: APP_FONTS.bold,
       fontSize: 15,
-      color: colors.tetsuKon,
+      color: colors.secondaryAccentInk,
     },
     identityTextGroup: {
       flex: 1,
@@ -857,7 +857,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.primary,
     },
     nextDateBadge: {
-      backgroundColor: colors.softBlue,
+      backgroundColor: colors.accentAlt,
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: APP_RADIUS.pill,
@@ -865,7 +865,7 @@ const createStyles = (colors: ThemeColors) =>
     nextDateBadgeText: {
       fontFamily: APP_FONTS.semiBold,
       fontSize: 11,
-      color: colors.primary,
+      color: colors.accentAltInk,
     },
     scheduleTabsRow: {
       flexDirection: 'row',

@@ -786,7 +786,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: APP_SPACING.md,
     },
     dayCountPill: {
-      backgroundColor: colors.softBlue,
+      backgroundColor: colors.accentAlt,
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: APP_RADIUS.pill,
@@ -794,7 +794,7 @@ const createStyles = (colors: ThemeColors) =>
     dayCountText: {
       fontFamily: APP_FONTS.semiBold,
       fontSize: 11,
-      color: colors.primary,
+      color: colors.accentAltInk,
     },
     heading: {
       fontFamily: APP_FONTS.bold,

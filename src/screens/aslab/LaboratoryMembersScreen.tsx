@@ -736,14 +736,14 @@ const createStyles = (colors: ThemeColors) =>
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.secondaryAccent,
       alignItems: 'center',
       justifyContent: 'center',
     },
     avatarInitial: {
       fontFamily: APP_FONTS.bold,
       fontSize: 15,
-      color: colors.tetsuKon,
+      color: colors.secondaryAccentInk,
     },
     memberInfoCol: {
       flex: 1,

@@ -379,29 +379,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         isSelected && styles.themeTileActive,
                         pressed && styles.pressed,
                       ]}>
-                      <View style={styles.themeTileTopRow}>
-                        <View style={styles.swatchGroup}>
-                          {opt.swatches.map((hex, swatchIdx) => (
-                            <View
-                              key={`${opt.id}-swatch-${swatchIdx}`}
-                              style={[
-                                styles.swatchDot,
-                                { backgroundColor: hex },
-                              ]}
-                            />
-                          ))}
-                        </View>
-                        {isSelected ? (
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={18}
-                            color={colors.primary}
-                          />
-                        ) : null}
-                      </View>
-
                       <Text style={styles.themeTileName}>{opt.name}</Text>
-                      <Text style={styles.themeTileSub}>{opt.subtitle}</Text>
+                      {isSelected ? (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={18}
+                          color={colors.primary}
+                        />
+                      ) : null}
                     </Pressable>
                   );
                 })}
@@ -465,9 +450,9 @@ const createStyles = (colors: ThemeColors) =>
       width: 68,
       height: 68,
       borderRadius: 34,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.secondaryAccent,
       borderWidth: 2,
-      borderColor: colors.heroBorderSoft,
+      borderColor: colors.accent,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: APP_SPACING.md,
@@ -475,7 +460,7 @@ const createStyles = (colors: ThemeColors) =>
     avatarInitial: {
       fontFamily: APP_FONTS.bold,
       fontSize: 22,
-      color: colors.accentInk,
+      color: colors.secondaryAccentInk,
     },
     userNameText: {
       fontFamily: APP_FONTS.bold,
@@ -556,14 +541,14 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 9,
       paddingVertical: 3,
       borderRadius: APP_RADIUS.pill,
-      backgroundColor: colors.softBlue,
+      backgroundColor: colors.accentAlt,
       borderWidth: 1,
-      borderColor: colors.infoBorder,
+      borderColor: colors.inkPrimary,
     },
     themePreviewChipText: {
       fontFamily: APP_FONTS.semiBold,
       fontSize: 11,
-      color: colors.primary,
+      color: colors.accentAltInk,
     },
     menuIconBox: {
       width: 34,
@@ -636,46 +621,28 @@ const createStyles = (colors: ThemeColors) =>
     },
     themeTile: {
       width: '48%',
-      minHeight: 78,
+      minHeight: 54,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       borderRadius: APP_RADIUS.card,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surfaceSubtle,
-      padding: APP_SPACING.md,
-      gap: 4,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: 14,
+      gap: 8,
     },
     themeTileActive: {
       borderColor: colors.primary,
       borderWidth: 1.5,
       backgroundColor: colors.softBlue,
     },
-    themeTileTopRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 4,
-    },
-    swatchGroup: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    swatchDot: {
-      width: 14,
-      height: 14,
-      borderRadius: 7,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
     themeTileName: {
       fontFamily: APP_FONTS.bold,
       fontSize: 14,
       color: colors.inkPrimary,
-    },
-    themeTileSub: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 11,
-      color: colors.textSecondary,
+      flexShrink: 1,
     },
     infoModalList: {
       marginBottom: APP_SPACING.lg,
