@@ -312,7 +312,7 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
               styles.calendarLinkPill,
               pressed && styles.pressed,
             ]}>
-            <CalendarOutlineIcon size={19} color={colors.inkPrimary} />
+            <CalendarOutlineIcon size={20} color={colors.inkPrimary} />
           </Pressable>
         </View>
 
