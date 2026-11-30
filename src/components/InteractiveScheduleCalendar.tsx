@@ -57,7 +57,7 @@ export const InteractiveScheduleCalendar: React.FC<
 
   return (
     <View style={styles.card}>
-      {/* Header Bulan & Navigasi Panah Tanpa Background */}
+      {/* Header Bulan & Navigasi Panah Bertema */}
       <View style={styles.headerRow}>
         <Pressable
           onPress={onPrevMonth}
@@ -65,11 +65,14 @@ export const InteractiveScheduleCalendar: React.FC<
           android_ripple={{ color: 'transparent' }}
           accessibilityRole="button"
           accessibilityLabel="Bulan sebelumnya"
-          style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.navBtn,
+            pressed && styles.navBtnPressed,
+          ]}>
           <Ionicons
             name="chevron-back"
             size={22}
-            color={colors.inkPrimary}
+            color={colors.white}
           />
         </Pressable>
 
@@ -83,11 +86,14 @@ export const InteractiveScheduleCalendar: React.FC<
           android_ripple={{ color: 'transparent' }}
           accessibilityRole="button"
           accessibilityLabel="Bulan berikutnya"
-          style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.navBtn,
+            pressed && styles.navBtnPressed,
+          ]}>
           <Ionicons
             name="chevron-forward"
             size={22}
-            color={colors.inkPrimary}
+            color={colors.white}
           />
         </Pressable>
       </View>
@@ -171,32 +177,42 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: APP_RADIUS.card,
       borderWidth: 1,
       borderColor: colors.border,
-      padding: APP_SPACING.md,
+      overflow: 'hidden',
+      paddingBottom: APP_SPACING.md,
       marginBottom: APP_SPACING.lg,
     },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      backgroundColor: colors.primary,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: 10,
       marginBottom: APP_SPACING.md,
     },
     navBtn: {
       width: 44,
       height: 44,
+      borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'transparent',
+    },
+    navBtnPressed: {
+      backgroundColor: colors.heroSurfaceSoft,
+      opacity: 0.85,
     },
     monthTitle: {
       flex: 1,
       fontFamily: APP_FONTS.bold,
       fontSize: 16,
-      color: colors.inkPrimary,
+      color: colors.white,
       textAlign: 'center',
       paddingHorizontal: APP_SPACING.sm,
     },
     weekdayRow: {
       flexDirection: 'row',
+      paddingHorizontal: APP_SPACING.md,
       marginBottom: 4,
     },
     weekdayCell: {
@@ -210,6 +226,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textMuted,
     },
     grid: {
+      paddingHorizontal: APP_SPACING.md,
       gap: 2,
     },
     weekRow: {
@@ -319,9 +336,6 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: APP_FONTS.medium,
       fontSize: 11,
       color: colors.textSecondary,
-    },
-    pressed: {
-      opacity: 0.72,
     },
   });
 
