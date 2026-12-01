@@ -75,6 +75,17 @@ function MapController({
     map.getContainer().style.cursor = pickMode ? 'crosshair' : '';
   }, [map, pickMode]);
 
+  // Pastikan ukuran kanvas Leaflet selalu sinkron saat container berubah (buka/tutup Detail Lab).
+  useEffect(() => {
+    const container = map.getContainer();
+    if (typeof ResizeObserver === 'undefined' || !container) return;
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map]);
+
   const fitAll = () => {
     const points: [number, number][] = laboratories.map(item => [item.latitude, item.longitude]);
     if (deviceLocation) points.push([deviceLocation.latitude, deviceLocation.longitude]);
