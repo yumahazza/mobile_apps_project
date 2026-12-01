@@ -42,6 +42,7 @@ import {
   APP_RADIUS,
   APP_SPACING,
   APP_SHADOWS,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -859,7 +860,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     scheduleChipActive: {
       backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     scheduleChipTitle: {
       fontFamily: APP_FONTS.bold,
@@ -885,6 +888,7 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     heroTopRow: {
       flexDirection: 'row',

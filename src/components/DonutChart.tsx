@@ -190,11 +190,12 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
     },
     percentText: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.extraBold,
       fontSize: 20,
       lineHeight: 24,
       color: colors.inkPrimary,
       textAlign: 'center',
+      fontVariant: ['tabular-nums'],
     },
     percentSubLabel: {
       fontFamily: APP_FONTS.medium,

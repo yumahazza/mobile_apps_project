@@ -23,6 +23,7 @@ import {
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
@@ -323,7 +324,7 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
             {(() => {
               const fineMeta = getFineStatusMeta(fine.status);
               return (
-                <View style={[styles.heroCard, APP_SHADOWS.card]}>
+                <View style={styles.heroCard}>
                   <View style={styles.heroTopRow}>
                     <PaymentToneBadge
                       label={fineMeta.label}
@@ -536,10 +537,11 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.surface,
       borderRadius: APP_RADIUS.hero,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       padding: APP_SPACING.lg,
       gap: APP_SPACING.xs,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -555,9 +557,10 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textMuted,
     },
     heroAmount: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.extraBold,
       fontSize: 28,
       color: colors.inkPrimary,
+      fontVariant: ['tabular-nums'],
       marginTop: 6,
     },
     heroCourse: {

@@ -16,6 +16,7 @@ import {
   APP_RADIUS,
   APP_SPACING,
   APP_SHADOWS,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -45,8 +46,10 @@ export const Card: React.FC<CardProps> = ({
 
   const cardStyle: ViewStyle = {
     padding,
-    borderColor: highlighted ? colors.primary : colors.border,
+    borderWidth: highlighted ? 1.5 : 1,
+    borderColor: highlighted ? colors.inkPrimary : colors.border,
     backgroundColor: colors.white,
+    ...(highlighted ? getRetroShadow(colors.inkPrimary, 2) : {}),
   };
 
   const content = (

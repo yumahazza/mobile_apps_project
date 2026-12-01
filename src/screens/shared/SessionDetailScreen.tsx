@@ -31,6 +31,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -376,7 +377,10 @@ const createStyles = (colors: ThemeColors) =>
       padding: APP_SPACING.xl,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.heroBg,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     heroTopRow: {
       flexDirection: 'row',

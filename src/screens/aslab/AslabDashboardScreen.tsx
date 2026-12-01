@@ -20,6 +20,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -459,8 +460,11 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.heroBg,
       borderRadius: APP_RADIUS.hero,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       gap: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     heroTopRow: {
       flexDirection: 'row',

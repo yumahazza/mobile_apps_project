@@ -9,7 +9,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
-import { APP_FONTS, APP_SHADOWS, type ThemeColors } from '@/constants/theme';
+import {
+  APP_FONTS,
+  getRetroShadow,
+  type ThemeColors,
+} from '@/constants/theme';
 import { UserRole } from '@/data/users';
 
 export interface TabItem {
@@ -112,9 +116,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
         styles.dockWrapper,
         { paddingBottom: bottomClearance + 4 },
       ]}>
-      <View
-        accessibilityRole="tablist"
-        style={[styles.floatingDock, APP_SHADOWS.modal]}>
+      <View accessibilityRole="tablist" style={styles.floatingDock}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
           const icon = isActive ? tab.activeIconName : tab.iconName;
@@ -176,10 +178,11 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'space-between',
       backgroundColor: colors.navbarDock,
       borderRadius: 30,
-      borderWidth: 1,
-      borderColor: colors.navbarDockBorder,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       paddingVertical: 8,
       paddingHorizontal: 10,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     tabButton: {
       flex: 1,
@@ -208,7 +211,7 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 3,
     },
     activeTabLabel: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.semiBold,
       color: colors.navbarActive,
     },
     pressed: {

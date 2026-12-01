@@ -22,6 +22,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -198,12 +199,15 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1.5,
       borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     avatarCircle: {
       width: 60,
       height: 60,
       borderRadius: 30,
-      backgroundColor: colors.nordicBreeze,
+      backgroundColor: colors.accent,
+      borderWidth: 2,
+      borderColor: colors.white,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: APP_SPACING.md,

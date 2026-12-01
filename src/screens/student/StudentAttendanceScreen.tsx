@@ -43,6 +43,7 @@ import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
   APP_RADIUS,
+  getRetroShadow,
   APP_SPACING,
   APP_SHADOWS,
   type ThemeColors,
@@ -750,6 +751,7 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     heroTopRow: {
       flexDirection: 'row',

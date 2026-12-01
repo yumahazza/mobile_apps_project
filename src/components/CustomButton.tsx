@@ -14,7 +14,12 @@ import {
   View,
 } from 'react-native';
 import { useAppTheme } from '@/context/ThemeContext';
-import { APP_FONTS, APP_RADIUS, APP_SPACING } from '@/constants/theme';
+import {
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SPACING,
+  getRetroShadow,
+} from '@/constants/theme';
 
 export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'outline' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -57,6 +62,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
           backgroundColor: colors.neutral100,
           borderColor: colors.border,
           borderWidth: 1,
+          opacity: 0.45,
         },
         text: {
           color: colors.textMuted,
@@ -71,6 +77,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
             backgroundColor: colors.accent,
             borderColor: colors.accentInk,
             borderWidth: 1.5,
+            ...getRetroShadow(colors.accentInk, 2),
           },
           text: {
             color: colors.accentInk,
@@ -82,6 +89,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
             backgroundColor: colors.primary,
             borderColor: colors.inkPrimary,
             borderWidth: 1.5,
+            ...getRetroShadow(colors.inkPrimary, 2),
           },
           text: {
             color: colors.white,
@@ -102,8 +110,9 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.danger,
-            borderColor: colors.dangerText,
+            borderColor: colors.inkPrimary,
             borderWidth: 1.5,
+            ...getRetroShadow(colors.inkPrimary, 2),
           },
           text: {
             color: colors.white,
@@ -250,7 +259,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.78,
+    transform: [{ translateX: 1 }, { translateY: 1 }],
   },
   contentRow: {
     flexDirection: 'row',

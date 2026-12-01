@@ -11,6 +11,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -175,11 +176,12 @@ const createStyles = (colors: ThemeColors) =>
     card: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       overflow: 'hidden',
       paddingBottom: APP_SPACING.md,
       marginBottom: APP_SPACING.lg,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     headerRow: {
       flexDirection: 'row',
@@ -271,6 +273,7 @@ const createStyles = (colors: ThemeColors) =>
       lineHeight: 16,
       textAlign: 'center',
       includeFontPadding: false,
+      fontVariant: ['tabular-nums'],
       color: colors.inkPrimary,
     },
     dayTextOutside: {

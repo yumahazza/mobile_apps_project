@@ -1,11 +1,12 @@
 /**
  * Design tokens and theme definitions aligned with DSG.md (Default, Rose, Fence, Celtic).
- * Font family: Sora (@expo-google-fonts/sora).
+ * Typography: Bricolage Grotesque (display/CTA/angka) + Plus Jakarta Sans (body/UI).
+ * Visual style: Tactile Neo-Editorial (Retro-Modern Halus).
  */
 
 import '@/global.css';
 
-import { Platform } from 'react-native';
+import { Platform, type ViewStyle } from 'react-native';
 import {
   APP_THEME_IDS,
   APP_THEME_OPTIONS,
@@ -29,11 +30,11 @@ export {
 };
 
 export const APP_FONTS = {
-  regular: 'Sora_400Regular',
-  medium: 'Sora_500Medium',
-  semiBold: 'Sora_600SemiBold',
-  bold: 'Sora_700Bold',
-  extraBold: 'Sora_800ExtraBold',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semiBold: 'PlusJakartaSans_600SemiBold',
+  bold: 'BricolageGrotesque_700Bold',
+  extraBold: 'BricolageGrotesque_800ExtraBold',
 } as const;
 
 export const Colors = {
@@ -69,9 +70,9 @@ export const Fonts = Platform.select({
     mono: 'monospace',
   },
   web: {
-    sans: 'Sora_400Regular, Sora, ui-sans-serif, system-ui, sans-serif',
+    sans: 'PlusJakartaSans_400Regular, "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
     serif: 'var(--font-serif)',
-    rounded: 'Sora_500Medium, Sora, sans-serif',
+    rounded: 'BricolageGrotesque_700Bold, "Bricolage Grotesque", sans-serif',
     mono: 'var(--font-mono)',
   },
 });
@@ -181,6 +182,31 @@ export const APP_TYPOGRAPHY = {
     lineHeight: 18,
   },
 } as const;
+
+export function getRetroShadow(
+  shadowColor: string,
+  offset: 2 | 3 = 3,
+): ViewStyle {
+  return (
+    Platform.select<ViewStyle>({
+      ios: {
+        shadowColor,
+        shadowOffset: { width: offset, height: offset },
+        shadowOpacity: 1,
+        shadowRadius: 0,
+      },
+      android: {
+        borderBottomWidth: offset === 3 ? 3.5 : 2.5,
+        borderRightWidth: offset === 3 ? 3.5 : 2.5,
+        elevation: offset === 3 ? 3 : 2,
+      },
+      web: {
+        boxShadow: `${offset}px ${offset}px 0px ${shadowColor}`,
+      } as ViewStyle,
+      default: {},
+    }) ?? {}
+  );
+}
 
 export const APP_SHADOWS = {
   card: Platform.select({

@@ -20,8 +20,8 @@ import { confirmAction, showMessage } from '@/services/dialogService';
 import {
   APP_FONTS,
   APP_RADIUS,
-  APP_SHADOWS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -98,7 +98,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={[styles.profileCard, APP_SHADOWS.card]}>
+        <View style={styles.profileCard}>
           <View style={styles.avatarCircle}>
             <Text style={styles.avatarInitial}>{initials}</Text>
           </View>
@@ -303,7 +303,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         animationType="fade"
         onRequestClose={() => setActiveModal(null)}>
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
+          <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Informasi Akun</Text>
 
             <View style={styles.infoModalList}>
@@ -356,7 +356,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         animationType="fade"
         onRequestClose={() => setActiveModal(null)}>
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
+          <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Pengaturan</Text>
             <Text style={styles.modalSub}>
               Pilih tampilan tema aplikasi dan informasi sistem.
@@ -445,6 +445,7 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1.5,
       borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.lg,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     avatarCircle: {
       width: 68,
@@ -588,9 +589,10 @@ const createStyles = (colors: ThemeColors) =>
       maxWidth: 400,
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.modal,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     modalTitle: {
       fontFamily: APP_FONTS.bold,
@@ -634,9 +636,10 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     themeTileActive: {
-      borderColor: colors.primary,
+      borderColor: colors.inkPrimary,
       borderWidth: 1.5,
       backgroundColor: colors.softBlue,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     themeTileName: {
       fontFamily: APP_FONTS.bold,
