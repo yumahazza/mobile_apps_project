@@ -19,10 +19,12 @@ import {
 } from '@/services/authService';
 import { useApp } from '@/context/AppContext';
 import { useAppTheme } from '@/context/ThemeContext';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -150,6 +152,7 @@ export const AuthScreen: React.FC = () => {
     <SafeAreaView
       style={styles.safeArea}
       edges={['top', 'bottom', 'left', 'right']}>
+      <RetroCanvasBackground />
       <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={styles.screen}
@@ -408,22 +411,26 @@ const createStyles = (colors: ThemeColors) =>
       alignSelf: 'center',
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.modal,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       padding: APP_SPACING.xxl,
       gap: 8,
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     brandMark: {
       width: 46,
       height: 46,
-      borderRadius: 14,
+      borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.primary,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: APP_SPACING.xs,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     title: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.extraBold,
       fontSize: 23,
       lineHeight: 30,
       color: colors.inkPrimary,
@@ -437,16 +444,18 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: APP_SPACING.sm,
     },
     label: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 13,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
       color: colors.inkPrimary,
-      marginTop: 4,
+      marginTop: 6,
     },
     input: {
       fontFamily: APP_FONTS.regular,
       minHeight: 48,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       borderRadius: APP_RADIUS.md,
       paddingHorizontal: 14,
       fontSize: 14,
@@ -454,16 +463,17 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surfaceSubtle,
     },
     inputFocused: {
-      borderColor: colors.primary,
-      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      borderWidth: 2,
       backgroundColor: colors.white,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     passwordWrapper: {
       flexDirection: 'row',
       alignItems: 'center',
       minHeight: 48,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       borderRadius: APP_RADIUS.md,
       backgroundColor: colors.surfaceSubtle,
       paddingLeft: 14,
@@ -502,26 +512,31 @@ const createStyles = (colors: ThemeColors) =>
     },
     primaryButton: {
       minHeight: 52,
-      borderRadius: APP_RADIUS.lg,
+      borderRadius: APP_RADIUS.md,
       backgroundColor: colors.accent,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.accentInk,
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: 12,
+      ...getRetroShadow(colors.accentInk, 2),
     },
     secondaryButton: {
       minHeight: 48,
-      borderRadius: APP_RADIUS.lg,
+      borderRadius: APP_RADIUS.md,
       backgroundColor: colors.primary,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     disabledButton: {
-      opacity: 0.6,
+      opacity: 0.45,
     },
     pressed: {
       opacity: 0.82,
+      transform: [{ translateX: 1.5 }, { translateY: 1.5 }],
     },
     primaryButtonText: {
       fontFamily: APP_FONTS.bold,
@@ -541,12 +556,15 @@ const createStyles = (colors: ThemeColors) =>
     },
     dividerLine: {
       flex: 1,
-      height: 1,
-      backgroundColor: colors.divider,
+      borderBottomWidth: 1.5,
+      borderStyle: 'dashed',
+      borderBottomColor: colors.border,
     },
     dividerText: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
       color: colors.textMuted,
     },
   });

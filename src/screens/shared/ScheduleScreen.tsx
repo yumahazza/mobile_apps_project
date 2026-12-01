@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { CustomButton } from '@/components/CustomButton';
 import { InteractiveScheduleCalendar } from '@/components/InteractiveScheduleCalendar';
 import { ScheduleDateTimePicker } from '@/components/ScheduleDateTimePicker';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   dateKeyToLocalDate,
@@ -49,6 +50,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -315,6 +317,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <AppHeader
         title="Jadwal Praktikum"
         subtitle={`${sortedSchedules.length} sesi terdaftar`}
@@ -787,38 +790,44 @@ const createStyles = (colors: ThemeColors) =>
     },
     dayCountPill: {
       backgroundColor: colors.accentAlt,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: APP_RADIUS.pill,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     dayCountText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.accentAltInk,
     },
     heading: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.extraBold,
       fontSize: 16,
       color: colors.inkPrimary,
       flex: 1,
     },
     list: {
-      gap: APP_SPACING.sm,
+      gap: APP_SPACING.md,
     },
     scheduleCard: {
       padding: APP_SPACING.lg,
       borderRadius: APP_RADIUS.card,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     scheduleCardTint: {
       backgroundColor: colors.nordicBreeze,
-      borderColor: colors.nordicBreeze,
+      borderColor: colors.inkPrimary,
     },
     scheduleCardViolet: {
       backgroundColor: colors.lightViolet,
-      borderColor: colors.lightViolet,
+      borderColor: colors.inkPrimary,
     },
     cardTop: {
       flexDirection: 'row',

@@ -10,7 +10,13 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
 import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
-import { APP_FONTS, APP_SPACING, type ThemeColors } from '@/constants/theme';
+import {
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SPACING,
+  getRetroShadow,
+  type ThemeColors,
+} from '@/constants/theme';
 
 export interface AppHeaderProps {
   title?: string;
@@ -125,7 +131,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     headerWrapper: {
-      backgroundColor: colors.background,
+      backgroundColor: 'transparent',
       width: '100%',
       paddingTop: Platform.OS === 'ios' ? 6 : 10,
       paddingBottom: 10,
@@ -167,15 +173,17 @@ const createStyles = (colors: ThemeColors) =>
     circleButton: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: APP_RADIUS.hero,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     pressed: {
-      opacity: 0.72,
+      opacity: 0.78,
+      transform: [{ translateX: 1 }, { translateY: 1 }],
     },
     notificationDot: {
       position: 'absolute',

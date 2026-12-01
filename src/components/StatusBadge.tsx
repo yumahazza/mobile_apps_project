@@ -135,6 +135,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         styles.container,
         {
           backgroundColor,
+          borderColor: colors.inkPrimary,
           paddingVertical: sizeStyles.paddingVertical,
           paddingHorizontal: sizeStyles.paddingHorizontal,
         },
@@ -163,11 +164,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     borderRadius: APP_RADIUS.pill,
+    borderWidth: 1.5,
     gap: 5,
   },
   label: {
-    fontFamily: APP_FONTS.bold,
-    letterSpacing: 0.3,
+    fontFamily: APP_FONTS.monoBold,
+    letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
 });

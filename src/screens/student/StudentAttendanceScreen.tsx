@@ -39,6 +39,7 @@ import { CustomButton } from '@/components/CustomButton';
 import { Card } from '@/components/Card';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
@@ -294,6 +295,7 @@ export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = (
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <StatusBar style="dark" />
 
       <AppHeader
@@ -747,11 +749,11 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.heroBg,
       borderRadius: APP_RADIUS.hero,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -761,19 +763,23 @@ const createStyles = (colors: ThemeColors) =>
     },
     heroClassPill: {
       backgroundColor: colors.heroSurfaceSoft,
+      borderWidth: 1,
+      borderColor: colors.heroBorderSoft,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: APP_RADIUS.pill,
     },
     heroClassText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.white,
     },
     heroCourseTitle: {
-      fontFamily: APP_FONTS.bold,
-      fontSize: 19,
-      lineHeight: 25,
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 20,
+      lineHeight: 26,
       color: colors.accent,
       marginBottom: 8,
     },

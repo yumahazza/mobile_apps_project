@@ -537,11 +537,11 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.surface,
       borderRadius: APP_RADIUS.hero,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       padding: APP_SPACING.lg,
       gap: APP_SPACING.xs,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -552,8 +552,8 @@ const createStyles = (colors: ThemeColors) =>
     fineIdText: {
       flex: 1,
       textAlign: 'right',
-      fontFamily: APP_FONTS.medium,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 10,
       color: colors.textMuted,
     },
     heroAmount: {

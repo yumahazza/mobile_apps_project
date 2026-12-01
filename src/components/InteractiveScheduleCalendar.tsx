@@ -176,18 +176,20 @@ const createStyles = (colors: ThemeColors) =>
     card: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       overflow: 'hidden',
       paddingBottom: APP_SPACING.md,
       marginBottom: APP_SPACING.lg,
-      ...getRetroShadow(colors.inkPrimary, 2),
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.primary,
+      borderBottomWidth: 2,
+      borderBottomColor: colors.inkPrimary,
       paddingHorizontal: APP_SPACING.md,
       paddingVertical: 10,
       marginBottom: APP_SPACING.md,
@@ -223,8 +225,10 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 4,
     },
     weekdayText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.textMuted,
     },
     grid: {
@@ -268,8 +272,8 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.primary,
     },
     dayText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 13,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 12,
       lineHeight: 16,
       textAlign: 'center',
       includeFontPadding: false,
@@ -277,15 +281,15 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.inkPrimary,
     },
     dayTextOutside: {
-      fontFamily: APP_FONTS.regular,
+      fontFamily: APP_FONTS.monoRegular,
       color: colors.neutral400,
     },
     dayTextToday: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.monoBold,
       color: colors.inkPrimary,
     },
     dayTextSelected: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.monoBold,
       color: colors.white,
     },
     dotSlot: {

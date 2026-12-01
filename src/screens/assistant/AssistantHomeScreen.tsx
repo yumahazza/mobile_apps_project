@@ -26,6 +26,7 @@ import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
 import { CalendarOutlineIcon } from '@/components/CalendarOutlineIcon';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   formatNextPracticumLabel,
@@ -218,6 +219,7 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <StatusBar style="dark" />
 
       <ScrollView
@@ -742,6 +744,8 @@ const createStyles = (colors: ThemeColors) =>
       height: 44,
       borderRadius: 22,
       backgroundColor: colors.secondaryAccent,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,
@@ -761,20 +765,21 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.inkPrimary,
     },
     userRole: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
       lineHeight: 16,
       color: colors.textSecondary,
     },
     notifButton: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     notifDot: {
       position: 'absolute',
@@ -824,20 +829,20 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
     },
     screenTitle: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.extraBold,
       fontSize: 22,
       lineHeight: 28,
       color: colors.inkPrimary,
       letterSpacing: -0.3,
     },
     sectionDateSub: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
       color: colors.textSecondary,
       marginTop: 2,
     },
     sectionHeading: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.extraBold,
       fontSize: 17,
       lineHeight: 22,
       color: colors.inkPrimary,
@@ -845,12 +850,13 @@ const createStyles = (colors: ThemeColors) =>
     calendarLinkPill: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     linkActionText: {
       fontFamily: APP_FONTS.semiBold,
@@ -859,13 +865,18 @@ const createStyles = (colors: ThemeColors) =>
     },
     nextDateBadge: {
       backgroundColor: colors.accentAlt,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: APP_RADIUS.pill,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     nextDateBadgeText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.accentAltInk,
     },
     scheduleTabsRow: {
@@ -878,13 +889,13 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 10,
       borderRadius: APP_RADIUS.card,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       minWidth: 148,
     },
     scheduleChipActive: {
       backgroundColor: colors.primary,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       ...getRetroShadow(colors.inkPrimary, 2),
     },
@@ -897,8 +908,8 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.white,
     },
     scheduleChipSub: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 10,
       color: colors.textSecondary,
       marginTop: 2,
     },
@@ -908,11 +919,11 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.heroBg,
       borderRadius: APP_RADIUS.hero,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -922,19 +933,23 @@ const createStyles = (colors: ThemeColors) =>
     },
     heroClassPill: {
       backgroundColor: colors.heroSurfaceSoft,
+      borderWidth: 1,
+      borderColor: colors.heroBorderSoft,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: APP_RADIUS.pill,
     },
     heroClassText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.white,
     },
     heroCourseTitle: {
-      fontFamily: APP_FONTS.bold,
-      fontSize: 20,
-      lineHeight: 26,
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 21,
+      lineHeight: 27,
       color: colors.accent,
       marginBottom: 6,
     },
@@ -944,14 +959,15 @@ const createStyles = (colors: ThemeColors) =>
       gap: 6,
     },
     heroMetaText: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
       color: colors.heroTextMuted,
       flex: 1,
     },
     heroDivider: {
-      height: 1,
-      backgroundColor: colors.heroBorderSoft,
+      borderBottomWidth: 1.5,
+      borderStyle: 'dashed',
+      borderBottomColor: colors.heroBorderSoft,
       marginVertical: APP_SPACING.md,
     },
     progressSection: {
@@ -969,14 +985,16 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.white,
     },
     progressPercentText: {
-      fontFamily: APP_FONTS.bold,
-      fontSize: 13,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 12,
       color: colors.accent,
     },
     progressTrack: {
-      height: 8,
-      borderRadius: 4,
+      height: 10,
+      borderRadius: APP_RADIUS.sm,
       backgroundColor: colors.heroBorderSoft,
+      borderWidth: 1,
+      borderColor: colors.inkPrimary,
       overflow: 'hidden',
     },
     progressFill: {
@@ -995,9 +1013,12 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
       gap: 6,
       backgroundColor: colors.accent,
+      borderWidth: 2,
+      borderColor: colors.accentInk,
       borderRadius: APP_RADIUS.md,
       minHeight: 46,
       paddingHorizontal: 14,
+      ...getRetroShadow(colors.accentInk, 2),
     },
     heroDangerBtn: {
       backgroundColor: colors.danger,
@@ -1030,17 +1051,20 @@ const createStyles = (colors: ThemeColors) =>
     todayEmptyCard: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       alignItems: 'center',
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     emptyIconCircle: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.softBlue,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: APP_SPACING.sm,
@@ -1062,11 +1086,12 @@ const createStyles = (colors: ThemeColors) =>
     nextEmptyCard: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       padding: APP_SPACING.lg,
       alignItems: 'center',
       gap: APP_SPACING.sm,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     nextEmptyTitle: {
       fontFamily: APP_FONTS.bold,
@@ -1087,9 +1112,10 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       paddingVertical: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     summaryCell: {
       flex: 1,
@@ -1104,8 +1130,9 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.divider,
     },
     summaryNumber: {
-      fontFamily: APP_FONTS.bold,
+      fontFamily: APP_FONTS.monoBold,
       fontSize: 18,
+      fontVariant: ['tabular-nums'],
       color: colors.inkPrimary,
     },
     summaryLabel: {
@@ -1115,16 +1142,17 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 2,
     },
     sectionDivider: {
-      height: 1,
-      backgroundColor: colors.border,
+      borderBottomWidth: 1.5,
+      borderStyle: 'dashed',
+      borderBottomColor: colors.border,
       marginVertical: APP_SPACING.lg,
     },
     stateBanner: {
       padding: APP_SPACING.md,
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.md,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
     },
     stateBannerText: {
@@ -1133,18 +1161,19 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
     },
     scheduleList: {
-      gap: APP_SPACING.sm,
+      gap: APP_SPACING.md,
     },
     scheduleCard: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
       padding: APP_SPACING.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     scheduleCardTint: {
       backgroundColor: colors.nordicBreeze,
-      borderColor: colors.nordicBreeze,
+      borderColor: colors.inkPrimary,
     },
     scheduleCardTop: {
       flexDirection: 'row',

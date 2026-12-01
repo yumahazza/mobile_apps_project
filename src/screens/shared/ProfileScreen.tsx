@@ -15,6 +15,7 @@ import { useStudentFines } from '@/hooks/useStudentFines';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { CustomButton } from '@/components/CustomButton';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import { confirmAction, showMessage } from '@/services/dialogService';
 import {
@@ -87,6 +88,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     <SafeAreaView
       style={styles.safeArea}
       edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <AppHeader
         title="Profil"
         onBack={() => navigation.goBack()}
@@ -442,10 +444,10 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: APP_SPACING.lg,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.primary,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.lg,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     avatarCircle: {
       width: 68,
@@ -480,8 +482,9 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 6,
     },
     userRoleText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.4,
       color: colors.white,
     },
     departmentText: {
@@ -493,17 +496,19 @@ const createStyles = (colors: ThemeColors) =>
     menuList: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       overflow: 'hidden',
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     logoutCard: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.dangerBorder,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       overflow: 'hidden',
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     menuItem: {
       flexDirection: 'row',
@@ -543,19 +548,23 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 3,
       borderRadius: APP_RADIUS.pill,
       backgroundColor: colors.accentAlt,
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderColor: colors.inkPrimary,
     },
     themePreviewChipText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.accentAltInk,
     },
     menuIconBox: {
       width: 34,
       height: 34,
-      borderRadius: 10,
+      borderRadius: APP_RADIUS.md,
       backgroundColor: colors.accent,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,
@@ -589,10 +598,10 @@ const createStyles = (colors: ThemeColors) =>
       maxWidth: 400,
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.modal,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     modalTitle: {
       fontFamily: APP_FONTS.bold,
@@ -628,8 +637,8 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       backgroundColor: colors.surfaceSubtle,
       paddingHorizontal: APP_SPACING.md,
       paddingVertical: 14,
@@ -637,7 +646,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     themeTileActive: {
       borderColor: colors.inkPrimary,
-      borderWidth: 1.5,
+      borderWidth: 2,
       backgroundColor: colors.softBlue,
       ...getRetroShadow(colors.inkPrimary, 2),
     },

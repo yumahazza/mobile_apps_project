@@ -57,6 +57,7 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({
         styles.container,
         {
           backgroundColor,
+          borderColor: colors.inkPrimary,
           paddingVertical: isSmall ? 4 : 5,
           paddingHorizontal: isSmall ? 8 : 10,
         },
@@ -82,12 +83,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: APP_RADIUS.pill,
+    borderWidth: 1.5,
     gap: 5,
     alignSelf: 'flex-start',
   },
   text: {
-    fontFamily: APP_FONTS.bold,
-    letterSpacing: 0.2,
+    fontFamily: APP_FONTS.monoBold,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
 });
 

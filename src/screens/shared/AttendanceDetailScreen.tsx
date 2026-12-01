@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import type { AttendanceRecordItem } from '@/types/attendance';
 import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import type { Schedule } from '@/data/schedules';
@@ -93,6 +94,7 @@ export const AttendanceDetailScreen: React.FC<AttendanceDetailScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <AppHeader
         title="Detail Presensi"
         onBack={() => navigation.goBack()}
@@ -196,10 +198,10 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: APP_SPACING.lg,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.heroBg,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     avatarCircle: {
       width: 60,
@@ -225,8 +227,8 @@ const createStyles = (colors: ThemeColors) =>
       textAlign: 'center',
     },
     studentNimText: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 13,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 12,
       color: colors.heroTextMuted,
     },
     heroStatusWrap: {

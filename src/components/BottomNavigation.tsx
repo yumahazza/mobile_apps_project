@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
 import {
   APP_FONTS,
+  APP_RADIUS,
   getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
@@ -170,19 +171,19 @@ const createStyles = (colors: ThemeColors) =>
     dockWrapper: {
       paddingHorizontal: 16,
       paddingTop: 8,
-      backgroundColor: colors.background,
+      backgroundColor: 'transparent',
     },
     floatingDock: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.navbarDock,
-      borderRadius: 30,
-      borderWidth: 1.5,
+      borderRadius: APP_RADIUS.dock,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       paddingVertical: 8,
       paddingHorizontal: 10,
-      ...getRetroShadow(colors.inkPrimary, 2),
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     tabButton: {
       flex: 1,
@@ -194,24 +195,27 @@ const createStyles = (colors: ThemeColors) =>
     },
     iconCircle: {
       width: 38,
-      height: 38,
-      borderRadius: 19,
+      height: 36,
+      borderRadius: 10,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'transparent',
     },
     iconCircleActive: {
       backgroundColor: colors.navbarActive,
+      borderWidth: 1.5,
+      borderColor: colors.accentInk,
     },
     tabLabel: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 10,
       lineHeight: 14,
       color: colors.navbarInactive,
       marginTop: 3,
+      letterSpacing: 0.2,
     },
     activeTabLabel: {
-      fontFamily: APP_FONTS.semiBold,
+      fontFamily: APP_FONTS.monoBold,
       color: colors.navbarActive,
     },
     pressed: {

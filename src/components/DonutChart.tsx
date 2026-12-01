@@ -198,10 +198,12 @@ const createStyles = (colors: ThemeColors) =>
       fontVariant: ['tabular-nums'],
     },
     percentSubLabel: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
       color: colors.textSecondary,
-      marginTop: 1,
+      marginTop: 2,
       textAlign: 'center',
     },
     legendContainer: {
@@ -237,13 +239,13 @@ const createStyles = (colors: ThemeColors) =>
       minWidth: 38,
     },
     legendValue: {
-      fontFamily: APP_FONTS.bold,
-      fontSize: 13,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 12,
       color: colors.inkPrimary,
       textAlign: 'right',
       fontVariant: ['tabular-nums'],
       flexShrink: 0,
-      minWidth: 56,
+      minWidth: 60,
     },
   });
 

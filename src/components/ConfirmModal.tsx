@@ -16,7 +16,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  APP_SHADOWS,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 import { CustomButton, ButtonVariant } from '@/components/CustomButton';
@@ -64,7 +64,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       <TouchableWithoutFeedback onPress={onCancel}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback>
-            <View style={[styles.dialog, APP_SHADOWS.modal]} accessibilityViewIsModal>
+            <View style={styles.dialog} accessibilityViewIsModal>
               <Text style={styles.title}>{title}</Text>
 
               {details && (
@@ -130,8 +130,9 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.modal,
       padding: APP_SPACING.xl,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     title: {
       fontFamily: APP_FONTS.bold,
@@ -149,21 +150,22 @@ const createStyles = (colors: ThemeColors) =>
     },
     detailsCard: {
       backgroundColor: colors.surfaceSubtle,
-      borderColor: colors.border,
-      borderWidth: 1,
+      borderColor: colors.inkPrimary,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
       borderRadius: APP_RADIUS.md,
       padding: APP_SPACING.md,
       marginVertical: APP_SPACING.sm,
     },
     detailsTitle: {
-      fontFamily: APP_FONTS.semiBold,
+      fontFamily: APP_FONTS.bold,
       fontSize: 14,
       color: colors.inkPrimary,
       marginBottom: 2,
     },
     detailsSub: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
       color: colors.textSecondary,
     },
     actionsRow: {

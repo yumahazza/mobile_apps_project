@@ -26,6 +26,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { DonutChart } from '@/components/DonutChart';
 import { EmptyState } from '@/components/EmptyState';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
@@ -144,6 +145,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <AppHeader
         title="Detail Sesi"
         subtitle={`${currentSchedule.courseName} · ${currentSchedule.className}`}
@@ -377,10 +379,10 @@ const createStyles = (colors: ThemeColors) =>
       padding: APP_SPACING.xl,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.heroBg,
-      borderWidth: 1.5,
+      borderWidth: 2,
       borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -398,34 +400,39 @@ const createStyles = (colors: ThemeColors) =>
     },
     classPill: {
       backgroundColor: colors.heroSurfaceSoft,
+      borderWidth: 1,
+      borderColor: colors.heroBorderSoft,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: APP_RADIUS.pill,
     },
     classPillText: {
-      fontFamily: APP_FONTS.semiBold,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
       color: colors.white,
     },
     courseName: {
-      fontFamily: APP_FONTS.bold,
-      fontSize: 20,
-      lineHeight: 26,
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 21,
+      lineHeight: 27,
       color: colors.accent,
       marginBottom: 4,
     },
     courseMeta: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
       color: colors.heroTextMuted,
     },
     infoPanel: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.lg,
       overflow: 'hidden',
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     infoRow: {
       flexDirection: 'row',
@@ -440,8 +447,10 @@ const createStyles = (colors: ThemeColors) =>
     infoIconBox: {
       width: 34,
       height: 34,
-      borderRadius: 10,
-      backgroundColor: colors.softBlue,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.accent,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,

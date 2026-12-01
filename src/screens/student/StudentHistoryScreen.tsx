@@ -19,11 +19,13 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
+import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -93,6 +95,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <RetroCanvasBackground />
       <AppHeader
         title="Riwayat Kehadiran"
         subtitle={`${activeUser.name} · NIM ${activeUser.nim || '-'}`}
@@ -330,46 +333,48 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      minHeight: 42,
+      minHeight: 44,
       paddingHorizontal: APP_SPACING.md,
       borderRadius: APP_RADIUS.md,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     financeQuickBtnAlert: {
       backgroundColor: colors.notOpenedSoft,
-      borderColor: colors.warningBorder,
+      borderColor: colors.inkPrimary,
     },
     financeQuickLabel: {
-      fontFamily: APP_FONTS.semiBold,
+      fontFamily: APP_FONTS.bold,
       fontSize: 12,
       color: colors.inkPrimary,
     },
     financeBadge: {
       minWidth: 20,
       height: 20,
-      borderRadius: 10,
+      borderRadius: APP_RADIUS.pill,
       paddingHorizontal: 5,
       backgroundColor: colors.notOpened,
       alignItems: 'center',
       justifyContent: 'center',
     },
     financeBadgeText: {
-      fontFamily: APP_FONTS.bold,
-      fontSize: 11,
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
       color: colors.white,
     },
     searchBox: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
       borderRadius: APP_RADIUS.md,
       paddingHorizontal: APP_SPACING.md,
       height: 48,
       marginBottom: APP_SPACING.md,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     searchInput: {
       flex: 1,
@@ -391,12 +396,14 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 6,
       borderRadius: APP_RADIUS.pill,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
     },
     chipActive: {
       backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 2),
     },
     chipText: {
       fontFamily: APP_FONTS.semiBold,
@@ -435,11 +442,12 @@ const createStyles = (colors: ThemeColors) =>
       padding: APP_SPACING.lg,
       borderRadius: APP_RADIUS.card,
       backgroundColor: colors.white,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 2,
+      borderColor: colors.inkPrimary,
+      ...getRetroShadow(colors.inkPrimary, 3),
     },
     historyCardLatest: {
-      borderColor: colors.primary,
+      borderColor: colors.inkPrimary,
     },
     historyRow: {
       flexDirection: 'row',
@@ -456,8 +464,8 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 2,
     },
     historyMeta: {
-      fontFamily: APP_FONTS.medium,
-      fontSize: 12,
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
       color: colors.textSecondary,
     },
     loadingContainer: {

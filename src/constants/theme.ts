@@ -35,6 +35,8 @@ export const APP_FONTS = {
   semiBold: 'PlusJakartaSans_600SemiBold',
   bold: 'BricolageGrotesque_700Bold',
   extraBold: 'BricolageGrotesque_800ExtraBold',
+  monoRegular: 'SpaceMono_400Regular',
+  monoBold: 'SpaceMono_700Bold',
 } as const;
 
 export const Colors = {
@@ -103,14 +105,15 @@ export const APP_SPACING = {
 } as const;
 
 export const APP_RADIUS = {
-  sm: 8,
-  md: 12,
-  card: 16,
-  lg: 16,
-  hero: 20,
-  xl: 20,
-  modal: 20,
-  pill: 999,
+  sm: 6,
+  md: 8,
+  card: 8,
+  lg: 8,
+  hero: 10,
+  xl: 10,
+  modal: 10,
+  dock: 14,
+  pill: 6,
 } as const;
 
 export const APP_TYPOGRAPHY = {
@@ -185,8 +188,9 @@ export const APP_TYPOGRAPHY = {
 
 export function getRetroShadow(
   shadowColor: string,
-  offset: 2 | 3 = 3,
+  offset: 2 | 3 | 4 = 3,
 ): ViewStyle {
+  const androidEdge = offset === 4 ? 4.5 : offset === 3 ? 3.5 : 2.5;
   return (
     Platform.select<ViewStyle>({
       ios: {
@@ -196,9 +200,9 @@ export function getRetroShadow(
         shadowRadius: 0,
       },
       android: {
-        borderBottomWidth: offset === 3 ? 3.5 : 2.5,
-        borderRightWidth: offset === 3 ? 3.5 : 2.5,
-        elevation: offset === 3 ? 3 : 2,
+        borderBottomWidth: androidEdge,
+        borderRightWidth: androidEdge,
+        elevation: offset === 4 ? 4 : offset === 3 ? 3 : 2,
       },
       web: {
         boxShadow: `${offset}px ${offset}px 0px ${shadowColor}`,

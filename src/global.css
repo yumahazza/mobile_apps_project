@@ -4,7 +4,8 @@
   --font-body:
     PlusJakartaSans_400Regular, 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+    SpaceMono_400Regular, 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    Liberation Mono, Courier New, monospace;
   --font-rounded:
     BricolageGrotesque_700Bold, 'Bricolage Grotesque', 'SF Pro Rounded', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;

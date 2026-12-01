@@ -76,7 +76,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
           container: {
             backgroundColor: colors.accent,
             borderColor: colors.accentInk,
-            borderWidth: 1.5,
+            borderWidth: 2,
             ...getRetroShadow(colors.accentInk, 2),
           },
           text: {
@@ -88,7 +88,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
           container: {
             backgroundColor: colors.primary,
             borderColor: colors.inkPrimary,
-            borderWidth: 1.5,
+            borderWidth: 2,
             ...getRetroShadow(colors.inkPrimary, 2),
           },
           text: {
@@ -99,8 +99,9 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.surfaceSecondary,
-            borderColor: colors.border,
-            borderWidth: 1.5,
+            borderColor: colors.inkPrimary,
+            borderWidth: 2,
+            ...getRetroShadow(colors.inkPrimary, 2),
           },
           text: {
             color: colors.inkPrimary,
@@ -111,7 +112,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
           container: {
             backgroundColor: colors.danger,
             borderColor: colors.inkPrimary,
-            borderWidth: 1.5,
+            borderWidth: 2,
             ...getRetroShadow(colors.inkPrimary, 2),
           },
           text: {
@@ -122,8 +123,9 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.white,
-            borderColor: colors.border,
-            borderWidth: 1.5,
+            borderColor: colors.inkPrimary,
+            borderWidth: 2,
+            ...getRetroShadow(colors.inkPrimary, 2),
           },
           text: {
             color: colors.inkPrimary,
@@ -259,8 +261,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   pressed: {
-    opacity: 0.78,
-    transform: [{ translateX: 1 }, { translateY: 1 }],
+    opacity: 0.82,
+    transform: [{ translateX: 1.5 }, { translateY: 1.5 }],
   },
   contentRow: {
     flexDirection: 'row',
