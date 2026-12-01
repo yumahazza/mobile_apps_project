@@ -1,15 +1,15 @@
 /**
- * Multi-theme palettes (Default, Vivid, Fence, Celtic).
+ * Multi-theme palettes (Default, Rose, Fence, Celtic).
  * Pure TypeScript without React Native / CSS imports so Node test scripts can import directly.
  */
 
-export type AppThemeId = 'default' | 'vivid' | 'fence' | 'celtic';
+export type AppThemeId = 'default' | 'rose' | 'fence' | 'celtic';
 
 export const DEFAULT_APP_THEME_ID: AppThemeId = 'default';
 
 export const APP_THEME_IDS: readonly AppThemeId[] = [
   'default',
-  'vivid',
+  'rose',
   'fence',
   'celtic',
 ];
@@ -17,7 +17,7 @@ export const APP_THEME_IDS: readonly AppThemeId[] = [
 export function isValidAppThemeId(value: unknown): value is AppThemeId {
   return (
     value === 'default' ||
-    value === 'vivid' ||
+    value === 'rose' ||
     value === 'fence' ||
     value === 'celtic'
   );
@@ -30,7 +30,7 @@ export interface AppThemeOption {
 
 export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
   { id: 'default', name: 'Default' },
-  { id: 'vivid', name: 'Vivid' },
+  { id: 'rose', name: 'Rose' },
   { id: 'fence', name: 'Fence' },
   { id: 'celtic', name: 'Celtic' },
 ];
@@ -70,9 +70,12 @@ const SHARED_STATUS_COLORS = {
   opened: '#166534',
   openedSoft: '#DCFCE7',
   openedBorder: '#BBF7D0',
-  notOpened: '#92400E',
-  notOpenedSoft: '#FEF3C7',
-  warningBorder: '#FDE68A',
+  notOpened: '#854D0E',
+  notOpenedSoft: '#FEF08A',
+  warningBorder: '#EAB308',
+  warningIndicator: '#EAB308',
+  chartTrack: '#D1D5DB',
+  neutral100: '#E5E7EB',
   finished: '#4A5073',
   finishedSoft: '#E2E8F0',
   danger: '#DC2626',
@@ -83,8 +86,8 @@ const SHARED_STATUS_COLORS = {
   errorSoft: '#FEE2E2',
   success: '#166534',
   successBg: '#DCFCE7',
-  warning: '#92400E',
-  warningBg: '#FEF3C7',
+  warning: '#854D0E',
+  warningBg: '#FEF08A',
   completed: '#4A5073',
   completedBg: '#E2E8F0',
   mapLabPin: '#D97706',
@@ -108,16 +111,16 @@ const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
     surfaceVioletSoft: '#FAF6EC',
     inkPrimary: '#110F12',
     textSecondary: '#242359',
-    textMuted: '#0C7580',
+    textMuted: '#242359',
     primary: '#242359',
     primaryHover: '#242359',
     navbarDock: '#110F12',
     accent: '#FFC61E',
     accentInk: '#110F12',
-    secondaryAccent: '#0C7580',
+    secondaryAccent: '#242359',
     secondaryAccentInk: '#FAF6EC',
-    accentAlt: '#C93B28',
-    accentAltInk: '#FAF6EC',
+    accentAlt: '#FFC61E',
+    accentAltInk: '#110F12',
     accentAltSoft: '#FAF6EC',
     border: 'rgba(17, 15, 18, 0.22)',
     divider: 'rgba(17, 15, 18, 0.12)',
@@ -129,7 +132,7 @@ const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
     pastelVioletSoft: '#FFC61E',
     pastelVioletText: '#110F12',
   },
-  vivid: {
+  rose: {
     background: '#FEFAD2',
     surface: '#FAF6EC',
     white: '#FAF6EC',
@@ -144,9 +147,9 @@ const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
     navbarDock: '#110F12',
     accent: '#ED679F',
     accentInk: '#110F12',
-    secondaryAccent: '#A855F7',
-    secondaryAccentInk: '#110F12',
-    accentAlt: '#A855F7',
+    secondaryAccent: '#391C2D',
+    secondaryAccentInk: '#FAF6EC',
+    accentAlt: '#ED679F',
     accentAltInk: '#110F12',
     accentAltSoft: '#FEFAD2',
     border: 'rgba(17, 15, 18, 0.22)',
@@ -156,8 +159,8 @@ const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
     scrim: 'rgba(17, 15, 18, 0.56)',
     pastelPinkSoft: '#ED679F',
     pastelPinkText: '#110F12',
-    pastelVioletSoft: '#A855F7',
-    pastelVioletText: '#110F12',
+    pastelVioletSoft: '#FEFAD2',
+    pastelVioletText: '#391C2D',
   },
   fence: {
     background: '#FAF6EC',
@@ -174,9 +177,9 @@ const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
     navbarDock: '#110F12',
     accent: '#F1E48B',
     accentInk: '#110F12',
-    secondaryAccent: '#88B7B5',
-    secondaryAccentInk: '#110F12',
-    accentAlt: '#DB474D',
+    secondaryAccent: '#472836',
+    secondaryAccentInk: '#FAF6EC',
+    accentAlt: '#F1E48B',
     accentAltInk: '#110F12',
     accentAltSoft: '#F1E48B',
     border: 'rgba(17, 15, 18, 0.22)',
@@ -204,10 +207,10 @@ const THEME_SEEDS: Record<AppThemeId, ThemeSeedPalette> = {
     navbarDock: '#092122',
     accent: '#E2F3A9',
     accentInk: '#092122',
-    secondaryAccent: '#E2F3A9',
-    secondaryAccentInk: '#092122',
-    accentAlt: '#235354',
-    accentAltInk: '#FAF6EC',
+    secondaryAccent: '#235354',
+    secondaryAccentInk: '#FAF6EC',
+    accentAlt: '#E2F3A9',
+    accentAltInk: '#092122',
     accentAltSoft: '#FEF8F0',
     border: 'rgba(9, 33, 34, 0.22)',
     divider: 'rgba(9, 33, 34, 0.12)',
@@ -278,6 +281,8 @@ export interface ThemeColors {
   notOpened: string;
   notOpenedSoft: string;
   warningBorder: string;
+  warningIndicator: string;
+  chartTrack: string;
   finished: string;
   finishedSoft: string;
   danger: string;
@@ -376,7 +381,6 @@ export function buildThemePalette(themeId: AppThemeId): ThemeColors {
     neutral400: seed.textMuted,
     neutral300: seed.border,
     neutral200: seed.divider,
-    neutral100: seed.surfaceSecondary,
     neutral50: seed.surfaceSubtle,
 
     navyHeading: seed.inkPrimary,
@@ -397,7 +401,7 @@ export function buildThemePalette(themeId: AppThemeId): ThemeColors {
 
 const THEME_CACHE: Record<AppThemeId, ThemeColors> = {
   default: buildThemePalette('default'),
-  vivid: buildThemePalette('vivid'),
+  rose: buildThemePalette('rose'),
   fence: buildThemePalette('fence'),
   celtic: buildThemePalette('celtic'),
 };

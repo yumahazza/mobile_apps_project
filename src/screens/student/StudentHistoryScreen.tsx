@@ -255,7 +255,7 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
                         styles.timelineDot,
                         {
                           backgroundColor: isExcused
-                            ? colors.warning
+                            ? colors.warningIndicator
                             : colors.opened,
                         },
                       ]}

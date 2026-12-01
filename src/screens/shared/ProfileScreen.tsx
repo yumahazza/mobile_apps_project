@@ -130,7 +130,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <Ionicons
                   name="person-outline"
                   size={19}
-                  color={colors.primary}
+                  color={colors.accentInk}
                 />
               </View>
               <Text style={styles.menuLabel}>Informasi Akun</Text>
@@ -158,7 +158,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <Ionicons
                     name="location-outline"
                     size={19}
-                    color={colors.primary}
+                    color={colors.accentInk}
                   />
                 </View>
                 <Text style={styles.menuLabel}>Lokasi Laboratorium</Text>
@@ -184,7 +184,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <Ionicons
                       name="receipt-outline"
                       size={19}
-                      color={colors.primary}
+                      color={colors.accentInk}
                     />
                   </View>
                   <Text style={styles.menuLabel}>Tagihan Denda</Text>
@@ -216,7 +216,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <Ionicons
                       name="card-outline"
                       size={19}
-                      color={colors.primary}
+                      color={colors.accentInk}
                     />
                   </View>
                   <Text style={styles.menuLabel}>Riwayat Pembayaran</Text>
@@ -242,7 +242,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <Ionicons
                   name="settings-outline"
                   size={19}
-                  color={colors.primary}
+                  color={colors.accentInk}
                 />
               </View>
               <Text style={styles.menuLabel}>Pengaturan</Text>
@@ -450,9 +450,9 @@ const createStyles = (colors: ThemeColors) =>
       width: 68,
       height: 68,
       borderRadius: 34,
-      backgroundColor: colors.secondaryAccent,
+      backgroundColor: colors.accent,
       borderWidth: 2,
-      borderColor: colors.accent,
+      borderColor: colors.white,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: APP_SPACING.md,
@@ -460,7 +460,7 @@ const createStyles = (colors: ThemeColors) =>
     avatarInitial: {
       fontFamily: APP_FONTS.bold,
       fontSize: 22,
-      color: colors.secondaryAccentInk,
+      color: colors.accentInk,
     },
     userNameText: {
       fontFamily: APP_FONTS.bold,
@@ -554,7 +554,7 @@ const createStyles = (colors: ThemeColors) =>
       width: 34,
       height: 34,
       borderRadius: 10,
-      backgroundColor: colors.softBlue,
+      backgroundColor: colors.accent,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,

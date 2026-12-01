@@ -1,12 +1,12 @@
 /**
- * Script Pengujian Sistem Multi-Tema (Default, Vivid, Fence, Celtic)
+ * Script Pengujian Sistem Multi-Tema (Default, Rose, Fence, Celtic)
  *
  * Memverifikasi modul produksi `src/constants/themePalettes.ts`:
  * 1. Default theme ID = 'default' dan daftar lengkap 4 tema
- * 2. Validasi ID tema (`isValidAppThemeId`) dan penolakan ID usang ('violis', 'fallino', 'winkle')
+ * 2. Validasi ID tema (`isValidAppThemeId`) dan penolakan ID usang ('violis', 'fallino', 'winkle', 'vivid')
  * 3. Metadata `APP_THEME_OPTIONS` hanya menampilkan ID dan nama 4 tema untuk 2x2 picker Profil -> Pengaturan
  * 4. Paritas kunci token di semua 4 tema tanpa nilai kosong
- * 5. Nilai palet retro-modern baru terpasang sesuai spesifikasi untuk Default, Vivid, Fence, Celtic
+ * 5. Nilai palet retro-modern baru terpasang sesuai spesifikasi untuk Default, Rose, Fence, Celtic
  * 6. Kontras WCAG AA (>= 4.5:1) terpenuhi pada seluruh pasangan warna teks & latar
  */
 
@@ -50,7 +50,7 @@ async function main() {
     isValidAppThemeId,
   } = palettes;
 
-  console.log('=== PENGUJIAN MULTI-TEMA (DEFAULT, VIVID, FENCE, CELTIC) ===\n');
+  console.log('=== PENGUJIAN MULTI-TEMA (DEFAULT, ROSE, FENCE, CELTIC) ===\n');
 
   let passed = 0;
   let failed = 0;
@@ -75,23 +75,23 @@ async function main() {
   run('Default theme adalah default dan daftar 4 tema lengkap', () => {
     assert(DEFAULT_APP_THEME_ID === 'default', 'DEFAULT_APP_THEME_ID harus default');
     assert(
-      JSON.stringify(APP_THEME_IDS) === JSON.stringify(['default', 'vivid', 'fence', 'celtic']),
-      'APP_THEME_IDS harus berisi default, vivid, fence, celtic',
+      JSON.stringify(APP_THEME_IDS) === JSON.stringify(['default', 'rose', 'fence', 'celtic']),
+      'APP_THEME_IDS harus berisi default, rose, fence, celtic',
     );
   });
 
   run('isValidAppThemeId memvalidasi 4 tema resmi & menolak nama lama/liar', () => {
-    for (const id of ['default', 'vivid', 'fence', 'celtic']) {
+    for (const id of ['default', 'rose', 'fence', 'celtic']) {
       assert(isValidAppThemeId(id) === true, `Harus valid: ${id}`);
     }
-    for (const bad of ['', 'violis', 'fallino', 'winkle', 'dark', 'DEFAULT', null, undefined, 123, {}]) {
+    for (const bad of ['', 'violis', 'fallino', 'winkle', 'vivid', 'dark', 'DEFAULT', null, undefined, 123, {}]) {
       assert(isValidAppThemeId(bad) === false, `Harus ditolak: ${String(bad)}`);
     }
   });
 
   run('APP_THEME_OPTIONS hanya berisi ID & nama tema untuk picker Profil -> Pengaturan', () => {
     assert(APP_THEME_OPTIONS.length === 4, 'Harus ada tepat 4 opsi tema');
-    const expectedNames = ['Default', 'Vivid', 'Fence', 'Celtic'];
+    const expectedNames = ['Default', 'Rose', 'Fence', 'Celtic'];
     APP_THEME_OPTIONS.forEach((opt, idx) => {
       assert(opt.id === APP_THEME_IDS[idx], `Urutan tema index ${idx} cocok`);
       assert(opt.name === expectedNames[idx], `Nama tema index ${idx} harus ${expectedNames[idx]}`);
@@ -126,12 +126,13 @@ async function main() {
   run('Seluruh warna palet murni (4 warna + hitam-putih retro, tanpa #000000/#FFFFFF dan tanpa warna tambahan)', () => {
     const allowedByTheme = {
       default: new Set(['#242359', '#FFC61E', '#0C7580', '#C93B28', '#FAF6EC', '#110F12']),
-      vivid: new Set(['#FEFAD2', '#ED679F', '#A855F7', '#391C2D', '#FAF6EC', '#110F12']),
+      rose: new Set(['#FEFAD2', '#ED679F', '#391C2D', '#FAF6EC', '#110F12']),
       fence: new Set(['#F1E48B', '#DB474D', '#472836', '#88B7B5', '#FAF6EC', '#110F12']),
       celtic: new Set(['#FEF8F0', '#092122', '#235354', '#E2F3A9', '#FAF6EC', '#110F12']),
     };
     const statusKeys = new Set([
       'opened', 'openedSoft', 'openedBorder', 'notOpened', 'notOpenedSoft', 'warningBorder',
+      'warningIndicator', 'chartTrack', 'neutral100',
       'finished', 'finishedSoft', 'danger', 'dangerText', 'dangerSoft', 'dangerBorder',
       'error', 'errorSoft', 'success', 'successBg', 'warning', 'warningBg',
       'completed', 'completedBg', 'mapLabPin', 'mapLabSelected', 'mapUserPin', 'inputErrorBg',
@@ -147,6 +148,8 @@ async function main() {
         assert(upper !== '#FFFFFF' && upper !== '#000000', `${themeId}.${key} tidak boleh #FFFFFF/#000000`);
         assert(allowed.has(upper), `${themeId}.${key}=${value} di luar 4 warna palet + hitam/putih retro`);
       }
+      assert(palette.chartTrack === '#D1D5DB', `${themeId}.chartTrack harus abu-abu #D1D5DB`);
+      assert(palette.warningIndicator === '#EAB308', `${themeId}.warningIndicator (Izin) harus kuning #EAB308`);
     }
 
     const d = getThemeColors('default');
@@ -155,17 +158,18 @@ async function main() {
     assert(d.inkPrimary === '#110F12', 'default.inkPrimary');
     assert(d.primary === '#242359', 'default.primary');
     assert(d.accent === '#FFC61E', 'default.accent');
-    assert(d.secondaryAccent === '#0C7580', 'default.secondaryAccent');
-    assert(d.accentAlt === '#C93B28', 'default.accentAlt');
+    assert(d.secondaryAccent === '#242359', 'default.secondaryAccent (avatar utama biru, bukan hijau tua)');
+    assert(d.accentAlt === '#FFC61E', 'default.accentAlt (badge Besok kuning, bukan merah)');
+    assert(d.textMuted === '#242359', 'default.textMuted (biru, bukan hijau tua)');
 
-    const v = getThemeColors('vivid');
-    assert(v.background === '#FEFAD2', 'vivid.background');
-    assert(v.white === '#FAF6EC', 'vivid.white');
-    assert(v.inkPrimary === '#110F12', 'vivid.inkPrimary');
-    assert(v.primary === '#391C2D', 'vivid.primary');
-    assert(v.accent === '#ED679F', 'vivid.accent');
-    assert(v.secondaryAccent === '#A855F7', 'vivid.secondaryAccent');
-    assert(v.accentAlt === '#A855F7', 'vivid.accentAlt');
+    const r = getThemeColors('rose');
+    assert(r.background === '#FEFAD2', 'rose.background');
+    assert(r.white === '#FAF6EC', 'rose.white');
+    assert(r.inkPrimary === '#110F12', 'rose.inkPrimary');
+    assert(r.primary === '#391C2D', 'rose.primary');
+    assert(r.accent === '#ED679F', 'rose.accent');
+    assert(r.secondaryAccent === '#391C2D', 'rose.secondaryAccent');
+    assert(r.accentAlt === '#ED679F', 'rose.accentAlt (tanpa ungu #A855F7)');
 
     const f = getThemeColors('fence');
     assert(f.background === '#FAF6EC', 'fence.background');
@@ -173,8 +177,8 @@ async function main() {
     assert(f.inkPrimary === '#110F12', 'fence.inkPrimary');
     assert(f.primary === '#472836', 'fence.primary');
     assert(f.accent === '#F1E48B', 'fence.accent');
-    assert(f.secondaryAccent === '#88B7B5', 'fence.secondaryAccent');
-    assert(f.accentAlt === '#DB474D', 'fence.accentAlt');
+    assert(f.secondaryAccent === '#472836', 'fence.secondaryAccent');
+    assert(f.accentAlt === '#F1E48B', 'fence.accentAlt (badge Besok kuning lembut, bukan merah)');
 
     const c = getThemeColors('celtic');
     assert(c.background === '#FEF8F0', 'celtic.background');
@@ -182,8 +186,8 @@ async function main() {
     assert(c.inkPrimary === '#092122', 'celtic.inkPrimary');
     assert(c.primary === '#235354', 'celtic.primary');
     assert(c.accent === '#E2F3A9', 'celtic.accent');
-    assert(c.secondaryAccent === '#E2F3A9', 'celtic.secondaryAccent');
-    assert(c.accentAlt === '#235354', 'celtic.accentAlt');
+    assert(c.secondaryAccent === '#235354', 'celtic.secondaryAccent');
+    assert(c.accentAlt === '#E2F3A9', 'celtic.accentAlt');
   });
 
   run('Kontras WCAG AA (>= 4.5:1) terpenuhi di seluruh 4 tema', () => {

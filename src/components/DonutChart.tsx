@@ -47,7 +47,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
     safePercentage >= 75
       ? colors.opened
       : safePercentage >= 50
-      ? colors.warning
+      ? colors.warningIndicator
       : colors.danger;
 
   const formatLegendValue = (count: number) => {
@@ -78,7 +78,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
             cx={center}
             cy={center}
             r={radius}
-            stroke={colors.neutral100}
+            stroke={colors.chartTrack}
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -132,7 +132,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
         <View style={styles.legendItem}>
           <View style={styles.legendLabelGroup}>
-            <View style={[styles.dot, { backgroundColor: colors.warning }]} />
+            <View
+              style={[styles.dot, { backgroundColor: colors.warningIndicator }]}
+            />
             <Text style={styles.legendLabel} numberOfLines={1}>
               Izin
             </Text>

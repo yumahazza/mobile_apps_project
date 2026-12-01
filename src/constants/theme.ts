@@ -1,5 +1,5 @@
 /**
- * Design tokens and theme definitions aligned with DSG.md (Default, Vivid, Fence, Celtic).
+ * Design tokens and theme definitions aligned with DSG.md (Default, Rose, Fence, Celtic).
  * Font family: Sora (@expo-google-fonts/sora).
  */
 
