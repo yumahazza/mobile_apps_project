@@ -14,7 +14,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import type { AttendanceRecordItem } from '@/types/attendance';
 import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import type { Schedule } from '@/data/schedules';
@@ -94,7 +93,6 @@ export const AttendanceDetailScreen: React.FC<AttendanceDetailScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <AppHeader
         title="Detail Presensi"
         onBack={() => navigation.goBack()}

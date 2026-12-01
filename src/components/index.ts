@@ -18,6 +18,5 @@ export * from './FeedbackSection';
 export * from './LeaveClassificationBadge';
 export * from './LeaveRequestSection';
 export * from './BulkImportPreview';
-export * from './RetroCanvasBackground';
 
 

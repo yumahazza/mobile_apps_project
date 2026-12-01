@@ -19,7 +19,6 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
@@ -95,7 +94,6 @@ export const StudentHistoryScreen: React.FC<StudentHistoryScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <AppHeader
         title="Riwayat Kehadiran"
         subtitle={`${activeUser.name} · NIM ${activeUser.nim || '-'}`}

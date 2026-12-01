@@ -26,7 +26,6 @@ import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
 import { CalendarOutlineIcon } from '@/components/CalendarOutlineIcon';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   formatNextPracticumLabel,
@@ -219,7 +218,6 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <StatusBar style="dark" />
 
       <ScrollView

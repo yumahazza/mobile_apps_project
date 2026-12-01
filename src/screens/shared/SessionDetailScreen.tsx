@@ -26,7 +26,6 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { DonutChart } from '@/components/DonutChart';
 import { EmptyState } from '@/components/EmptyState';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
@@ -145,7 +144,6 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <AppHeader
         title="Detail Sesi"
         subtitle={`${currentSchedule.courseName} · ${currentSchedule.className}`}

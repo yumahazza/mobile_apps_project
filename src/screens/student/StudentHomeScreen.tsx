@@ -31,7 +31,6 @@ import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
 import { CalendarOutlineIcon } from '@/components/CalendarOutlineIcon';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   formatNextPracticumLabel,
@@ -215,7 +214,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   if (schedulesLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <RetroCanvasBackground />
         <StatusBar style="dark" />
         <View style={styles.loadingScreen}>
           {renderTopBar()}
@@ -236,7 +234,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   if (schedulesError || schedules.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <RetroCanvasBackground />
         <StatusBar style="dark" />
         <View style={styles.loadingScreen}>
           {renderTopBar()}
@@ -266,7 +263,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <StatusBar style="dark" />
 
       <ScrollView

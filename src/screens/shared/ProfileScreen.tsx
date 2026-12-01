@@ -15,7 +15,6 @@ import { useStudentFines } from '@/hooks/useStudentFines';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { CustomButton } from '@/components/CustomButton';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import { confirmAction, showMessage } from '@/services/dialogService';
 import {
@@ -88,7 +87,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     <SafeAreaView
       style={styles.safeArea}
       edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <AppHeader
         title="Profil"
         onBack={() => navigation.goBack()}

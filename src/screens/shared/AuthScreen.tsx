@@ -19,7 +19,6 @@ import {
 } from '@/services/authService';
 import { useApp } from '@/context/AppContext';
 import { useAppTheme } from '@/context/ThemeContext';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import {
   APP_FONTS,
   APP_RADIUS,
@@ -152,7 +151,6 @@ export const AuthScreen: React.FC = () => {
     <SafeAreaView
       style={styles.safeArea}
       edges={['top', 'bottom', 'left', 'right']}>
-      <RetroCanvasBackground />
       <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={styles.screen}
@@ -162,23 +160,26 @@ export const AuthScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.card}>
-            {/* Clean Academic Brand Emblem (ref: assets/references/image13.jpg) */}
-            <View style={styles.brandMark}>
-              <Ionicons
-                name="school-outline"
-                size={22}
-                color={colors.durantaYellow}
-              />
+            {/* Brand Emblem + Title Header */}
+            <View style={styles.brandHeaderRow}>
+              <View style={styles.brandMark}>
+                <Ionicons
+                  name="school-outline"
+                  size={24}
+                  color={colors.durantaYellow}
+                />
+              </View>
+              <View style={styles.brandTextCol}>
+                <Text style={styles.title}>
+                  {isRegister ? 'Daftar Akun' : 'Presensi Praktikum'}
+                </Text>
+                <Text style={styles.description}>
+                  {isRegister
+                    ? 'Lengkapi data akun praktikan untuk mengikuti sesi laboratorium.'
+                    : 'Masuk dengan akun praktikan atau asisten terdaftar.'}
+                </Text>
+              </View>
             </View>
-
-            <Text style={styles.title}>
-              {isRegister ? 'Daftar Akun' : 'Presensi Praktikum'}
-            </Text>
-            <Text style={styles.description}>
-              {isRegister
-                ? 'Lengkapi data akun praktikan untuk mengikuti sesi laboratorium.'
-                : 'Masuk dengan akun praktikan atau asisten terdaftar.'}
-            </Text>
 
             {isRegister && (
               <>
@@ -417,31 +418,41 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
       ...getRetroShadow(colors.inkPrimary, 4),
     },
+    brandHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.md,
+      marginBottom: APP_SPACING.sm,
+    },
     brandMark: {
-      width: 46,
-      height: 46,
+      width: 48,
+      height: 48,
+      flexShrink: 0,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.primary,
       borderWidth: 2,
       borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: APP_SPACING.xs,
       ...getRetroShadow(colors.inkPrimary, 2),
+    },
+    brandTextCol: {
+      flex: 1,
+      minWidth: 0,
     },
     title: {
       fontFamily: APP_FONTS.extraBold,
-      fontSize: 23,
-      lineHeight: 30,
+      fontSize: 20,
+      lineHeight: 26,
       color: colors.inkPrimary,
       letterSpacing: -0.3,
     },
     description: {
       fontFamily: APP_FONTS.regular,
-      fontSize: 13,
+      fontSize: 12,
       color: colors.textSecondary,
-      lineHeight: 19,
-      marginBottom: APP_SPACING.sm,
+      lineHeight: 17,
+      marginTop: 2,
     },
     label: {
       fontFamily: APP_FONTS.monoBold,

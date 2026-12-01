@@ -24,7 +24,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { CustomButton } from '@/components/CustomButton';
 import { InteractiveScheduleCalendar } from '@/components/InteractiveScheduleCalendar';
 import { ScheduleDateTimePicker } from '@/components/ScheduleDateTimePicker';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   dateKeyToLocalDate,
@@ -317,7 +316,6 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <AppHeader
         title="Jadwal Praktikum"
         subtitle={`${sortedSchedules.length} sesi terdaftar`}

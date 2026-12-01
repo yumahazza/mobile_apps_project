@@ -38,7 +38,6 @@ import {
 import type { LocationServiceError } from '@/types/location';
 import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import { BottomNavigation } from '@/components/BottomNavigation';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { NavigationProp } from '@/navigation/navigationTypes';
 import {
@@ -340,7 +339,6 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <StatusBar style="dark" />
       <View style={styles.header}>
         <View style={styles.headerTitleCol}>

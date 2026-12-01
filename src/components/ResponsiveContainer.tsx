@@ -2,7 +2,6 @@ import React, { ReactNode, useMemo } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { MaxContentWidth, type ThemeColors } from '@/constants/theme';
 
 interface ResponsiveContainerProps {
@@ -19,7 +18,6 @@ export const ResponsiveContainer: React.FC<ResponsiveContainerProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <RetroCanvasBackground />
       <View style={styles.outerContainer}>
         <View style={[styles.innerContainer, style]}>{children}</View>
       </View>
@@ -37,13 +35,13 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       width: '100%',
       alignItems: 'center',
-      backgroundColor: 'transparent',
+      backgroundColor: colors.background,
     },
     innerContainer: {
       flex: 1,
       width: '100%',
       minWidth: 0,
       maxWidth: Platform.OS === 'web' ? MaxContentWidth : '100%',
-      backgroundColor: 'transparent',
+      backgroundColor: colors.background,
     },
   });

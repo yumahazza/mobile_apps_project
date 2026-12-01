@@ -39,7 +39,6 @@ import { CustomButton } from '@/components/CustomButton';
 import { Card } from '@/components/Card';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
-import { RetroCanvasBackground } from '@/components/RetroCanvasBackground';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
@@ -295,7 +294,6 @@ export const StudentAttendanceScreen: React.FC<StudentAttendanceScreenProps> = (
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <RetroCanvasBackground />
       <StatusBar style="dark" />
 
       <AppHeader
