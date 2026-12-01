@@ -1,28 +1,36 @@
+
 /**
  * Lintang — Attendance Service
- * SRS-STU-001, SRS-STU-002, SRS-STU-003, SRS-AST-003
+ * Sprint 4: Backend Attendance API Integration
  *
- * Mengelola presensi praktikan real-time dengan Cloud Firestore:
- * - Koleksi: attendances
- * - Doc ID: ${scheduleId}_${studentId}
- * - Pencegahan presensi ganda secara atomik menggunakan Firestore Transaction
- * - Timestamp server & waktu format Indonesia
+ * Presensi:
+ * - Backend Firebase Cloud Functions attendanceApi.
+ * - Firebase ID Token authentication.
+ * - Validasi GPS dilakukan ulang oleh server.
+ * - UID mahasiswa diambil dari Firebase Auth.
+ * - Pencegahan presensi ganda melalui Firestore Transaction backend.
+ * - Keterlambatan dan pembuatan denda ditangani backend.
+ *
+ * Real-time:
+ * - Rekap presensi sesi.
+ * - Status presensi mahasiswa.
+ * - Riwayat presensi mahasiswa.
  */
+
 import {
   collection,
   doc,
   onSnapshot,
   query,
-  runTransaction,
-  serverTimestamp,
   where,
   type Timestamp,
 } from '@react-native-firebase/firestore';
+
 import {
-  getFirestoreDb,
-  getSafeAuthUid,
+  getSafeFirebaseAuth,
   getSafeFirestoreDb,
 } from '@/services/firebaseClient';
+
 import type {
   AttendanceLocationValidation,
   AttendanceRecordItem,
@@ -30,7 +38,10 @@ import type {
 } from '@/types/attendance';
 
 const ATTENDANCES_COLLECTION = 'attendances';
-const SCHEDULES_COLLECTION = 'schedules';
+
+const ATTENDANCE_API_URL = String(
+  process.env.EXPO_PUBLIC_ATTENDANCE_API_URL ?? '',
+).replace(/\/+$/, '');
 
 export interface SubmitAttendanceInput {
   scheduleId: string;
@@ -45,46 +56,87 @@ export interface SubmitAttendanceResponse {
   message: string;
   timestamp: string;
   attendanceId: string;
+  punctuality?: 'LATE' | 'ON_TIME';
+  fineCreated?: boolean;
+  fineAmount?: number;
+}
+
+interface AttendanceApiResponse {
+  success?: boolean;
+  code?: string;
+  message?: string;
+  timestamp?: string;
+  punctuality?: 'LATE' | 'ON_TIME';
+  fineCreated?: boolean;
+  fineAmount?: number;
 }
 
 /**
  * Format tanggal Indonesia: "16 Nov 2026"
  */
-export function formatIndonesianDate(d: Date = new Date()): string {
+export function formatIndonesianDate(
+  d: Date = new Date(),
+): string {
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
+
   return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /**
  * Format jam Indonesia: "10:15:30 WIB"
  */
-export function formatIndonesianTime(d: Date = new Date()): string {
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return `${hh}:${mm}:${ss} WIB`;
+export function formatIndonesianTime(
+  d: Date = new Date(),
+): string {
+  const formatter = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  return `${formatter.format(d)} WIB`;
 }
 
 /**
- * Konversi Firestore Timestamp ke string format waktu Indonesia
+ * Konversi Firestore Timestamp atau ISO string
+ * ke string format waktu Indonesia.
  */
 export function parseFirestoreTimestampToString(
   rawTs: unknown,
   fallbackDate?: string,
 ): { timeStr: string; dateStr: string } {
-  if (rawTs && typeof (rawTs as Timestamp).toDate === 'function') {
-    const dateObj = (rawTs as Timestamp).toDate();
+  let dateObj: Date | null = null;
+
+  if (
+    rawTs &&
+    typeof (rawTs as Timestamp).toDate === 'function'
+  ) {
+    dateObj = (rawTs as Timestamp).toDate();
+  } else if (rawTs instanceof Date) {
+    dateObj = rawTs;
+  } else if (typeof rawTs === 'string') {
+    const parsed = new Date(rawTs);
+
+    if (Number.isFinite(parsed.getTime())) {
+      dateObj = parsed;
+    }
+  }
+
+  if (dateObj && Number.isFinite(dateObj.getTime())) {
     return {
       timeStr: formatIndonesianTime(dateObj),
       dateStr: formatIndonesianDate(dateObj),
     };
   }
+
   return {
-    timeStr: formatIndonesianTime(),
-    dateStr: fallbackDate || formatIndonesianDate(),
+    timeStr: '-',
+    dateStr: fallbackDate || '-',
   };
 }
 
@@ -93,115 +145,154 @@ export function parseFirestoreTimestampToString(
  */
 export function isDummyStudentId(id?: string): boolean {
   if (!id) return true;
-  return /^(stu-\d+|ast-\d+|demo-|dummy-)/i.test(id.trim());
+
+  return /^(stu-\d+|ast-\d+|demo-|dummy-)/i.test(
+    id.trim(),
+  );
 }
 
 /**
  * SUBMIT PRESENSI PRAKTIKAN
- * Menjalankan Firestore transaction untuk:
- * 1. Memeriksa jadwal ada dan berstatus 'DIBUKA'
- * 2. Memeriksa mahasiswa terdaftar di 'enrolledStudents'
- * 3. Memeriksa dokumen attendances/${scheduleId}_${studentId} belum ada
- * 4. Menyimpan dokumen presensi baru secara permanen
+ *
+ * Proses:
+ * 1. Validasi jadwal.
+ * 2. Validasi Firebase Authentication.
+ * 3. Ambil Firebase ID Token.
+ * 4. Validasi koordinat GPS.
+ * 5. Kirim permintaan ke backend attendanceApi.
+ * 6. Terima hasil presensi dan informasi denda.
+ *
+ * Identitas mahasiswa tidak dipercaya dari client.
+ * Backend mengambil UID dan profil mahasiswa sendiri.
  */
 export async function submitPracticumAttendance(
   input: SubmitAttendanceInput,
 ): Promise<SubmitAttendanceResponse> {
-  const { scheduleId, studentId, studentName, nim, locationValidation } = input;
+  const {
+    scheduleId,
+    locationValidation,
+  } = input;
 
   if (!scheduleId?.trim()) {
     throw new Error('ID jadwal praktikum tidak valid.');
   }
 
-  // Validasi lokasi client-side jika disertakan
-  if (locationValidation) {
-    if (!locationValidation.isWithinRadius) {
-      throw new Error(
-        'Presensi ditolak: Posisi perangkat berada di luar radius laboratorium yang diizinkan.',
-      );
-    }
-  }
-
-  // Identitas Firebase Auth
-  const effectiveStudentId = getSafeAuthUid();
-
-  if (!effectiveStudentId?.trim()) {
+  if (!ATTENDANCE_API_URL) {
     throw new Error(
-      'Autentikasi diperlukan. Pengguna belum terautentikasi melalui Firebase Auth.',
+      'API Attendance belum dikonfigurasi. Periksa EXPO_PUBLIC_ATTENDANCE_API_URL.',
     );
   }
+
+  // 1. Firebase Authentication
+  const auth = getSafeFirebaseAuth();
+  const user = auth?.currentUser;
+
+  if (!user) {
+    throw new Error(
+      'Autentikasi diperlukan. Silakan login kembali.',
+    );
+  }
+
+  const effectiveStudentId = user.uid;
 
   if (isDummyStudentId(effectiveStudentId)) {
     throw new Error(
-      `ID "${effectiveStudentId}" merupakan dummy ID. Presensi Firestore mewajibkan UID autentikasi Firebase yang sah.`,
+      'UID Firebase tidak valid untuk melakukan presensi.',
     );
   }
 
-  const db = getFirestoreDb();
-  const attendanceDocId = `${scheduleId}_${effectiveStudentId}`;
-  const attendanceDocRef = doc(db, ATTENDANCES_COLLECTION, attendanceDocId);
-  const scheduleDocRef = doc(db, SCHEDULES_COLLECTION, scheduleId);
+  // 2. Validasi lokasi
+  if (!locationValidation) {
+    throw new Error(
+      'Lokasi perangkat diperlukan untuk melakukan presensi.',
+    );
+  }
 
-  const localNow = new Date();
-  const dateFormatted = formatIndonesianDate(localNow);
-  const timeFormatted = formatIndonesianTime(localNow);
+  if (!locationValidation.isWithinRadius) {
+    throw new Error(
+      'Presensi ditolak: Posisi perangkat berada di luar radius laboratorium.',
+    );
+  }
 
-  await runTransaction(db, async transaction => {
-    // 1. Baca dokumen jadwal
-    const scheduleSnap = await transaction.get(scheduleDocRef);
-    if (!scheduleSnap.exists()) {
-      throw new Error('Jadwal praktikum tidak ditemukan di Firestore.');
-    }
+  const latitude = Number(locationValidation.latitude);
+  const longitude = Number(locationValidation.longitude);
+  const accuracy = Number(locationValidation.accuracy);
 
-    const scheduleData = scheduleSnap.data() as Record<string, unknown>;
-    const status = String(scheduleData.status ?? 'BELUM_DIBUKA');
-    const enrolledStudents = Array.isArray(scheduleData.enrolledStudents)
-      ? scheduleData.enrolledStudents
-      : [];
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    !Number.isFinite(accuracy) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180 ||
+    accuracy <= 0
+  ) {
+    throw new Error(
+      'Koordinat atau akurasi GPS tidak valid.',
+    );
+  }
 
-    // 2. Validasi status sesi
-    if (status !== 'DIBUKA') {
-      if (status === 'BELUM_DIBUKA') {
-        throw new Error('Presensi gagal: Sesi praktikum belum dibuka oleh asisten.');
-      }
-      throw new Error('Presensi gagal: Sesi praktikum telah ditutup.');
-    }
+  // 3. Ambil Firebase ID Token
+  const token = await user.getIdToken();
 
-    // 3. Validasi keikutsertaan mahasiswa
-    if (!enrolledStudents.includes(effectiveStudentId)) {
-      throw new Error(
-        'Anda tidak terdaftar sebagai peserta praktikum pada sesi ini.',
-      );
-    }
+  if (!token) {
+    throw new Error(
+      'Firebase ID Token tidak tersedia. Silakan login kembali.',
+    );
+  }
 
-    // 4. Validasi presensi ganda di database (ATOMIC CHECK)
-    const existingAttendanceSnap = await transaction.get(attendanceDocRef);
-    if (existingAttendanceSnap.exists()) {
-      throw new Error('Anda sudah melakukan presensi pada sesi ini sebelumnya.');
-    }
-
-    // 5. Simpan dokumen kehadiran
-    transaction.set(attendanceDocRef, {
+  // 4. Kirim ke backend
+  const response = await fetch(ATTENDANCE_API_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
       scheduleId,
-      studentId: effectiveStudentId,
-      studentName: studentName.trim() || 'Praktikan',
-      nim: nim?.trim() || '-',
-      timestamp: serverTimestamp(),
-      date: dateFormatted,
-      status: 'Hadir',
-    });
+      locationValidation: {
+        latitude,
+        longitude,
+        accuracy,
+      },
+    }),
   });
+
+  // 5. Baca respons server
+  const body = await response
+    .json()
+    .catch(() => null) as AttendanceApiResponse | null;
+
+  if (!response.ok || !body?.success) {
+    throw new Error(
+      body?.message ||
+      `Presensi gagal diproses oleh server (${response.status}).`,
+    );
+  }
+
+  // 6. Bentuk respons untuk frontend
+  const serverTimestamp =
+    body.timestamp &&
+    Number.isFinite(Date.parse(body.timestamp))
+      ? new Date(body.timestamp)
+      : new Date();
 
   return {
     success: true,
-    message: `Presensi berhasil dicatat pada pukul ${timeFormatted}.`,
-    timestamp: timeFormatted,
-    attendanceId: attendanceDocId,
+    message:
+      body.message || 'Presensi berhasil dicatat.',
+    timestamp: formatIndonesianTime(serverTimestamp),
+    attendanceId: `${scheduleId}_${effectiveStudentId}`,
+    punctuality: body.punctuality,
+    fineCreated: body.fineCreated ?? false,
+    fineAmount: body.fineAmount ?? 0,
   };
 }
 
 /**
- * Berlangganan daftar presensi real-time untuk satu sesi (digunakan asisten).
+ * Berlangganan daftar presensi real-time untuk satu sesi.
+ * Digunakan asisten praktikum.
  */
 export function subscribeToScheduleAttendances(
   scheduleId: string,
@@ -214,9 +305,12 @@ export function subscribeToScheduleAttendances(
   }
 
   const db = getSafeFirestoreDb();
+
   if (!db) {
     onData([]);
-    onError('Cloud Firestore belum siap. Gunakan Development Build Android/iOS.');
+    onError(
+      'Cloud Firestore belum siap. Gunakan Development Build Android/iOS.',
+    );
     return () => undefined;
   }
 
@@ -228,43 +322,53 @@ export function subscribeToScheduleAttendances(
   return onSnapshot(
     attendancesQuery,
     snapshot => {
-      const records: AttendanceRecordItem[] = snapshot.docs.map(itemDoc => {
-        const raw = itemDoc.data() as Record<string, unknown>;
-        const { timeStr, dateStr } = parseFirestoreTimestampToString(
-          raw.timestamp,
-          String(raw.date ?? ''),
-        );
+      const records: AttendanceRecordItem[] =
+        snapshot.docs.map(itemDoc => {
+          const raw = itemDoc.data() as Record<string, unknown>;
 
-        return {
-          id: itemDoc.id,
-          scheduleId: String(raw.scheduleId ?? ''),
-          studentId: String(raw.studentId ?? ''),
-          studentName: String(raw.studentName ?? 'Mahasiswa'),
-          nim: String(raw.nim ?? '-'),
-          timestamp: timeStr,
-          date: dateStr,
-          status: (raw.status as 'Hadir' | 'Izin' | 'Alfa') || 'Hadir',
-          rawTimestamp: (raw.timestamp as Timestamp) || null,
-        };
-      });
+          const { timeStr, dateStr } =
+            parseFirestoreTimestampToString(
+              raw.timestamp,
+              String(raw.date ?? ''),
+            );
 
-      // Urutkan berdasarkan waktu kehadiran terbaru
+          return {
+            id: itemDoc.id,
+            scheduleId: String(raw.scheduleId ?? ''),
+            studentId: String(raw.studentId ?? ''),
+            studentName: String(raw.studentName ?? 'Mahasiswa'),
+            nim: String(raw.nim ?? '-'),
+            timestamp: timeStr,
+            date: dateStr,
+            status:
+              (raw.status as 'Hadir' | 'Izin' | 'Alfa') ||
+              'Hadir',
+            rawTimestamp: (raw.timestamp as Timestamp) || null,
+          };
+        });
+
+      // Urutkan berdasarkan waktu kehadiran terbaru.
       records.sort((a, b) => {
         const timeA = a.rawTimestamp?.toMillis?.() ?? 0;
         const timeB = b.rawTimestamp?.toMillis?.() ?? 0;
+
         return timeB - timeA;
       });
 
       onData(records);
     },
     error => {
-      onError(error.message || 'Gagal memuat rekap presensi dari Firestore.');
+      onError(
+        error.message ||
+        'Gagal memuat rekap presensi dari Firestore.',
+      );
     },
   );
 }
 
 /**
- * Berlangganan status presensi satu praktikan pada satu sesi tertentu.
+ * Berlangganan status presensi satu praktikan
+ * pada satu sesi tertentu.
  */
 export function subscribeToStudentAttendanceForSchedule(
   scheduleId: string,
@@ -278,14 +382,22 @@ export function subscribeToStudentAttendanceForSchedule(
   }
 
   const db = getSafeFirestoreDb();
+
   if (!db) {
     onData(null);
-    onError('Cloud Firestore belum siap. Gunakan Development Build Android/iOS.');
+    onError(
+      'Cloud Firestore belum siap. Gunakan Development Build Android/iOS.',
+    );
     return () => undefined;
   }
 
   const attendanceDocId = `${scheduleId}_${studentId}`;
-  const attendanceDocRef = doc(db, ATTENDANCES_COLLECTION, attendanceDocId);
+
+  const attendanceDocRef = doc(
+    db,
+    ATTENDANCES_COLLECTION,
+    attendanceDocId,
+  );
 
   return onSnapshot(
     attendanceDocRef,
@@ -296,10 +408,12 @@ export function subscribeToStudentAttendanceForSchedule(
       }
 
       const raw = snapshot.data() as Record<string, unknown>;
-      const { timeStr, dateStr } = parseFirestoreTimestampToString(
-        raw.timestamp,
-        String(raw.date ?? ''),
-      );
+
+      const { timeStr, dateStr } =
+        parseFirestoreTimestampToString(
+          raw.timestamp,
+          String(raw.date ?? ''),
+        );
 
       onData({
         id: snapshot.id,
@@ -309,12 +423,17 @@ export function subscribeToStudentAttendanceForSchedule(
         nim: String(raw.nim ?? '-'),
         timestamp: timeStr,
         date: dateStr,
-        status: (raw.status as 'Hadir' | 'Izin' | 'Alfa') || 'Hadir',
+        status:
+          (raw.status as 'Hadir' | 'Izin' | 'Alfa') ||
+          'Hadir',
         rawTimestamp: (raw.timestamp as Timestamp) || null,
       });
     },
     error => {
-      onError(error.message || 'Gagal memeriksa status presensi mahasiswa.');
+      onError(
+        error.message ||
+        'Gagal memeriksa status presensi mahasiswa.',
+      );
     },
   );
 }
@@ -330,14 +449,19 @@ export function subscribeToStudentHistory(
 ): () => void {
   if (!studentUid?.trim()) {
     onData([]);
-    onError('UID praktikan tidak tersedia. Silakan login kembali.');
+    onError(
+      'UID praktikan tidak tersedia. Silakan login kembali.',
+    );
     return () => undefined;
   }
 
   const db = getSafeFirestoreDb();
+
   if (!db) {
     onData([]);
-    onError('Cloud Firestore belum siap. Gunakan Development Build Android/iOS.');
+    onError(
+      'Cloud Firestore belum siap. Gunakan Development Build Android/iOS.',
+    );
     return () => undefined;
   }
 
@@ -349,56 +473,80 @@ export function subscribeToStudentHistory(
   return onSnapshot(
     historyQuery,
     snapshot => {
-      const records: AttendanceRecordItem[] = snapshot.docs.map(itemDoc => {
-        const raw = itemDoc.data() as Record<string, unknown>;
-        const { timeStr, dateStr } = parseFirestoreTimestampToString(
-          raw.timestamp,
-          String(raw.date ?? ''),
-        );
+      const records: AttendanceRecordItem[] =
+        snapshot.docs.map(itemDoc => {
+          const raw = itemDoc.data() as Record<string, unknown>;
 
-        return {
-          id: itemDoc.id,
-          scheduleId: String(raw.scheduleId ?? ''),
-          studentId: String(raw.studentId ?? ''),
-          studentName: String(raw.studentName ?? ''),
-          nim: String(raw.nim ?? '-'),
-          timestamp: timeStr,
-          date: dateStr,
-          status: (raw.status as 'Hadir' | 'Izin' | 'Alfa') || 'Hadir',
-          rawTimestamp: (raw.timestamp as Timestamp) || null,
-        };
-      });
+          const { timeStr, dateStr } =
+            parseFirestoreTimestampToString(
+              raw.timestamp,
+              String(raw.date ?? ''),
+            );
 
-      // Urutkan dari yang terbaru ke terlama
+          return {
+            id: itemDoc.id,
+            scheduleId: String(raw.scheduleId ?? ''),
+            studentId: String(raw.studentId ?? ''),
+            studentName: String(raw.studentName ?? ''),
+            nim: String(raw.nim ?? '-'),
+            timestamp: timeStr,
+            date: dateStr,
+            status:
+              (raw.status as 'Hadir' | 'Izin' | 'Alfa') ||
+              'Hadir',
+            rawTimestamp: (raw.timestamp as Timestamp) || null,
+          };
+        });
+
+      // Urutkan dari yang terbaru ke terlama.
       records.sort((a, b) => {
         const timeA = a.rawTimestamp?.toMillis?.() ?? 0;
         const timeB = b.rawTimestamp?.toMillis?.() ?? 0;
+
         return timeB - timeA;
       });
 
       onData(records);
     },
     error => {
-      onError(error.message || 'Gagal memuat riwayat presensi praktikan.');
+      onError(
+        error.message ||
+        'Gagal memuat riwayat presensi praktikan.',
+      );
     },
   );
 }
 
 /**
- * Menghitung metrik kehadiran sesi berdasarkan data Firestore aktual.
- * Menghindari fallback angka dummy (misal 20) — jika 0, tetap 0.
- * Membedakan status 'Hadir' dan 'Izin' (mendukung kontrak tugas Fritz).
+ * Menghitung metrik kehadiran sesi berdasarkan
+ * data Firestore aktual.
+ *
+ * Menghindari fallback angka dummy.
+ * Membedakan status Hadir dan Izin.
  */
 export function calculateAttendanceStats(
   totalRegistered: number,
   attendances: AttendanceRecordItem[],
 ): AttendanceStats {
   const registered = Math.max(0, totalRegistered || 0);
-  const hadirCount = attendances.filter(a => a.status === 'Hadir').length;
-  const izinCount = attendances.filter(a => a.status === 'Izin').length;
-  const alfaCount = Math.max(0, registered - hadirCount - izinCount);
+
+  const hadirCount = attendances.filter(
+    a => a.status === 'Hadir',
+  ).length;
+
+  const izinCount = attendances.filter(
+    a => a.status === 'Izin',
+  ).length;
+
+  const alfaCount = Math.max(
+    0,
+    registered - hadirCount - izinCount,
+  );
+
   const attendancePercentage =
-    registered > 0 ? Math.round((hadirCount / registered) * 100) : 0;
+    registered > 0
+      ? Math.round((hadirCount / registered) * 100)
+      : 0;
 
   return {
     totalRegistered: registered,

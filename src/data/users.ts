@@ -1,9 +1,10 @@
+
 /**
  * User types and dummy user data
- * SRS-INF-002: Local dummy data for testing without backend
+ * Sprint 4: Support Aslab, Asprak, and Praktikan roles.
  */
 
-export type UserRole = 'assistant' | 'student';
+export type UserRole = 'aslab' | 'assistant' | 'student';
 
 export interface User {
   id: string;
@@ -12,6 +13,7 @@ export interface User {
   nim?: string;
   email?: string;
   department?: string;
+  courseIds?: string[];
 }
 
 export const DUMMY_USERS: User[] = [
@@ -41,4 +43,3 @@ export const DUMMY_USERS: User[] = [
 ];
 
 export const DEFAULT_USER = DUMMY_USERS[0];
-

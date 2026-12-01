@@ -416,9 +416,8 @@ export async function reviewLeaveRequest(
         }
 
         transaction.update(leaveDocRef, {
-
           status: decision,
-          reviewedBy: reviewerLabel,
+          reviewedBy: effectiveAssistantId,
           reviewedAt: serverTimestamp(),
         });
 

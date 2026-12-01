@@ -617,11 +617,13 @@ export async function updateScopedLaboratory(
  * - Diarsipkan (`active: false`) bila pernah direferensikan jadwal mana pun agar histori & peta lama tetap utuh.
  * - Hard delete (`deleteDoc`) hanya dijalankan bila belum pernah direferensikan oleh jadwal sama sekali.
  */
+
 export async function removeOrArchiveScopedLaboratory(
   laboratoryId: string,
   callerContext?: LaboratoryCallerContext,
 ): Promise<LaboratoryRemovalResult> {
   const cleanId = String(laboratoryId ?? '').trim();
+
   if (!cleanId) {
     throw new Error('ID laboratorium tidak tersedia.');
   }
@@ -629,6 +631,7 @@ export async function removeOrArchiveScopedLaboratory(
   const db = getFirestoreDb();
   const labRef = doc(db, LABORATORIES_COLLECTION, cleanId);
   const labSnap = await getDoc(labRef);
+
   if (!labSnap.exists()) {
     throw new Error('Data laboratorium tidak ditemukan.');
   }
@@ -644,76 +647,66 @@ export async function removeOrArchiveScopedLaboratory(
     );
   }
 
-  const uid = await ensureAslabCourseAccess(lab.courseId, callerContext);
+  const uid = await ensureAslabCourseAccess(
+    lab.courseId,
+    callerContext,
+  );
 
-  // Gabungkan jadwal yang memiliki `courseId` sama maupun jadwal yang merujuk `laboratoryId` secara langsung
-  const [byCourseSnap, byLabIdSnap] = await Promise.all([
-    getDocs(
-      query(
-        collection(db, SCHEDULES_COLLECTION),
-        where('courseId', '==', lab.courseId),
-      ),
+  // Aslab hanya membaca jadwal dari course miliknya.
+  const schedulesSnap = await getDocs(
+    query(
+      collection(db, SCHEDULES_COLLECTION),
+      where('courseId', '==', lab.courseId),
     ),
-    getDocs(
-      query(
-        collection(db, SCHEDULES_COLLECTION),
-        where('laboratoryId', '==', cleanId),
-      ),
-    ),
-  ]);
+  );
 
-  const scheduleMap = new Map<
-    string,
-    Pick<
-      PracticumSchedule,
-      'id' | 'courseName' | 'className' | 'room' | 'laboratoryId' | 'status'
-    >
-  >();
+  const schedules = schedulesSnap.docs.map((docSnap) => {
+    const raw = docSnap.data() as Record<string, unknown>;
 
-  for (const snap of [byCourseSnap, byLabIdSnap]) {
-    for (const docSnap of snap.docs) {
-      if (scheduleMap.has(docSnap.id)) continue;
-      const raw = docSnap.data() as Record<string, unknown>;
-      scheduleMap.set(docSnap.id, {
-        id: docSnap.id,
-        courseName: String(raw.courseName ?? ''),
-        className: String(raw.className ?? ''),
-        room: String(raw.room ?? ''),
-        laboratoryId:
-          typeof raw.laboratoryId === 'string' ? raw.laboratoryId : null,
-        status: (raw.status as PracticumSchedule['status']) ?? 'BELUM_DIBUKA',
-      });
-    }
-  }
+    return {
+      id: docSnap.id,
+      courseName: String(raw.courseName ?? ''),
+      className: String(raw.className ?? ''),
+      room: String(raw.room ?? ''),
+      laboratoryId:
+        typeof raw.laboratoryId === 'string'
+          ? raw.laboratoryId
+          : null,
+      status:
+        (raw.status as PracticumSchedule['status']) ??
+        'BELUM_DIBUKA',
+    };
+  });
 
   const usage = findSchedulesReferencingLaboratory(
     lab,
-    Array.from(scheduleMap.values()),
+    schedules,
   );
-  const decision = decideLaboratoryRemovalStrategy(lab.name, usage);
+
+  const decision = decideLaboratoryRemovalStrategy(
+    lab.name,
+    usage,
+  );
 
   if (decision.action === 'reject_open_session') {
     throw new Error(decision.reason);
   }
 
-  if (decision.action === 'archive') {
-    await updateDoc(labRef, {
-      active: false,
-      updatedBy: uid,
-      updatedAt: serverTimestamp(),
-    });
-    return {
-      mode: 'archived',
-      laboratoryId: cleanId,
-      referencedSchedulesCount: decision.referencedCount,
-    };
-  }
+  // Sprint 4: Aslab menggunakan archive.
+  // Hard delete tidak diperbolehkan melalui client.
+  await updateDoc(labRef, {
+    active: false,
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+  });
 
-  await deleteDoc(labRef);
   return {
-    mode: 'deleted',
+    mode: 'archived',
     laboratoryId: cleanId,
-    referencedSchedulesCount: 0,
+    referencedSchedulesCount:
+      decision.action === 'archive'
+        ? decision.referencedCount
+        : 0,
   };
 }
 

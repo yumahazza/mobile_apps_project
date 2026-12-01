@@ -7,6 +7,8 @@
  *             `onFineCreated`, `onPaymentUpdated`
  */
 
+const { submitAttendanceHandler } = require('./attendanceHandlers');
+
 const {
   onDocumentCreated,
   onDocumentUpdated,
@@ -24,6 +26,12 @@ const {
 } = require('./notificationTriggers');
 const { createMidtransGatewayClient } = require('./paymentGateway');
 const { handlePaymentHttpRequest } = require('./paymentHandlers');
+const {
+  handleMembershipHttpRequest,
+} = require('./membershipHandlers');
+const {
+  handleAslabDashboardHttpRequest,
+} = require('./aslabDashboardHandlers');
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -191,5 +199,65 @@ exports.onPaymentUpdated = onDocumentUpdated(
       type: dispatch.type,
       ...result,
     });
+  },
+);
+
+exports.attendanceApi = onRequest(
+  {
+    region: REGION,
+    cors: true,
+  },
+  async (req, res) => {
+    await submitAttendanceHandler(req, res);
+  },
+);
+
+/*
+ * Laboratory Membership & Aslab Dashboard API.
+ *
+ * Membership:
+ * - GET  /memberships/candidates
+ * - GET  /memberships
+ * - POST /memberships/assign
+ * - POST /memberships/import
+ * - POST /memberships/transfer
+ *
+ * Dashboard:
+ * - GET /aslab/dashboard
+ * - GET /aslab/laboratories
+ */
+exports.membershipsApi = onRequest(
+  {
+    region: REGION,
+    cors: true,
+  },
+  async (req, res) => {
+    const deps = {
+      db: admin.firestore(),
+      auth: admin.auth(),
+      logger,
+    };
+
+    const pathname = new URL(
+      req.url || '/',
+      'http://localhost',
+    ).pathname.replace(/\/+$/, '');
+
+    if (
+      pathname.endsWith('/aslab/dashboard') ||
+      pathname.endsWith('/aslab/laboratories')
+    ) {
+      return handleAslabDashboardHttpRequest(
+        req,
+        res,
+        deps,
+      );
+    }
+
+    return handleMembershipHttpRequest(
+      req,
+      res,
+      deps,
+    );
   },
 );

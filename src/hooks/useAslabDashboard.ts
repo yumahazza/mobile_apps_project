@@ -1,27 +1,78 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getAslabDashboard, type AslabDashboardData } from '@/services/laboratoryMembershipService';
 
-export function useAslabDashboard(courseId: string, period: 'day' | 'week' | 'month', date: string) {
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  getAslabDashboard,
+  type AslabDashboardData,
+} from '@/services/laboratoryMembershipService';
+
+export function useAslabDashboard(
+  courseId: string,
+  period: 'day' | 'week' | 'month',
+  date: string,
+) {
   const [data, setData] = useState<AslabDashboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Mencegah response request lama menimpa data terbaru.
+  const requestIdRef = useRef(0);
+
   const refresh = useCallback(async () => {
-    if (!courseId) { setData(null); setError('Pilih mata kuliah yang dikelola.'); return; }
+    const requestId = ++requestIdRef.current;
+
+    if (!courseId.trim()) {
+      setData(null);
+      setError('Pilih mata kuliah yang dikelola.');
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
+    setLoading(true);
     setRefreshing(true);
+    setError(null);
+
     try {
-      const next = await getAslabDashboard({ courseId, period, date });
+      const next = await getAslabDashboard({
+        courseId,
+        period,
+        date,
+      });
+
+      if (requestId !== requestIdRef.current) return;
+
       setData(next);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Dashboard gagal dimuat.');
+      if (requestId !== requestIdRef.current) return;
+
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Dashboard gagal dimuat.',
+      );
     } finally {
-      setRefreshing(false);
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setRefreshing(false);
+        setLoading(false);
+      }
     }
   }, [courseId, period, date]);
 
-  useEffect(() => { setLoading(true); void refresh(); }, [refresh]);
-  return { data, loading, refreshing, error, refresh };
+  useEffect(() => {
+    void refresh();
+
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, [refresh]);
+
+  return {
+    data,
+    loading,
+    refreshing,
+    error,
+    refresh,
+  };
 }

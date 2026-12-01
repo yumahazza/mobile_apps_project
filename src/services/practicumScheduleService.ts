@@ -1,18 +1,21 @@
+
 /**
  * Birela — Firestore schedule and participant service.
  * Shared contract:
  * schedules/{scheduleId}
- *   courseName, className, room, date, time, status,
+ *   courseName, className, room, laboratoryId, courseId, date, time, startAt, status,
  *   assistantId, assistantName, enrolledStudents[], totalStudents,
  *   createdAt, updatedAt
  *
  * The authenticated Firebase UID (not a dummy/demo ID) is the identity.
  */
+
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   query,
@@ -21,15 +24,74 @@ import {
   where,
   writeBatch,
 } from '@react-native-firebase/firestore';
+
 import {
   getFirestoreDb,
   getSafeFirestoreDb,
 } from '@/services/firebaseClient';
+
 import type { SessionStatus } from '@/data/schedules';
 import { computeWeeklySessionDates } from '@/utils/scheduleDateUtils';
 
 const SCHEDULES_COLLECTION = 'schedules';
 const USERS_COLLECTION = 'users';
+const LABORATORIES_COLLECTION = 'laboratories';
+
+/**
+ * Resolve course scope from the selected laboratory.
+ * This keeps schedules linked to the Aslab course scope without trusting
+ * a courseId supplied independently by the form.
+ */
+async function resolveScheduleCourseId(
+  db: ReturnType<typeof getFirestoreDb>,
+  laboratoryId: string | null,
+): Promise<string | null> {
+  if (!laboratoryId) return null;
+
+  const laboratorySnap = await getDoc(
+    doc(db, LABORATORIES_COLLECTION, laboratoryId),
+  );
+
+  if (!laboratorySnap.exists()) {
+    throw new Error('Laboratorium yang dipilih tidak ditemukan.');
+  }
+
+  const raw = laboratorySnap.data() as Record<string, unknown>;
+  const courseId =
+    typeof raw.courseId === 'string' ? raw.courseId.trim() : '';
+
+  return courseId || null;
+}
+
+/**
+ * Membuat waktu mulai praktikum berdasarkan tanggal dan jam lokal.
+ * Format tanggal: YYYY-MM-DD
+ * Format waktu: HH:mm - HH:mm
+ */
+function buildScheduleStartAt(date: string, time: string): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  const match = time.match(/^(\d{2}):(\d{2})/);
+
+  if (!match) {
+    throw new Error('Waktu mulai jadwal tidak valid.');
+  }
+
+  const startAt = new Date(
+    year,
+    month - 1,
+    day,
+    Number(match[1]),
+    Number(match[2]),
+    0,
+    0,
+  );
+
+  if (Number.isNaN(startAt.getTime())) {
+    throw new Error('Waktu mulai jadwal tidak valid.');
+  }
+
+  return startAt;
+}
 
 export interface PracticumSchedule {
   id: string;
@@ -37,8 +99,10 @@ export interface PracticumSchedule {
   className: string;
   room: string;
   laboratoryId?: string | null;
-  date: string; // YYYY-MM-DD
-  time: string; // HH:mm - HH:mm
+  courseId?: string | null;
+  date: string;
+  time: string;
+  startAt?: unknown;
   status: SessionStatus;
   assistantId: string;
   assistantName: string;
@@ -70,41 +134,74 @@ export interface StudentOption {
 
 export type ScheduleRole = 'assistant' | 'student';
 
-function mapSchedule(id: string, raw: Record<string, unknown>): PracticumSchedule {
-  const rawLabId = typeof raw.laboratoryId === 'string' ? raw.laboratoryId.trim() : '';
-  const rawSeriesId = typeof raw.seriesId === 'string' ? raw.seriesId.trim() : '';
+/**
+ * Mapping Firestore document to PracticumSchedule.
+ */
+function mapSchedule(
+  id: string,
+  raw: Record<string, unknown>,
+): PracticumSchedule {
+  const rawLabId =
+    typeof raw.laboratoryId === 'string'
+      ? raw.laboratoryId.trim()
+      : '';
+
+  const rawSeriesId =
+    typeof raw.seriesId === 'string'
+      ? raw.seriesId.trim()
+      : '';
+
   const rawSessionNumber = Number(raw.sessionNumber);
   const rawTotalSessions = Number(raw.totalSessions);
+
   return {
     id,
     courseName: String(raw.courseName ?? ''),
     className: String(raw.className ?? ''),
     room: String(raw.room ?? ''),
     laboratoryId: rawLabId || null,
+    courseId:
+      typeof raw.courseId === 'string' && raw.courseId.trim()
+        ? raw.courseId.trim()
+        : null,
     date: String(raw.date ?? ''),
     time: String(raw.time ?? ''),
+    startAt: raw.startAt ?? null,
     status: (raw.status as SessionStatus) ?? 'BELUM_DIBUKA',
     assistantId: String(raw.assistantId ?? ''),
     assistantName: String(raw.assistantName ?? ''),
+
     enrolledStudents: Array.isArray(raw.enrolledStudents)
-      ? raw.enrolledStudents.filter((uid): uid is string => typeof uid === 'string')
+      ? raw.enrolledStudents.filter(
+          (uid): uid is string => typeof uid === 'string',
+        )
       : [],
+
     totalStudents: Number(raw.totalStudents ?? 0),
+
     seriesId: rawSeriesId || null,
+
     sessionNumber:
       Number.isInteger(rawSessionNumber) && rawSessionNumber > 0
         ? rawSessionNumber
         : null,
+
     totalSessions:
       Number.isInteger(rawTotalSessions) && rawTotalSessions > 0
         ? rawTotalSessions
         : null,
+
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
 }
 
-export function validateScheduleInput(input: ScheduleInput): string | null {
+/**
+ * Validate schedule input.
+ */
+export function validateScheduleInput(
+  input: ScheduleInput,
+): string | null {
   const trimmedDate = input.date.trim();
   const trimmedTime = input.time.trim();
 
@@ -117,7 +214,10 @@ export function validateScheduleInput(input: ScheduleInput): string | null {
   ];
 
   const missing = required.find(([, value]) => !value.trim());
-  if (missing) return `${missing[0]} wajib diisi.`;
+
+  if (missing) {
+    return `${missing[0]} wajib diisi.`;
+  }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
     return 'Tanggal harus menggunakan format YYYY-MM-DD.';
@@ -126,6 +226,7 @@ export function validateScheduleInput(input: ScheduleInput): string | null {
   const [year, month, day] = trimmedDate.split('-').map(Number);
 
   const parsedDate = new Date(Date.UTC(year, month - 1, day));
+
   if (
     Number.isNaN(parsedDate.getTime()) ||
     parsedDate.getUTCFullYear() !== year ||
@@ -135,20 +236,31 @@ export function validateScheduleInput(input: ScheduleInput): string | null {
     return 'Tanggal tidak valid.';
   }
 
-  const timeMatch = trimmedTime.match(/^([01]\d|2[0-3]):([0-5]\d)\s*-\s*([01]\d|2[0-3]):([0-5]\d)$/);
-  if (!timeMatch) return 'Waktu harus berformat HH:mm - HH:mm.';
+  const timeMatch = trimmedTime.match(
+    /^([01]\d|2[0-3]):([0-5]\d)\s*-\s*([01]\d|2[0-3]):([0-5]\d)$/,
+  );
 
-  const start = Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
-  const end = Number(timeMatch[3]) * 60 + Number(timeMatch[4]);
-  if (end <= start) return 'Waktu selesai harus lebih besar dari waktu mulai.';
+  if (!timeMatch) {
+    return 'Waktu harus berformat HH:mm - HH:mm.';
+  }
+
+  const start =
+    Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
+
+  const end =
+    Number(timeMatch[3]) * 60 + Number(timeMatch[4]);
+
+  if (end <= start) {
+    return 'Waktu selesai harus lebih besar dari waktu mulai.';
+  }
 
   return null;
 }
 
 /**
  * Real-time subscription:
- * - assistant: schedules assigned to the authenticated assistant UID
- * - student: schedules whose enrolledStudents contains the authenticated UID
+ * - assistant: schedules assigned to authenticated assistant UID
+ * - student: schedules containing authenticated UID
  */
 export function subscribeToPracticumSchedules(
   uid: string,
@@ -163,13 +275,17 @@ export function subscribeToPracticumSchedules(
   }
 
   const db = getSafeFirestoreDb();
+
   if (!db) {
     onData([]);
-    onError('Cloud Firestore belum siap. Gunakan Development Build Android/iOS.');
+    onError(
+      'Cloud Firestore belum siap. Gunakan Development Build Android/iOS.',
+    );
     return () => undefined;
   }
 
   const base = collection(db, SCHEDULES_COLLECTION);
+
   const schedulesQuery =
     role === 'assistant'
       ? query(base, where('assistantId', '==', uid))
@@ -180,12 +296,24 @@ export function subscribeToPracticumSchedules(
     snapshot => {
       const schedules = snapshot.docs
         .map(snapshotDoc =>
-          mapSchedule(snapshotDoc.id, snapshotDoc.data() as Record<string, unknown>)
+          mapSchedule(
+            snapshotDoc.id,
+            snapshotDoc.data() as Record<string, unknown>,
+          ),
         )
-        .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+        .sort(
+          (a, b) =>
+            a.date.localeCompare(b.date) ||
+            a.time.localeCompare(b.time),
+        );
+
       onData(schedules);
     },
-    error => onError(error.message || 'Gagal menyinkronkan jadwal dari Firestore.'),
+    error =>
+      onError(
+        error.message ||
+          'Gagal menyinkronkan jadwal dari Firestore.',
+      ),
   );
 }
 
@@ -197,16 +325,26 @@ export interface CreateScheduleSeriesResult {
   seriesId: string;
 }
 
+/**
+ * Create weekly practicum schedule series.
+ */
 export async function createPracticumScheduleSeries(
   input: ScheduleInput,
   assistant: { uid: string; name: string },
   sessionCount: number = 1,
 ): Promise<CreateScheduleSeriesResult> {
   const validationError = validateScheduleInput(input);
-  if (validationError) throw new Error(validationError);
-  if (!assistant.uid) throw new Error('UID asisten tidak tersedia.');
+
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  if (!assistant.uid) {
+    throw new Error('UID asisten tidak tersedia.');
+  }
 
   const normalizedCount = Math.floor(sessionCount);
+
   if (
     !Number.isFinite(normalizedCount) ||
     normalizedCount < 1 ||
@@ -217,130 +355,245 @@ export async function createPracticumScheduleSeries(
     );
   }
 
-  const dates = computeWeeklySessionDates(input.date.trim(), normalizedCount);
+  const dates = computeWeeklySessionDates(
+    input.date.trim(),
+    normalizedCount,
+  );
+
   if (dates.length !== normalizedCount) {
     throw new Error('Tanggal mulai praktikum tidak valid.');
   }
 
   const db = getFirestoreDb();
+
   const enrolledStudents = [...new Set(input.enrolledStudents)];
   const laboratoryId = input.laboratoryId?.trim() || null;
-  const seriesId = `series_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const schedulesCollection = collection(db, SCHEDULES_COLLECTION);
+  const courseId = await resolveScheduleCourseId(db, laboratoryId);
+
+  const seriesId = `series_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+
+  const schedulesCollection = collection(
+    db,
+    SCHEDULES_COLLECTION,
+  );
+
   const batch = writeBatch(db);
   const createdIds: string[] = [];
 
   dates.forEach((sessionDate, index) => {
     const newDocRef = doc(schedulesCollection);
+
     createdIds.push(newDocRef.id);
+
     batch.set(newDocRef, {
       courseName: input.courseName.trim(),
       className: input.className.trim(),
       room: input.room.trim(),
       laboratoryId,
+      courseId,
+
       date: sessionDate,
       time: input.time.trim(),
+
+      // Official practicum start time
+      startAt: buildScheduleStartAt(
+        sessionDate,
+        input.time,
+      ),
+
       status: 'BELUM_DIBUKA',
+
       assistantId: assistant.uid,
-      assistantName: assistant.name.trim() || 'Asisten Praktikum',
+      assistantName:
+        assistant.name.trim() || 'Asisten Praktikum',
+
       enrolledStudents,
       totalStudents: enrolledStudents.length,
+
       seriesId,
       sessionNumber: index + 1,
       totalSessions: normalizedCount,
+
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
   });
 
   await batch.commit();
-  return { createdIds, dates, seriesId };
+
+  return {
+    createdIds,
+    dates,
+    seriesId,
+  };
 }
 
+/**
+ * Create a single practicum schedule.
+ */
 export async function createPracticumSchedule(
   input: ScheduleInput,
   assistant: { uid: string; name: string },
 ): Promise<string> {
   const validationError = validateScheduleInput(input);
-  if (validationError) throw new Error(validationError);
-  if (!assistant.uid) throw new Error('UID asisten tidak tersedia.');
+
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  if (!assistant.uid) {
+    throw new Error('UID asisten tidak tersedia.');
+  }
 
   const db = getFirestoreDb();
+
   const enrolledStudents = [...new Set(input.enrolledStudents)];
   const laboratoryId = input.laboratoryId?.trim() || null;
-  const created = await addDoc(collection(db, SCHEDULES_COLLECTION), {
-    courseName: input.courseName.trim(),
-    className: input.className.trim(),
-    room: input.room.trim(),
-    laboratoryId,
-    date: input.date.trim(),
-    time: input.time.trim(),
-    status: 'BELUM_DIBUKA',
-    assistantId: assistant.uid,
-    assistantName: assistant.name.trim() || 'Asisten Praktikum',
-    enrolledStudents,
-    totalStudents: enrolledStudents.length,
-    seriesId: null,
-    sessionNumber: 1,
-    totalSessions: 1,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  const courseId = await resolveScheduleCourseId(db, laboratoryId);
+
+  const created = await addDoc(
+    collection(db, SCHEDULES_COLLECTION),
+    {
+      courseName: input.courseName.trim(),
+      className: input.className.trim(),
+      room: input.room.trim(),
+      laboratoryId,
+      courseId,
+
+      date: input.date.trim(),
+      time: input.time.trim(),
+
+      startAt: buildScheduleStartAt(
+        input.date,
+        input.time,
+      ),
+
+      status: 'BELUM_DIBUKA',
+
+      assistantId: assistant.uid,
+      assistantName:
+        assistant.name.trim() || 'Asisten Praktikum',
+
+      enrolledStudents,
+      totalStudents: enrolledStudents.length,
+
+      seriesId: null,
+      sessionNumber: 1,
+      totalSessions: 1,
+
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+  );
+
   return created.id;
 }
 
+/**
+ * Update existing practicum schedule.
+ */
 export async function updatePracticumSchedule(
   scheduleId: string,
   input: ScheduleInput,
 ): Promise<void> {
   const validationError = validateScheduleInput(input);
-  if (validationError) throw new Error(validationError);
-  if (!scheduleId) throw new Error('ID jadwal tidak tersedia.');
+
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  if (!scheduleId) {
+    throw new Error('ID jadwal tidak tersedia.');
+  }
 
   const db = getFirestoreDb();
+
   const enrolledStudents = [...new Set(input.enrolledStudents)];
   const laboratoryId = input.laboratoryId?.trim() || null;
-  await updateDoc(doc(db, SCHEDULES_COLLECTION, scheduleId), {
-    courseName: input.courseName.trim(),
-    className: input.className.trim(),
-    room: input.room.trim(),
-    laboratoryId,
-    date: input.date.trim(),
-    time: input.time.trim(),
-    enrolledStudents,
-    totalStudents: enrolledStudents.length,
-    updatedAt: serverTimestamp(),
-  });
+  const courseId = await resolveScheduleCourseId(db, laboratoryId);
+
+  await updateDoc(
+    doc(db, SCHEDULES_COLLECTION, scheduleId),
+    {
+      courseName: input.courseName.trim(),
+      className: input.className.trim(),
+      room: input.room.trim(),
+      laboratoryId,
+      courseId,
+
+      date: input.date.trim(),
+      time: input.time.trim(),
+
+      startAt: buildScheduleStartAt(
+        input.date,
+        input.time,
+      ),
+
+      enrolledStudents,
+      totalStudents: enrolledStudents.length,
+
+      updatedAt: serverTimestamp(),
+    },
+  );
 }
 
-export async function deletePracticumSchedule(scheduleId: string): Promise<void> {
-  if (!scheduleId) throw new Error('ID jadwal tidak tersedia.');
-  await deleteDoc(doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId));
+/**
+ * Delete practicum schedule.
+ */
+export async function deletePracticumSchedule(
+  scheduleId: string,
+): Promise<void> {
+  if (!scheduleId) {
+    throw new Error('ID jadwal tidak tersedia.');
+  }
+
+  await deleteDoc(
+    doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId),
+  );
 }
 
+/**
+ * Update practicum session status.
+ */
 export async function updatePracticumSessionStatus(
   scheduleId: string,
   status: SessionStatus,
 ): Promise<void> {
-  if (!scheduleId) throw new Error('ID jadwal tidak tersedia.');
+  if (!scheduleId) {
+    throw new Error('ID jadwal tidak tersedia.');
+  }
+
   if (status !== 'DIBUKA' && status !== 'SELESAI') {
     throw new Error('Status sesi tidak valid.');
   }
-  await updateDoc(doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId), {
-    status,
-    updatedAt: serverTimestamp(),
-  });
+
+  await updateDoc(
+    doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId),
+    {
+      status,
+      updatedAt: serverTimestamp(),
+    },
+  );
 }
 
-/** Used by the assistant participant roster and the schedule form. */
-export async function getStudentDirectory(): Promise<StudentOption[]> {
+/**
+ * Get student directory.
+ */
+export async function getStudentDirectory(): Promise<
+  StudentOption[]
+> {
   const studentsQuery = query(
     collection(getFirestoreDb(), USERS_COLLECTION),
     where('role', '==', 'student'),
   );
+
   const snapshot = await getDocs(studentsQuery);
+
   return snapshot.docs.map(item => {
     const raw = item.data() as Record<string, unknown>;
+
     return {
       uid: item.id,
       name: String(raw.name ?? raw.displayName ?? 'Mahasiswa'),
@@ -350,16 +603,27 @@ export async function getStudentDirectory(): Promise<StudentOption[]> {
   });
 }
 
-/** Replaces roster atomically from the assistant's selected UID list. */
+/**
+ * Replace participant roster atomically.
+ */
 export async function updatePracticumParticipants(
   scheduleId: string,
   studentUids: string[],
 ): Promise<void> {
-  if (!scheduleId) throw new Error('ID jadwal tidak tersedia.');
-  const enrolledStudents = [...new Set(studentUids.filter(Boolean))];
-  await updateDoc(doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId), {
-    enrolledStudents,
-    totalStudents: enrolledStudents.length,
-    updatedAt: serverTimestamp(),
-  });
+  if (!scheduleId) {
+    throw new Error('ID jadwal tidak tersedia.');
+  }
+
+  const enrolledStudents = [
+    ...new Set(studentUids.filter(Boolean)),
+  ];
+
+  await updateDoc(
+    doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId),
+    {
+      enrolledStudents,
+      totalStudents: enrolledStudents.length,
+      updatedAt: serverTimestamp(),
+    },
+  );
 }

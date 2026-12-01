@@ -1,5 +1,7 @@
+
 import {
   getFirestore as getWebFirestore,
+  connectFirestoreEmulator,
   addDoc,
   collection,
   doc,
@@ -26,11 +28,24 @@ import {
   type QueryConstraint,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
+
 import { getApp } from './firebase-app.web';
+
+let emulatorConnected = false;
 
 export function getFirestore(app?: any): Firestore {
   const targetApp = app ?? getApp();
-  return getWebFirestore(targetApp);
+  const db = getWebFirestore(targetApp);
+
+  if (
+    process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === 'true' &&
+    !emulatorConnected
+  ) {
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    emulatorConnected = true;
+  }
+
+  return db;
 }
 
 export {

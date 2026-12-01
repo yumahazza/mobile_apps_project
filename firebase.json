@@ -17,5 +17,21 @@
   "react-native": {
     "messaging_auto_init_enabled": true,
     "messaging_android_notification_channel_id": "practicum_updates"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "functions": {
+      "port": 5001
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    },
+    "singleProjectMode": true
   }
 }
