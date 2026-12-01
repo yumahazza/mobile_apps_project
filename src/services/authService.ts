@@ -1,13 +1,13 @@
 
 import {
-  getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from '@react-native-firebase/auth';
 
+import { getFirebaseAuth, getFirestoreDb } from '@/services/firebaseClient';
+
 import {
-  getFirestore,
   collection,
   doc,
   setDoc,
@@ -44,13 +44,13 @@ export async function registerWithEmail(
   }
 
   const credential = await createUserWithEmailAndPassword(
-    getAuth(),
+    getFirebaseAuth(),
     normalizedEmail,
     password,
   );
 
   const uid = credential.user.uid;
-  const userRef = doc(collection(getFirestore(), 'users'), uid);
+  const userRef = doc(collection(getFirestoreDb(), 'users'), uid);
 
   try {
     await setDoc(userRef, {
@@ -81,21 +81,21 @@ export async function signInWithEmail(
   password: string,
 ): Promise<void> {
   await signInWithEmailAndPassword(
-    getAuth(),
+    getFirebaseAuth(),
     email.trim().toLowerCase(),
     password,
   );
 }
 
 export async function signOut(): Promise<void> {
-  await firebaseSignOut(getAuth());
+  await firebaseSignOut(getFirebaseAuth());
 }
 
 export async function getUserProfile(
   uid: string,
 ): Promise<User> {
   const userRef = doc(
-    collection(getFirestore(), 'users'),
+    collection(getFirestoreDb(), 'users'),
     uid,
   );
 

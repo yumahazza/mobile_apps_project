@@ -16,7 +16,8 @@
   ],
   "react-native": {
     "messaging_auto_init_enabled": true,
-    "messaging_android_notification_channel_id": "practicum_updates"
+    "messaging_android_notification_channel_id": "practicum_updates",
+    "android_bypass_emulator_url_remap": true
   },
   "emulators": {
     "auth": {
