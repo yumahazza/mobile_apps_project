@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -156,13 +157,14 @@ export const AuthScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.card}>
-            {/* Clean Academic Brand Emblem (ref: assets/references/image13.jpg) */}
-            <View style={styles.brandMark}>
-              <Ionicons
-                name="school-outline"
-                size={22}
-                color={APP_COLORS.durantaYellow}
+            {/* LABMATE identity — branding only; keep the existing login layout. */}
+            <View style={styles.brandHeader}>
+              <Image
+                source={require('@/assets/images/icon.png')}
+                style={styles.brandMark}
+                resizeMode="cover"
               />
+              <Text style={styles.brandName}>LABMATE</Text>
             </View>
 
             <Text style={styles.title}>
@@ -409,14 +411,22 @@ const styles = StyleSheet.create({
     padding: APP_SPACING.xxl,
     gap: 8,
   },
+  brandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: APP_SPACING.xs,
+  },
   brandMark: {
     width: 46,
     height: 46,
     borderRadius: 14,
-    backgroundColor: APP_COLORS.intergalactic,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.xs,
+  },
+  brandName: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 17,
+    letterSpacing: 1.1,
+    color: APP_COLORS.inkPrimary,
   },
   title: {
     fontFamily: APP_FONTS.bold,
