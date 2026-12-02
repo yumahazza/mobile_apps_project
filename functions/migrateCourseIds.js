@@ -1,10 +1,28 @@
 
+const fs = require('node:fs');
 const admin = require('firebase-admin');
 
+function loadAdminCredential() {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    return admin.credential.cert(
+      JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON),
+    );
+  }
+
+  const credentialPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  if (credentialPath && fs.existsSync(credentialPath)) {
+    return admin.credential.cert(
+      JSON.parse(fs.readFileSync(credentialPath, 'utf8')),
+    );
+  }
+
+  // Supports local Google Application Default Credentials when configured.
+  return admin.credential.applicationDefault();
+}
+
 admin.initializeApp({
-  credential: admin.credential.cert(
-    require('./serviceAccountKey.json')
-  ),
+  credential: loadAdminCredential(),
+  projectId: 'ppk-praktikum-2a6ab',
 });
 
 const db = admin.firestore();

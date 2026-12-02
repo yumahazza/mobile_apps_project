@@ -30,6 +30,7 @@ import {
   getSafeFirebaseAuth,
   getSafeFirestoreDb,
 } from '@/services/firebaseClient';
+import { ATTENDANCE_API_URL as PRODUCTION_ATTENDANCE_API_URL } from '@/services/firebaseEndpoints';
 
 import type {
   AttendanceLocationValidation,
@@ -39,9 +40,7 @@ import type {
 
 const ATTENDANCES_COLLECTION = 'attendances';
 
-const ATTENDANCE_API_URL = String(
-  process.env.EXPO_PUBLIC_ATTENDANCE_API_URL ?? '',
-).replace(/\/+$/, '');
+const ATTENDANCE_API_URL = PRODUCTION_ATTENDANCE_API_URL;
 
 export interface SubmitAttendanceInput {
   scheduleId: string;

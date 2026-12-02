@@ -5,6 +5,8 @@ import { View, StyleSheet } from 'react-native';
 import { useApp } from '@/context/AppContext';
 import { useLaboratories } from '@/hooks/useLaboratories';
 
+import { BottomNavigation } from '@/components/BottomNavigation';
+
 import {
   commitLaboratoryBulkImport,
   normalizeLaboratoryName,
@@ -53,6 +55,40 @@ const VALID_ASLAB_SCREENS = new Set<AslabScreenName>([
   'Profile',
   'Notifications',
 ]);
+
+// ROOT TAB ASLAB
+const ASLAB_ROOT_TABS = new Set<AslabScreenName>([
+  'AslabDashboard',
+  'LaboratoryManagement',
+  'LaboratoryMembers',
+  'Profile',
+]);
+
+// MENENTUKAN TAB AKTIF
+function getAslabTab(
+  screen: AslabScreenName,
+): AslabScreenName | null {
+  switch (screen) {
+    case 'AslabDashboard':
+    case 'AslabHome':
+    case 'AslabFinance':
+      return 'AslabDashboard';
+
+    case 'LaboratoryManagement':
+    case 'LaboratoryImport':
+      return 'LaboratoryManagement';
+
+    case 'LaboratoryMembers':
+    case 'MemberImport':
+      return 'LaboratoryMembers';
+
+    case 'Profile':
+      return 'Profile';
+
+    default:
+      return null;
+  }
+}
 
 // NORMALISASI ROUTE
 function normalizeAslabScreen(screen: string): AslabScreenName {
@@ -180,9 +216,21 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
           current.params?.courseId ?? defaultCourseId,
         );
 
+        const previousTab = [...previous]
+          .reverse()
+          .map((entry) =>
+            getAslabTab(normalizeAslabScreen(entry.screen)),
+          )
+          .find(
+            (tab): tab is AslabScreenName => tab !== null,
+          ) ?? 'AslabDashboard';
+
         const nextParams = {
           courseId: currentCourseId,
           ...(target.params ?? {}),
+          ...(nextScreen === 'Notifications'
+            ? { fromTab: previousTab }
+            : {}),
         };
 
         return [
@@ -213,6 +261,21 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
     currentEntry.screen,
   );
 
+  // MENENTUKAN TAB NAVBAR AKTIF
+  const previousTab = [...history.slice(0, -1)]
+    .reverse()
+    .map((entry) =>
+      getAslabTab(normalizeAslabScreen(entry.screen)),
+    )
+    .find(
+      (tab): tab is AslabScreenName => tab !== null,
+    );
+
+  const activeTab =
+    getAslabTab(currentScreen) ??
+    previousTab ??
+    'AslabDashboard';
+
   // PARAMETER SCREEN
   const entryCourseId = String(
     currentEntry.params?.courseId ?? '',
@@ -226,9 +289,7 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
 
   const resolvedParams = {
     ...(currentEntry.params ?? {}),
-
     courseId: resolvedCourseId,
-
     canGoBack: history.length > 1,
   };
 
@@ -248,15 +309,23 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
           typeof params?.courseId === 'string'
             ? params.courseId
             : resolvedParams.courseId,
-
         ...params,
       };
 
-      // DASHBOARD ADALAH ROOT NAVIGATION
-      if (targetScreen === 'AslabDashboard') {
+      // SIMPAN TAB ASAL SAAT MEMBUKA NOTIFIKASI
+      const finalParams =
+        targetScreen === 'Notifications'
+          ? {
+              ...nextParams,
+              fromTab: activeTab,
+            }
+          : nextParams;
+
+      // ROOT TAB: RESET NAVIGATION STACK
+      if (ASLAB_ROOT_TABS.has(targetScreen)) {
         setHistory([
           {
-            screen: 'AslabDashboard',
+            screen: targetScreen,
             params: nextParams,
           },
         ]);
@@ -273,7 +342,7 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
             ...previous.slice(0, -1),
             {
               screen: targetScreen,
-              params: nextParams,
+              params: finalParams,
             },
           ];
         }
@@ -282,7 +351,7 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
           ...previous,
           {
             screen: targetScreen,
-            params: nextParams,
+            params: finalParams,
           },
         ];
       });
@@ -307,6 +376,7 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
 
   return (
     <View style={styles.container}>
+
       {/* DASHBOARD */}
       {currentScreen === 'AslabDashboard' && (
         <AslabDashboardScreen
@@ -376,6 +446,19 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
           navigation={navigation}
         />
       )}
+
+      {/* NAVBAR TERPUSAT UNTUK SEMUA HALAMAN ASLAB KECUALI PROFIL.
+          Profil sudah merender BottomNavigation secara internal. */}
+      {currentScreen !== 'Profile' && (
+        <BottomNavigation
+          role={activeRole}
+          activeTab={activeTab}
+          onTabChange={(tabKey) =>
+            navigation.navigate(tabKey)
+          }
+        />
+      )}
+
     </View>
   );
 };

@@ -52,3 +52,7 @@ example
 *.jpg
 *.jpeg
 *.png
+# Firebase Admin private credentials (never commit/share)
+/functions/serviceAccountKey.json
+/functions/*firebase-adminsdk*.json
+/functions/.env

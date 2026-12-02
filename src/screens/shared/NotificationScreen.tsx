@@ -586,6 +586,7 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
       Boolean(pushRegistration.error)
     );
 
+  // TAB ASLAB MENGIKUTI HALAMAN ASAL
   return (
     <SafeAreaView
       style={styles.safeArea}
@@ -742,19 +743,21 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
         )}
       </ScrollView>
 
-      <BottomNavigation
-        role={activeRole}
-        activeTab={
-          isAslab
-            ? 'AslabDashboard'
-            : isAssistant
+      {/* NAVBAR UNTUK ASPRAK DAN PRAKTIKAN */}
+      {/* ASLAB MENGGUNAKAN NAVBAR DARI ASLABSTACK */}
+      {!isAslab ? (
+        <BottomNavigation
+          role={activeRole}
+          activeTab={
+            isAssistant
               ? 'AssistantHome'
               : 'StudentHome'
-        }
-        onTabChange={(tabKey) =>
-          navigation.navigate(tabKey)
-        }
-      />
+          }
+          onTabChange={(tabKey) =>
+            navigation.navigate(tabKey)
+          }
+        />
+      ) : null}
     </SafeAreaView>
   );
 };
