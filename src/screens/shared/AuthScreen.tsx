@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -159,6 +160,24 @@ export const AuthScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.card}>
+            {/* LABMATE identity — branding only; keep the existing login layout. */}
+            <View style={styles.brandHeader}>
+              <Image
+                source={require('@/assets/images/icon.png')}
+                style={styles.brandMark}
+                resizeMode="cover"
+              />
+              <Text style={styles.brandName}>LABMATE</Text>
+            </View>
+
+            <Text style={styles.title}>
+              {isRegister ? 'Daftar Akun' : 'Presensi Praktikum'}
+            </Text>
+            <Text style={styles.description}>
+              {isRegister
+                ? 'Lengkapi data akun praktikan untuk mengikuti sesi laboratorium.'
+                : 'Masuk dengan akun praktikan atau asisten terdaftar.'}
+            </Text>
             {/* Brand Emblem + Title Header */}
             <View style={styles.brandHeaderRow}>
               <View style={styles.brandMark}>
@@ -390,182 +409,173 @@ export const AuthScreen: React.FC = () => {
   );
 };
 
-const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    screen: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-      justifyContent: 'center',
-      paddingHorizontal: APP_SPACING.lg,
-      paddingVertical: APP_SPACING.xl,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 420,
-      alignSelf: 'center',
-      backgroundColor: colors.white,
-      borderRadius: APP_RADIUS.modal,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: APP_SPACING.xxl,
-      gap: 8,
-    },
-    brandHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: APP_SPACING.md,
-      marginBottom: APP_SPACING.sm,
-    },
-    brandMark: {
-      width: 48,
-      height: 48,
-      flexShrink: 0,
-      borderRadius: 14,
-      backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    brandTextCol: {
-      flex: 1,
-      minWidth: 0,
-    },
-    title: {
-      fontFamily: APP_FONTS.extraBold,
-      fontSize: 20,
-      lineHeight: 26,
-      color: colors.inkPrimary,
-      letterSpacing: -0.3,
-    },
-    description: {
-      fontFamily: APP_FONTS.regular,
-      fontSize: 12,
-      color: colors.textSecondary,
-      lineHeight: 17,
-      marginTop: 2,
-    },
-    label: {
-      fontFamily: APP_FONTS.monoBold,
-      fontSize: 11,
-      letterSpacing: 0.5,
-      textTransform: 'uppercase',
-      color: colors.inkPrimary,
-      marginTop: 6,
-    },
-    input: {
-      fontFamily: APP_FONTS.regular,
-      minHeight: 48,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: APP_RADIUS.md,
-      paddingHorizontal: 14,
-      fontSize: 14,
-      color: colors.inkPrimary,
-      backgroundColor: colors.surfaceSubtle,
-    },
-    inputFocused: {
-      borderColor: colors.primary,
-      borderWidth: 1.5,
-      backgroundColor: colors.white,
-    },
-    passwordWrapper: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 48,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: APP_RADIUS.md,
-      backgroundColor: colors.surfaceSubtle,
-      paddingLeft: 14,
-      paddingRight: 4,
-    },
-    passwordInput: {
-      flex: 1,
-      fontFamily: APP_FONTS.regular,
-      fontSize: 14,
-      color: colors.inkPrimary,
-      minHeight: 46,
-    },
-    eyeButton: {
-      width: 44,
-      height: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    errorBox: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: APP_SPACING.sm,
-      backgroundColor: colors.errorSoft,
-      borderWidth: 1,
-      borderColor: colors.dangerBorder,
-      borderRadius: APP_RADIUS.md,
-      padding: APP_SPACING.md,
-      marginTop: 6,
-    },
-    error: {
-      flex: 1,
-      fontFamily: APP_FONTS.medium,
-      color: colors.dangerText,
-      fontSize: 13,
-      lineHeight: 19,
-    },
-    primaryButton: {
-      minHeight: 52,
-      borderRadius: APP_RADIUS.lg,
-      backgroundColor: colors.accent,
-      borderWidth: 1.5,
-      borderColor: colors.accentInk,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 12,
-    },
-    secondaryButton: {
-      minHeight: 48,
-      borderRadius: APP_RADIUS.lg,
-      backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    disabledButton: {
-      opacity: 0.45,
-    },
-    pressed: {
-      opacity: 0.82,
-    },
-    primaryButtonText: {
-      fontFamily: APP_FONTS.bold,
-      color: colors.accentInk,
-      fontSize: 15,
-    },
-    secondaryButtonText: {
-      fontFamily: APP_FONTS.bold,
-      color: colors.white,
-      fontSize: 14,
-    },
-    dividerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: APP_SPACING.sm,
-      marginVertical: 6,
-    },
-    dividerLine: {
-      flex: 1,
-      height: 1,
-      backgroundColor: colors.divider,
-    },
-    dividerText: {
-      fontFamily: APP_FONTS.monoRegular,
-      fontSize: 11,
-      textTransform: 'uppercase',
-      letterSpacing: 0.6,
-      color: colors.textMuted,
-    },
-  });
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: APP_COLORS.background,
+  },
+  screen: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: APP_SPACING.lg,
+    paddingVertical: APP_SPACING.xl,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+    backgroundColor: APP_COLORS.white,
+    borderRadius: APP_RADIUS.modal,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    padding: APP_SPACING.xxl,
+    gap: 8,
+  },
+  brandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: APP_SPACING.xs,
+  },
+  brandMark: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+  },
+  brandName: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 17,
+    letterSpacing: 1.1,
+    color: APP_COLORS.inkPrimary,
+  },
+  title: {
+    fontFamily: APP_FONTS.bold,
+    fontSize: 23,
+    lineHeight: 30,
+    color: APP_COLORS.inkPrimary,
+    letterSpacing: -0.3,
+  },
+  description: {
+    fontFamily: APP_FONTS.regular,
+    fontSize: 13,
+    color: APP_COLORS.textSecondary,
+    lineHeight: 19,
+    marginBottom: APP_SPACING.sm,
+  },
+  label: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 13,
+    color: APP_COLORS.inkPrimary,
+    marginTop: 4,
+  },
+  input: {
+    fontFamily: APP_FONTS.regular,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    borderRadius: APP_RADIUS.md,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    color: APP_COLORS.inkPrimary,
+    backgroundColor: APP_COLORS.surfaceSubtle,
+  },
+  inputFocused: {
+    borderColor: APP_COLORS.primary,
+    borderWidth: 1.5,
+    backgroundColor: APP_COLORS.white,
+  },
+  passwordWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    borderRadius: APP_RADIUS.md,
+    backgroundColor: APP_COLORS.surfaceSubtle,
+    paddingLeft: 14,
+    paddingRight: 4,
+  },
+  passwordInput: {
+    flex: 1,
+    fontFamily: APP_FONTS.regular,
+    fontSize: 14,
+    color: APP_COLORS.inkPrimary,
+    minHeight: 46,
+  },
+  eyeButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: APP_SPACING.sm,
+    backgroundColor: APP_COLORS.errorSoft,
+    borderWidth: 1,
+    borderColor: APP_COLORS.dangerBorder,
+    borderRadius: APP_RADIUS.md,
+    padding: APP_SPACING.md,
+    marginTop: 6,
+  },
+  error: {
+    flex: 1,
+    fontFamily: APP_FONTS.medium,
+    color: APP_COLORS.dangerText,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  primaryButton: {
+    minHeight: 52,
+    borderRadius: APP_RADIUS.lg,
+    backgroundColor: APP_COLORS.durantaYellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  secondaryButton: {
+    minHeight: 48,
+    borderRadius: APP_RADIUS.lg,
+    backgroundColor: APP_COLORS.tetsuKon,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  primaryButtonText: {
+    fontFamily: APP_FONTS.bold,
+    color: APP_COLORS.tetsuKon,
+    fontSize: 15,
+  },
+  secondaryButtonText: {
+    fontFamily: APP_FONTS.bold,
+    color: APP_COLORS.white,
+    fontSize: 14,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: APP_SPACING.sm,
+    marginVertical: 6,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: APP_COLORS.divider,
+  },
+  dividerText: {
+    fontFamily: APP_FONTS.medium,
+    fontSize: 12,
+    color: APP_COLORS.textMuted,
+  },
+});
 
 export default AuthScreen;
