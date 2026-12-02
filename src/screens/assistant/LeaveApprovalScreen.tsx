@@ -19,6 +19,7 @@ import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useScheduleLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
 import { reviewLeaveRequest } from '@/services/leaveRequestService';
 import type { LeaveRequestItem, LeaveRequestStatus } from '@/types/leaveRequest';
+import { LeaveClassificationBadge } from '@/components/LeaveClassificationBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -265,9 +266,15 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
 
         <View style={styles.listHeaderRow}>
           <Text style={styles.sectionTitle}>Daftar Pengajuan</Text>
-          {leavesLoading && (
-            <ActivityIndicator size="small" color={APP_COLORS.primary} />
-          )}
+          <View style={styles.headerRightGroup}>
+            {leavesLoading && (
+              <ActivityIndicator size="small" color={APP_COLORS.primary} />
+            )}
+            <View style={styles.aiBadgePill}>
+              <Ionicons name="sparkles" size={11} color={APP_COLORS.primary} />
+              <Text style={styles.aiBadgePillText}>AI Klasifikasi</Text>
+            </View>
+          </View>
         </View>
 
         {leavesError ? (
@@ -316,6 +323,18 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
                   <View style={styles.reasonBox}>
                     <Text style={styles.reasonLabel}>Alasan Izin</Text>
                     <Text style={styles.reasonText}>“{item.reason}”</Text>
+                  </View>
+
+                  <View style={styles.aiClassificationBox}>
+                    <LeaveClassificationBadge
+                      classification={item.aiClassification}
+                      aiStatus={item.aiStatus}
+                      urgency={item.aiUrgency}
+                      size="sm"
+                    />
+                    {item.aiSummary ? (
+                      <Text style={styles.aiSummaryText}>{item.aiSummary}</Text>
+                    ) : null}
                   </View>
 
                   {item.reviewedBy ? (
@@ -616,6 +635,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: APP_COLORS.inkPrimary,
     lineHeight: 20,
+  },
+  headerRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  aiBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: APP_COLORS.softBlue,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: APP_RADIUS.pill,
+  },
+  aiBadgePillText: {
+    fontFamily: APP_FONTS.semiBold,
+    fontSize: 11,
+    color: APP_COLORS.primary,
+  },
+  aiClassificationBox: {
+    gap: 5,
+    marginBottom: APP_SPACING.xs,
+  },
+  aiSummaryText: {
+    fontFamily: APP_FONTS.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: APP_COLORS.textSecondary,
   },
   reviewedByText: {
     fontFamily: APP_FONTS.medium,

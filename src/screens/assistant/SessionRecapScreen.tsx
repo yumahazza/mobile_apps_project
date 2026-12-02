@@ -14,6 +14,8 @@ import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
 import { useScheduleFeedbacks } from '@/hooks/useRealtimeFeedback';
+import { useScheduleLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
+import { LeaveClassificationBadge } from '@/components/LeaveClassificationBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
@@ -77,6 +79,12 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
     loading: feedbacksLoading,
     error: feedbacksError,
   } = useScheduleFeedbacks(currentSchedule?.id);
+
+  const {
+    leaveRequests,
+    loading: leavesLoading,
+    error: leavesError,
+  } = useScheduleLeaveRequests(currentSchedule?.id);
 
   const filteredAttendanceLogs = useMemo(() => {
     if (!searchQuery.trim()) return attendances;
@@ -373,6 +381,82 @@ export const SessionRecapScreen: React.FC<SessionRecapScreenProps> = ({
                       </Pressable>
                     );
                   })}
+                </View>
+              )}
+            </View>
+
+            {/* Pengajuan Izin + AI Klasifikasi */}
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>Pengajuan Izin</Text>
+                <View style={styles.aiBadgePill}>
+                  <Ionicons name="sparkles" size={11} color={APP_COLORS.primary} />
+                  <Text style={styles.aiBadgePillText}>AI Klasifikasi</Text>
+                </View>
+              </View>
+
+              {leavesError ? (
+                <EmptyState
+                  icon="alert-circle-outline"
+                  title="Gagal Memuat Izin"
+                  description={leavesError}
+                />
+              ) : leavesLoading ? (
+                <View style={styles.messageStateCompact}>
+                  <ActivityIndicator size="small" color={APP_COLORS.primary} />
+                  <Text style={styles.messageStateText}>Memuat izin...</Text>
+                </View>
+              ) : leaveRequests.length === 0 ? (
+                <EmptyState
+                  icon="document-text-outline"
+                  title="Belum Ada Pengajuan Izin"
+                  description="Pengajuan izin praktikan beserta klasifikasi AI pada sesi ini akan tampil di sini."
+                />
+              ) : (
+                <View style={styles.feedbackList}>
+                  {leaveRequests.map((leave) => (
+                    <Pressable
+                      key={leave.id}
+                      onPress={() =>
+                        navigation.navigate('LeaveApproval', {
+                          scheduleId: currentSchedule.id,
+                        })
+                      }
+                      style={({ pressed }) => [
+                        styles.feedbackCard,
+                        pressed && styles.pressed,
+                      ]}>
+                      <View style={styles.feedbackCardHeader}>
+                        <View style={styles.feedbackAuthorCol}>
+                          <Text style={styles.feedbackAuthorName}>
+                            {leave.studentName}
+                          </Text>
+                          <Text style={styles.feedbackDateText}>
+                            NIM {leave.nim} · {leave.createdAt}
+                          </Text>
+                        </View>
+                        <StatusBadge status={leave.status} size="sm" />
+                      </View>
+
+                      <Text style={styles.feedbackCommentText}>
+                        “{leave.reason}”
+                      </Text>
+
+                      <View style={styles.leaveRecapAiRow}>
+                        <LeaveClassificationBadge
+                          classification={leave.aiClassification}
+                          aiStatus={leave.aiStatus}
+                          urgency={leave.aiUrgency}
+                          size="sm"
+                        />
+                        {leave.aiSummary ? (
+                          <Text style={styles.leaveRecapAiSummary}>
+                            {leave.aiSummary}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  ))}
                 </View>
               )}
             </View>
@@ -805,6 +889,16 @@ const styles = StyleSheet.create({
     color: APP_COLORS.inkPrimary,
     lineHeight: 20,
     marginTop: 4,
+  },
+  leaveRecapAiRow: {
+    marginTop: APP_SPACING.sm,
+    gap: 4,
+  },
+  leaveRecapAiSummary: {
+    fontFamily: APP_FONTS.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: APP_COLORS.textSecondary,
   },
 });
 
