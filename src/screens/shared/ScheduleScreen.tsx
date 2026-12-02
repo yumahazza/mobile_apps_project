@@ -49,7 +49,6 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -788,12 +787,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     dayCountPill: {
       backgroundColor: colors.accentAlt,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: APP_RADIUS.pill,
-      ...getRetroShadow(colors.inkPrimary, 2),
     },
     dayCountText: {
       fontFamily: APP_FONTS.monoBold,
@@ -809,23 +805,22 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
     },
     list: {
-      gap: APP_SPACING.md,
+      gap: APP_SPACING.sm,
     },
     scheduleCard: {
       padding: APP_SPACING.lg,
       borderRadius: APP_RADIUS.card,
       backgroundColor: colors.white,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     scheduleCardTint: {
       backgroundColor: colors.nordicBreeze,
-      borderColor: colors.inkPrimary,
+      borderColor: colors.nordicBreeze,
     },
     scheduleCardViolet: {
       backgroundColor: colors.lightViolet,
-      borderColor: colors.inkPrimary,
+      borderColor: colors.lightViolet,
     },
     cardTop: {
       flexDirection: 'row',

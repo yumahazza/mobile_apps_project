@@ -11,7 +11,6 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -176,20 +175,17 @@ const createStyles = (colors: ThemeColors) =>
     card: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       overflow: 'hidden',
       paddingBottom: APP_SPACING.md,
       marginBottom: APP_SPACING.lg,
-      ...getRetroShadow(colors.inkPrimary, 3),
     },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.primary,
-      borderBottomWidth: 2,
-      borderBottomColor: colors.inkPrimary,
       paddingHorizontal: APP_SPACING.md,
       paddingVertical: 10,
       marginBottom: APP_SPACING.md,

@@ -18,7 +18,6 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
 } from '@/constants/theme';
 
 export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'outline' | 'ghost';
@@ -76,8 +75,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
           container: {
             backgroundColor: colors.accent,
             borderColor: colors.accentInk,
-            borderWidth: 2,
-            ...getRetroShadow(colors.accentInk, 2),
+            borderWidth: 1.5,
           },
           text: {
             color: colors.accentInk,
@@ -87,9 +85,8 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.primary,
-            borderColor: colors.inkPrimary,
-            borderWidth: 2,
-            ...getRetroShadow(colors.inkPrimary, 2),
+            borderColor: colors.primary,
+            borderWidth: 1,
           },
           text: {
             color: colors.white,
@@ -99,9 +96,8 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.surfaceSecondary,
-            borderColor: colors.inkPrimary,
-            borderWidth: 2,
-            ...getRetroShadow(colors.inkPrimary, 2),
+            borderColor: colors.border,
+            borderWidth: 1,
           },
           text: {
             color: colors.inkPrimary,
@@ -111,9 +107,8 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.danger,
-            borderColor: colors.inkPrimary,
-            borderWidth: 2,
-            ...getRetroShadow(colors.inkPrimary, 2),
+            borderColor: colors.dangerText,
+            borderWidth: 1,
           },
           text: {
             color: colors.white,
@@ -123,9 +118,8 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
         return {
           container: {
             backgroundColor: colors.white,
-            borderColor: colors.inkPrimary,
-            borderWidth: 2,
-            ...getRetroShadow(colors.inkPrimary, 2),
+            borderColor: colors.border,
+            borderWidth: 1,
           },
           text: {
             color: colors.inkPrimary,
@@ -262,7 +256,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.82,
-    transform: [{ translateX: 1.5 }, { translateY: 1.5 }],
   },
   contentRow: {
     flexDirection: 'row',

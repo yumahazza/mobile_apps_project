@@ -1,12 +1,11 @@
 /**
  * Design tokens and theme definitions aligned with DSG.md (Default, Rose, Fence, Celtic).
- * Typography: Bricolage Grotesque (display/CTA/angka) + Plus Jakarta Sans (body/UI).
- * Visual style: Tactile Neo-Editorial (Retro-Modern Halus).
+ * Typography: Bricolage Grotesque (display/CTA/angka) + Plus Jakarta Sans (body/UI) + Space Mono.
  */
 
 import '@/global.css';
 
-import { Platform, type ViewStyle } from 'react-native';
+import { Platform } from 'react-native';
 import {
   APP_THEME_IDS,
   APP_THEME_OPTIONS,
@@ -105,15 +104,15 @@ export const APP_SPACING = {
 } as const;
 
 export const APP_RADIUS = {
-  sm: 6,
-  md: 8,
-  card: 8,
-  lg: 8,
-  hero: 10,
-  xl: 10,
-  modal: 10,
-  dock: 14,
-  pill: 6,
+  sm: 8,
+  md: 12,
+  card: 16,
+  lg: 16,
+  hero: 20,
+  xl: 20,
+  modal: 20,
+  dock: 30,
+  pill: 999,
 } as const;
 
 export const APP_TYPOGRAPHY = {
@@ -185,32 +184,6 @@ export const APP_TYPOGRAPHY = {
     lineHeight: 18,
   },
 } as const;
-
-export function getRetroShadow(
-  shadowColor: string,
-  offset: 2 | 3 | 4 = 3,
-): ViewStyle {
-  const androidEdge = offset === 4 ? 4.5 : offset === 3 ? 3.5 : 2.5;
-  return (
-    Platform.select<ViewStyle>({
-      ios: {
-        shadowColor,
-        shadowOffset: { width: offset, height: offset },
-        shadowOpacity: 1,
-        shadowRadius: 0,
-      },
-      android: {
-        borderBottomWidth: androidEdge,
-        borderRightWidth: androidEdge,
-        elevation: offset === 4 ? 4 : offset === 3 ? 3 : 2,
-      },
-      web: {
-        boxShadow: `${offset}px ${offset}px 0px ${shadowColor}`,
-      } as ViewStyle,
-      default: {},
-    }) ?? {}
-  );
-}
 
 export const APP_SHADOWS = {
   card: Platform.select({

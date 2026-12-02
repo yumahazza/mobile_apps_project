@@ -11,8 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
 import {
   APP_FONTS,
-  APP_RADIUS,
-  getRetroShadow,
+  APP_SHADOWS,
   type ThemeColors,
 } from '@/constants/theme';
 import { UserRole } from '@/data/users';
@@ -117,7 +116,9 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
         styles.dockWrapper,
         { paddingBottom: bottomClearance + 4 },
       ]}>
-      <View accessibilityRole="tablist" style={styles.floatingDock}>
+      <View
+        accessibilityRole="tablist"
+        style={[styles.floatingDock, APP_SHADOWS.modal]}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
           const icon = isActive ? tab.activeIconName : tab.iconName;
@@ -171,19 +172,18 @@ const createStyles = (colors: ThemeColors) =>
     dockWrapper: {
       paddingHorizontal: 16,
       paddingTop: 8,
-      backgroundColor: 'transparent',
+      backgroundColor: colors.background,
     },
     floatingDock: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.navbarDock,
-      borderRadius: APP_RADIUS.dock,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderRadius: 30,
+      borderWidth: 1,
+      borderColor: colors.navbarDockBorder,
       paddingVertical: 8,
       paddingHorizontal: 10,
-      ...getRetroShadow(colors.inkPrimary, 3),
     },
     tabButton: {
       flex: 1,
@@ -195,16 +195,14 @@ const createStyles = (colors: ThemeColors) =>
     },
     iconCircle: {
       width: 38,
-      height: 36,
-      borderRadius: 10,
+      height: 38,
+      borderRadius: 19,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'transparent',
     },
     iconCircleActive: {
       backgroundColor: colors.navbarActive,
-      borderWidth: 1.5,
-      borderColor: colors.accentInk,
     },
     tabLabel: {
       fontFamily: APP_FONTS.monoRegular,

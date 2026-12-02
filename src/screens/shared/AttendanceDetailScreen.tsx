@@ -22,7 +22,6 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -196,10 +195,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: APP_SPACING.lg,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.heroBg,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 4),
     },
     avatarCircle: {
       width: 60,

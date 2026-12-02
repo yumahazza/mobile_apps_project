@@ -15,7 +15,7 @@ import { useAppTheme } from '@/context/ThemeContext';
 import {
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
+  APP_SHADOWS,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -45,10 +45,8 @@ export const Card: React.FC<CardProps> = ({
 
   const cardStyle: ViewStyle = {
     padding,
-    borderWidth: 2,
-    borderColor: colors.inkPrimary,
+    borderColor: highlighted ? colors.primary : colors.border,
     backgroundColor: colors.white,
-    ...getRetroShadow(colors.inkPrimary, highlighted ? 4 : 3),
   };
 
   const content = (
@@ -67,6 +65,7 @@ export const Card: React.FC<CardProps> = ({
         accessibilityLabel={accessibilityLabel}
         style={({ pressed }) => [
           styles.container,
+          APP_SHADOWS.card,
           cardStyle,
           pressed && styles.pressed,
           style,
@@ -77,7 +76,7 @@ export const Card: React.FC<CardProps> = ({
   }
 
   return (
-    <View style={[styles.container, cardStyle, style]}>
+    <View style={[styles.container, APP_SHADOWS.card, cardStyle, style]}>
       {content}
     </View>
   );
@@ -87,13 +86,11 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     container: {
       borderRadius: APP_RADIUS.card,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
       overflow: 'hidden',
     },
     pressed: {
       opacity: 0.9,
-      transform: [{ translateX: 1.5 }, { translateY: 1.5 }],
     },
     header: {
       marginBottom: APP_SPACING.md,

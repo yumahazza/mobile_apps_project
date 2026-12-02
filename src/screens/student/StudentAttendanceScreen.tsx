@@ -43,7 +43,6 @@ import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   APP_FONTS,
   APP_RADIUS,
-  getRetroShadow,
   APP_SPACING,
   APP_SHADOWS,
   type ThemeColors,
@@ -747,11 +746,8 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.heroBg,
       borderRadius: APP_RADIUS.hero,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
       padding: APP_SPACING.xl,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -761,8 +757,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     heroClassPill: {
       backgroundColor: colors.heroSurfaceSoft,
-      borderWidth: 1,
-      borderColor: colors.heroBorderSoft,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: APP_RADIUS.pill,

@@ -12,9 +12,7 @@ import { useAppTheme } from '@/context/ThemeContext';
 import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
 import {
   APP_FONTS,
-  APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -131,7 +129,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     headerWrapper: {
-      backgroundColor: 'transparent',
+      backgroundColor: colors.background,
       width: '100%',
       paddingTop: Platform.OS === 'ios' ? 6 : 10,
       paddingBottom: 10,
@@ -173,17 +171,15 @@ const createStyles = (colors: ThemeColors) =>
     circleButton: {
       width: 44,
       height: 44,
-      borderRadius: APP_RADIUS.hero,
+      borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.white,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
-      ...getRetroShadow(colors.inkPrimary, 2),
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     pressed: {
-      opacity: 0.78,
-      transform: [{ translateX: 1 }, { translateY: 1 }],
+      opacity: 0.72,
     },
     notificationDot: {
       position: 'absolute',

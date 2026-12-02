@@ -20,8 +20,8 @@ import { confirmAction, showMessage } from '@/services/dialogService';
 import {
   APP_FONTS,
   APP_RADIUS,
+  APP_SHADOWS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -98,7 +98,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.profileCard}>
+        <View style={[styles.profileCard, APP_SHADOWS.card]}>
           <View style={styles.avatarCircle}>
             <Text style={styles.avatarInitial}>{initials}</Text>
           </View>
@@ -303,7 +303,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         animationType="fade"
         onRequestClose={() => setActiveModal(null)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
             <Text style={styles.modalTitle}>Informasi Akun</Text>
 
             <View style={styles.infoModalList}>
@@ -356,7 +356,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         animationType="fade"
         onRequestClose={() => setActiveModal(null)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
             <Text style={styles.modalTitle}>Pengaturan</Text>
             <Text style={styles.modalSub}>
               Pilih tampilan tema aplikasi dan informasi sistem.
@@ -442,10 +442,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: APP_SPACING.lg,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.primary,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.lg,
-      ...getRetroShadow(colors.inkPrimary, 4),
     },
     avatarCircle: {
       width: 68,
@@ -494,19 +491,17 @@ const createStyles = (colors: ThemeColors) =>
     menuList: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       overflow: 'hidden',
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 3),
     },
     logoutCard: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
       overflow: 'hidden',
-      ...getRetroShadow(colors.inkPrimary, 3),
     },
     menuItem: {
       flexDirection: 'row',
@@ -546,8 +541,8 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 3,
       borderRadius: APP_RADIUS.pill,
       backgroundColor: colors.accentAlt,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.infoBorder,
     },
     themePreviewChipText: {
       fontFamily: APP_FONTS.monoBold,
@@ -559,10 +554,8 @@ const createStyles = (colors: ThemeColors) =>
     menuIconBox: {
       width: 34,
       height: 34,
-      borderRadius: APP_RADIUS.md,
+      borderRadius: 10,
       backgroundColor: colors.accent,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,
@@ -596,10 +589,9 @@ const createStyles = (colors: ThemeColors) =>
       maxWidth: 400,
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.modal,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       padding: APP_SPACING.xl,
-      ...getRetroShadow(colors.inkPrimary, 4),
     },
     modalTitle: {
       fontFamily: APP_FONTS.bold,
@@ -635,18 +627,17 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       borderRadius: APP_RADIUS.card,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       backgroundColor: colors.surfaceSubtle,
       paddingHorizontal: APP_SPACING.md,
       paddingVertical: 14,
       gap: 8,
     },
     themeTileActive: {
-      borderColor: colors.inkPrimary,
-      borderWidth: 2,
+      borderColor: colors.primary,
+      borderWidth: 1.5,
       backgroundColor: colors.softBlue,
-      ...getRetroShadow(colors.inkPrimary, 2),
     },
     themeTileName: {
       fontFamily: APP_FONTS.bold,

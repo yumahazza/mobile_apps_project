@@ -55,7 +55,7 @@ export const PaymentToneBadge: React.FC<PaymentToneBadgeProps> = ({
         styles.badge,
         {
           backgroundColor: palette.bg,
-          borderColor: colors.inkPrimary,
+          borderColor: palette.border,
         },
       ]}
     >
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: APP_RADIUS.pill,
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignSelf: 'flex-start',
   },
   badgeText: {

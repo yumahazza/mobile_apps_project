@@ -24,7 +24,6 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -335,13 +334,12 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: APP_SPACING.md,
       borderRadius: APP_RADIUS.md,
       backgroundColor: colors.white,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
-      ...getRetroShadow(colors.inkPrimary, 2),
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     financeQuickBtnAlert: {
       backgroundColor: colors.notOpenedSoft,
-      borderColor: colors.inkPrimary,
+      borderColor: colors.warningBorder,
     },
     financeQuickLabel: {
       fontFamily: APP_FONTS.bold,
@@ -351,7 +349,7 @@ const createStyles = (colors: ThemeColors) =>
     financeBadge: {
       minWidth: 20,
       height: 20,
-      borderRadius: APP_RADIUS.pill,
+      borderRadius: 10,
       paddingHorizontal: 5,
       backgroundColor: colors.notOpened,
       alignItems: 'center',
@@ -366,13 +364,12 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.white,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       borderRadius: APP_RADIUS.md,
       paddingHorizontal: APP_SPACING.md,
       height: 48,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 2),
     },
     searchInput: {
       flex: 1,
@@ -394,14 +391,12 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 6,
       borderRadius: APP_RADIUS.pill,
       backgroundColor: colors.white,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     chipActive: {
       backgroundColor: colors.primary,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
-      ...getRetroShadow(colors.inkPrimary, 2),
+      borderColor: colors.primary,
     },
     chipText: {
       fontFamily: APP_FONTS.semiBold,
@@ -440,12 +435,11 @@ const createStyles = (colors: ThemeColors) =>
       padding: APP_SPACING.lg,
       borderRadius: APP_RADIUS.card,
       backgroundColor: colors.white,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
-      ...getRetroShadow(colors.inkPrimary, 3),
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     historyCardLatest: {
-      borderColor: colors.inkPrimary,
+      borderColor: colors.primary,
     },
     historyRow: {
       flexDirection: 'row',

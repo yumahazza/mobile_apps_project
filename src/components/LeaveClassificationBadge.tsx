@@ -68,7 +68,6 @@ export const LeaveClassificationBadge: React.FC<LeaveClassificationBadgeProps> =
         styles.container,
         {
           backgroundColor,
-          borderColor: colors.inkPrimary,
           paddingVertical: isSmall ? 4 : 5,
           paddingHorizontal: isSmall ? 8 : 10,
         },
@@ -94,7 +93,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: APP_RADIUS.pill,
-    borderWidth: 1.5,
     gap: 5,
     alignSelf: 'flex-start',
   },

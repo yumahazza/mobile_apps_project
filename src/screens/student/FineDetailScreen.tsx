@@ -23,7 +23,6 @@ import {
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
@@ -324,7 +323,7 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
             {(() => {
               const fineMeta = getFineStatusMeta(fine.status);
               return (
-                <View style={styles.heroCard}>
+                <View style={[styles.heroCard, APP_SHADOWS.card]}>
                   <View style={styles.heroTopRow}>
                     <PaymentToneBadge
                       label={fineMeta.label}
@@ -537,11 +536,10 @@ const createStyles = (colors: ThemeColors) =>
     heroCard: {
       backgroundColor: colors.surface,
       borderRadius: APP_RADIUS.hero,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       padding: APP_SPACING.lg,
       gap: APP_SPACING.xs,
-      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',

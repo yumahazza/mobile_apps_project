@@ -31,7 +31,6 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
-  getRetroShadow,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -377,10 +376,7 @@ const createStyles = (colors: ThemeColors) =>
       padding: APP_SPACING.xl,
       borderRadius: APP_RADIUS.hero,
       backgroundColor: colors.heroBg,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
       marginBottom: APP_SPACING.md,
-      ...getRetroShadow(colors.inkPrimary, 4),
     },
     heroTopRow: {
       flexDirection: 'row',
@@ -398,8 +394,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     classPill: {
       backgroundColor: colors.heroSurfaceSoft,
-      borderWidth: 1,
-      borderColor: colors.heroBorderSoft,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: APP_RADIUS.pill,
@@ -426,11 +420,10 @@ const createStyles = (colors: ThemeColors) =>
     infoPanel: {
       backgroundColor: colors.white,
       borderRadius: APP_RADIUS.card,
-      borderWidth: 2,
-      borderColor: colors.inkPrimary,
+      borderWidth: 1,
+      borderColor: colors.border,
       marginBottom: APP_SPACING.lg,
       overflow: 'hidden',
-      ...getRetroShadow(colors.inkPrimary, 3),
     },
     infoRow: {
       flexDirection: 'row',
@@ -445,10 +438,8 @@ const createStyles = (colors: ThemeColors) =>
     infoIconBox: {
       width: 34,
       height: 34,
-      borderRadius: APP_RADIUS.md,
-      backgroundColor: colors.accent,
-      borderWidth: 1.5,
-      borderColor: colors.inkPrimary,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: APP_SPACING.md,
