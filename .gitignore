@@ -74,7 +74,9 @@ ui-debug.log
 pubsub-debug.log
 
 # Files excluded from GitHub
-/docs/
+/docs/*
+!/docs/SETUP_AND_INSTALLATION.md
+!/docs/ENVIRONMENT_CONFIGURATION.md
 /CHANGELOG_INTEGRATION.md
 /google-services.example.json
 
