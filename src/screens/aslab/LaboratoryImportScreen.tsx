@@ -291,7 +291,7 @@ export const LaboratoryImportScreen: React.FC<LaboratoryImportScreenProps> = ({
       <View style={styles.stepSection}>
         <Text style={styles.sectionTitle}>2. Template & File CSV</Text>
         <Text style={styles.sectionHint}>
-          Kolom wajib: laboratoryCode, name, building, floor, latitude, longitude, radius, gracePeriodMinutes, fineAmount.
+          Kolom wajib: laboratoryCode, name, building, floor, latitude, longitude, radius. Grace period dan nominal denda diatur melalui kebijakan presensi global Aslab.
         </Text>
 
         <View style={styles.actionRow}>

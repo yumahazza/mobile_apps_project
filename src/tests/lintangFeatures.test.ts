@@ -1,5 +1,5 @@
 /**
- * Lintang — Unit & Integration Logic Tests for Sprint 2 & Sprint 3
+ * Lintang â€” Unit & Integration Logic Tests for Sprint 2 & Sprint 3
  *
  * Menguji seluruh aturan bisnis modul Lintang:
  * SPRINT 2:
@@ -64,9 +64,9 @@ export async function runLintangTests(): Promise<{
   function assert(name: string, condition: boolean, detail?: string) {
     results.push({ name, success: condition, detail });
     if (!condition) {
-      console.error(`❌ FAILED: ${name} - ${detail || ''}`);
+      console.error(`âŒ FAILED: ${name} - ${detail || ''}`);
     } else {
-      console.log(`✅ PASSED: ${name}`);
+      console.log(`âœ… PASSED: ${name}`);
     }
   }
 
@@ -199,7 +199,7 @@ export async function runLintangTests(): Promise<{
   );
 
   // ==========================================
-  // SPRINT 3 — 22 MANDATORY ATTENDANCE SCENARIOS
+  // SPRINT 3 â€” 22 MANDATORY ATTENDANCE SCENARIOS
   // ==========================================
 
   const sampleLab: LaboratoryLocation = {
@@ -220,6 +220,7 @@ export async function runLintangTests(): Promise<{
     sampleLab.latitude,
     sampleLab.longitude,
     sampleLab.radius,
+    10,
   );
   assert(
     'Scenario 1: Mahasiswa dalam radius laboratorium yang valid',
@@ -235,6 +236,7 @@ export async function runLintangTests(): Promise<{
     sampleLab.latitude,
     sampleLab.longitude,
     sampleLab.radius,
+    10,
   );
   assert(
     'Scenario 2: Mahasiswa di luar radius laboratorium',
@@ -242,24 +244,28 @@ export async function runLintangTests(): Promise<{
     `Actual: distance=${sc2.distanceMeters}m, within=${sc2.isWithinRadius}`,
   );
 
-  // Scenario 3: Mahasiswa tepat di batas radius laboratorium (boundary condition)
-  // Buat kasus persis di batas jarak == radius
+  // Scenario 3: Mahasiswa berada tepat di lokasi laboratorium
   const boundaryDist = calculateHaversineDistance(
     sampleLab.latitude,
     sampleLab.longitude,
     sampleLab.latitude,
     sampleLab.longitude,
   );
+
   const sc3 = validateAttendanceRadius(
     sampleLab.latitude,
     sampleLab.longitude,
     sampleLab.latitude,
     sampleLab.longitude,
-    0.1, // radius sangat kecil namun distance = 0 <= 0.1
+    0.1,
+    10,
   );
+
   assert(
-    'Scenario 3: Mahasiswa tepat di batas radius laboratorium (boundary distance <= radius)',
-    sc3.isWithinRadius === true && sc3.distanceMeters === 0,
+    'Scenario 3: Mahasiswa tepat di lokasi laboratorium',
+    sc3.isWithinRadius === true &&
+      sc3.distanceMeters === boundaryDist &&
+      boundaryDist <= 0.1,
     `Actual: distance=${sc3.distanceMeters}m, radius=0.1m`,
   );
 

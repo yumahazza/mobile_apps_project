@@ -1,7 +1,6 @@
 import { useApp } from '@/context/AppContext';
 import { AssistantScreenName, NavigationProp } from '@/navigation/navigationTypes';
 import { AssistantHomeScreen } from '@/screens/assistant/AssistantHomeScreen';
-import { LaboratoryManagementScreen } from '@/screens/assistant/LaboratoryManagementScreen';
 import { LeaveApprovalScreen } from '@/screens/assistant/LeaveApprovalScreen';
 import { SessionControlScreen } from '@/screens/assistant/SessionControlScreen';
 import { SessionRecapScreen } from '@/screens/assistant/SessionRecapScreen';
@@ -133,9 +132,6 @@ export const AssistantStack: React.FC = () => {
       )}
       {currentScreen === 'LeaveApproval' && (
         <LeaveApprovalScreen navigation={navigation} />
-      )}
-      {currentScreen === 'LaboratoryManagement' && (
-        <LaboratoryManagementScreen navigation={navigation} />
       )}
     </View>
   );

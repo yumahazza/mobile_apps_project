@@ -27,6 +27,7 @@ import {
 } from '@/services/leaveRequestService';
 import { Card } from '@/components/Card';
 import { CustomButton } from '@/components/CustomButton';
+import { LeaveClassificationBadge } from '@/components/LeaveClassificationBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
@@ -242,6 +243,14 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
                 <Text style={styles.alreadySubmittedDesc}>
                   Pengajuan sudah tercatat untuk {currentSchedule.courseName}.
                 </Text>
+                <View style={styles.aiBadgeRow}>
+                  <LeaveClassificationBadge
+                    classification={existingLeaveForSelected.aiClassification}
+                    aiStatus={existingLeaveForSelected.aiStatus}
+                    urgency={existingLeaveForSelected.aiUrgency}
+                    size="sm"
+                  />
+                </View>
               </View>
             ) : isSessionFinished ? (
               <View style={styles.alreadySubmittedBox}>
@@ -378,6 +387,15 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
 
                   <View style={styles.leaveReasonBox}>
                     <Text style={styles.leaveReasonText}>“{item.reason}”</Text>
+                  </View>
+
+                  <View style={styles.aiBadgeRow}>
+                    <LeaveClassificationBadge
+                      classification={item.aiClassification}
+                      aiStatus={item.aiStatus}
+                      urgency={item.aiUrgency}
+                      size="sm"
+                    />
                   </View>
 
                   <Text style={styles.reviewerText}>
@@ -655,6 +673,9 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: APP_FONTS.medium,
       fontSize: 12,
       color: colors.textSecondary,
+    },
+    aiBadgeRow: {
+      marginTop: APP_SPACING.sm,
     },
   });
 

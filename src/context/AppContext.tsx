@@ -13,23 +13,29 @@ import React, {
   useEffect,
   ReactNode,
 } from 'react';
-
 import { Platform } from 'react-native';
 
 import {
-  getAuth,
   onAuthStateChanged,
 } from '@react-native-firebase/auth';
+
+import { getFirebaseAuth } from '@/services/firebaseClient';
 
 import {
   getUserProfile,
   signOut,
 } from '@/services/authService';
 import {
+  displayForegroundNotification,
   removeUserFcmToken,
   setupUserPushNotifications,
   type PushNotificationSessionHandle,
 } from '@/services/pushNotificationService';
+import {
+  markNotificationAsRead,
+  subscribeToUserNotifications,
+} from '@/services/notificationHistoryService';
+import { createNotificationDeduplicator } from '@/services/notificationTriggerRules';
 import type {
   PushNotificationPayload,
   PushRegistrationState,
@@ -113,6 +119,7 @@ export interface AppContextType {
   pendingNotificationPayload: PushNotificationPayload | null;
   refreshPushRegistration: () => void;
   dismissForegroundNotification: () => void;
+  openForegroundNotification: () => void;
   clearPendingNotificationPayload: () => void;
 
   // Reset
@@ -213,6 +220,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   const [pendingNotificationPayload, setPendingNotificationPayload] =
     useState<PushNotificationPayload | null>(null);
   const pushSessionRef = useRef<PushNotificationSessionHandle | null>(null);
+  const bannerDeduplicatorRef = useRef(createNotificationDeduplicator());
 
   // Existing local demo data
   const [schedules, setSchedules] =
@@ -252,7 +260,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
       if (!isMounted) return;
 
       try {
-        const auth = getAuth();
+        const auth = getFirebaseAuth();
         const authUnsubscribe = onAuthStateChanged(
           auth,
           async (firebaseUser) => {
@@ -363,7 +371,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         setPushRegistration(nextState);
       },
       onForegroundMessage: (payload) => {
-        setLatestForegroundNotification(payload);
+        if (bannerDeduplicatorRef.current.shouldProcess(payload)) {
+          setLatestForegroundNotification(payload);
+        }
       },
       onNotificationOpened: (payload) => {
         setPendingNotificationPayload(payload);
@@ -379,6 +389,62 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
       }
     };
   }, [isAuthenticated, activeUser.id, pushRetryCount]);
+
+  // Fallback banner real-time dari koleksi Firestore `notifications` (agar Web & perangkat tanpa FCM token tetap mendapat banner live)
+  useEffect(() => {
+    if (!isAuthenticated || !activeUser.id) {
+      bannerDeduplicatorRef.current.clear();
+      return undefined;
+    }
+
+    let initialized = false;
+    const seenDocIds = new Set<string>();
+
+    const unsubscribe = subscribeToUserNotifications(
+      activeUser.id,
+      (items) => {
+        if (!initialized) {
+          items.forEach((item) => seenDocIds.add(item.id));
+          initialized = true;
+          return;
+        }
+
+        const newestUnread = items.find(
+          (item) => !item.readAt && !seenDocIds.has(item.id),
+        );
+        items.forEach((item) => seenDocIds.add(item.id));
+
+        if (!newestUnread) return;
+
+        const payload: PushNotificationPayload = {
+          id: newestUnread.id,
+          title: newestUnread.title,
+          body: newestUnread.body,
+          type: newestUnread.type,
+          relatedId: newestUnread.relatedId,
+          scheduleId: newestUnread.scheduleId,
+          fineId: newestUnread.fineId,
+          paymentId: newestUnread.paymentId,
+          eventKey: newestUnread.eventKey,
+          recipientUid: newestUnread.recipientUid,
+        };
+
+        if (bannerDeduplicatorRef.current.shouldProcess(payload)) {
+          setLatestForegroundNotification(payload);
+          if (Platform.OS === 'web') {
+            void displayForegroundNotification(payload);
+          }
+        }
+      },
+      () => {
+        // Abaikan error listener banner agar UI tetap berjalan normal.
+      },
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [isAuthenticated, activeUser.id]);
 
   const effectivePushRegistration: PushRegistrationState =
     isAuthenticated && activeUser.id
@@ -401,6 +467,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 
   const dismissForegroundNotification = (): void => {
     setLatestForegroundNotification(null);
+  };
+
+  const openForegroundNotification = (): void => {
+    if (!latestForegroundNotification) return;
+    const payload = latestForegroundNotification;
+    setLatestForegroundNotification(null);
+    if (payload.id) {
+      void markNotificationAsRead(payload.id);
+    }
+    setPendingNotificationPayload(payload);
   };
 
   const clearPendingNotificationPayload = (): void => {
@@ -652,6 +728,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         pendingNotificationPayload: effectivePendingNotificationPayload,
         refreshPushRegistration,
         dismissForegroundNotification,
+        openForegroundNotification,
         clearPendingNotificationPayload,
 
         // Reset

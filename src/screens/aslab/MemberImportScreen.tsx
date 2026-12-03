@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '@/context/AppContext';
 import { AppHeader } from '@/components/AppHeader';
 import { BulkImportPreview } from '@/components/BulkImportPreview';
 import { CustomButton } from '@/components/CustomButton';
@@ -125,8 +126,24 @@ interface Props {
 export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-
-  const courseId = String(navigation.params?.courseId ?? '');
+  const { activeUser } = useApp();
+  const availableCourseIds = useMemo(
+    () => (Array.isArray(activeUser.courseIds) ? activeUser.courseIds.filter(Boolean) : []),
+    [activeUser.courseIds],
+  );
+  const paramCourseId = String(navigation.params?.courseId ?? '').trim();
+  const [selectedCourseId, setSelectedCourseId] = useState(
+    paramCourseId || availableCourseIds[0] || '',
+  );
+  const courseId = useMemo(() => {
+    if (
+      selectedCourseId &&
+      (availableCourseIds.length === 0 || availableCourseIds.includes(selectedCourseId))
+    ) {
+      return selectedCourseId;
+    }
+    return paramCourseId || availableCourseIds[0] || '';
+  }, [availableCourseIds, paramCourseId, selectedCourseId]);
   const [role, setRole] = useState<MemberRole>('student');
   const schema = schemas[role];
   const validator = useMemo(() => makeValidator(role), [role]);
@@ -170,7 +187,10 @@ export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
         })),
       });
       return ready.map((item, i) => {
-        const remote = response.outcomes.find((o) => o.rowIndex === i);
+        const expectedRowIndex = i + 1;
+        const remote = response.outcomes.find(
+          (o) => o.rowIndex === expectedRowIndex,
+        );
         return {
           localId: item.localId,
           success: Boolean(remote?.success),
@@ -194,6 +214,42 @@ export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
 
   const headerControls = (
     <View style={styles.controlCard}>
+      {/* Pemilih Mata Kuliah bila > 1 */}
+      {availableCourseIds.length > 1 ? (
+        <View style={styles.courseScopeWrap}>
+          <Text style={styles.courseScopeLabel}>Mata Kuliah Cakupan</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.courseChipRow}>
+            {availableCourseIds.map((id) => {
+              const active = id === courseId;
+              return (
+                <Pressable
+                  key={id}
+                  disabled={importer.submitting}
+                  onPress={() => {
+                    setSelectedCourseId(id);
+                    importer.reset();
+                  }}
+                  style={[
+                    styles.courseChip,
+                    active && styles.courseChipActive,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.courseChipText,
+                      active && styles.courseChipTextActive,
+                    ]}>
+                    {id}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
       {/* Mode Switcher: Praktikan vs Asprak */}
       <View style={styles.tabsTrack} accessibilityRole="tablist">
         {(['student', 'asprak'] as const).map((r) => {
@@ -329,6 +385,39 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       padding: APP_SPACING.lg,
       gap: APP_SPACING.md,
+    },
+    courseScopeWrap: {
+      gap: APP_SPACING.xs,
+    },
+    courseScopeLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    courseChipRow: {
+      gap: APP_SPACING.sm,
+    },
+    courseChip: {
+      minHeight: 38,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.xs,
+      borderRadius: APP_RADIUS.pill,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSubtle,
+      justifyContent: 'center',
+    },
+    courseChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    courseChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    courseChipTextActive: {
+      color: colors.white,
     },
     tabsTrack: {
       flexDirection: 'row',

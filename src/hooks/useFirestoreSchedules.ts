@@ -1,9 +1,13 @@
+
 import { useEffect, useState } from 'react';
+
 import {
   PracticumSchedule,
   ScheduleRole,
   subscribeToPracticumSchedules,
 } from '@/services/practicumScheduleService';
+
+import type { UserRole } from '@/data/users';
 
 interface ScheduleState {
   schedules: PracticumSchedule[];
@@ -13,10 +17,25 @@ interface ScheduleState {
 
 /**
  * Each screen subscribes to the current user's authorized schedule query.
- * Listener is removed automatically when UID/role changes or screen unmounts.
+ *
+ * Supported roles:
+ * - assistant: schedules assigned to assistant UID.
+ * - student: schedules containing student UID.
+ * - aslab: does not subscribe to regular schedules.
+ *
+ * Listener is removed automatically when UID/role changes
+ * or screen unmounts.
  */
-export function useFirestoreSchedules(uid: string, role: ScheduleRole): ScheduleState {
-  const requestKey = uid ? `${uid}:${role}` : '';
+export function useFirestoreSchedules(
+  uid: string,
+  role: UserRole,
+): ScheduleState {
+  const scheduleRole: ScheduleRole | null =
+    role === 'aslab' ? null : role;
+
+  const requestKey =
+    uid && scheduleRole ? `${uid}:${scheduleRole}` : '';
+
   const [state, setState] = useState<{
     key: string;
     schedules: PracticumSchedule[];
@@ -28,20 +47,33 @@ export function useFirestoreSchedules(uid: string, role: ScheduleRole): Schedule
   });
 
   useEffect(() => {
-    if (!uid) {
+    if (!uid || !scheduleRole) {
       return undefined;
     }
 
-    const activeKey = `${uid}:${role}`;
+    const activeKey = `${uid}:${scheduleRole}`;
+
     const unsubscribe = subscribeToPracticumSchedules(
       uid,
-      role,
-      schedules => setState({ key: activeKey, schedules, error: null }),
-      message => setState({ key: activeKey, schedules: [], error: message }),
+      scheduleRole,
+      (schedules) => {
+        setState({
+          key: activeKey,
+          schedules,
+          error: null,
+        });
+      },
+      (message) => {
+        setState({
+          key: activeKey,
+          schedules: [],
+          error: message,
+        });
+      },
     );
 
     return unsubscribe;
-  }, [uid, role]);
+  }, [uid, scheduleRole]);
 
   if (!uid) {
     return {
@@ -51,9 +83,23 @@ export function useFirestoreSchedules(uid: string, role: ScheduleRole): Schedule
     };
   }
 
+  if (role === 'aslab') {
+    return {
+      schedules: [],
+      loading: false,
+      error: null,
+    };
+  }
+
   return {
-    schedules: state.key === requestKey ? state.schedules : [],
+    schedules:
+      state.key === requestKey ? state.schedules : [],
+
     loading: state.key !== requestKey,
-    error: state.key === requestKey ? state.error : null,
+
+    error:
+      state.key === requestKey ? state.error : null,
   };
 }
+
+export default useFirestoreSchedules;

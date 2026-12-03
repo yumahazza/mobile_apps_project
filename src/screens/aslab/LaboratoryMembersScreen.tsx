@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '@/context/AppContext';
 import { AppHeader } from '@/components/AppHeader';
 import { CustomButton } from '@/components/CustomButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -45,18 +46,55 @@ interface Props {
   navigation: NavigationProp;
 }
 
+const formatDateTime = (iso?: string | null) => {
+  if (!iso) return '';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(parsed);
+};
+
 export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { activeUser } = useApp();
+  const availableCourseIds = useMemo(
+    () => (Array.isArray(activeUser.courseIds) ? activeUser.courseIds.filter(Boolean) : []),
+    [activeUser.courseIds],
+  );
+  const paramCourseId = String(navigation.params?.courseId ?? '').trim();
+  const paramLaboratoryId = String(
+    navigation.params?.laboratoryId ?? '',
+  ).trim();
+  const [selectedCourseId, setSelectedCourseId] = useState(
+    paramCourseId || availableCourseIds[0] || '',
+  );
+  const courseId = useMemo(() => {
+    if (
+      selectedCourseId &&
+      (availableCourseIds.length === 0 || availableCourseIds.includes(selectedCourseId))
+    ) {
+      return selectedCourseId;
+    }
+    return paramCourseId || availableCourseIds[0] || '';
+  }, [availableCourseIds, paramCourseId, selectedCourseId]);
 
-  const courseId = String(navigation.params?.courseId ?? '');
-  const [labsState, setLabsState] = useState<Laboratory[]>([]);
+  const [labsState, setLabsState] = useState<{
+    courseId: string;
+    items: Laboratory[];
+  }>({ courseId: '', items: [] });
   const [labId, setLabId] = useState(String(navigation.params?.laboratoryId ?? ''));
   const [role, setRole] = useState<LaboratoryMemberRole>('student');
   const [rowsState, setRowsState] = useState<LaboratoryMembership[]>([]);
   const [loadedKey, setLoadedKey] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
+  const [memberSearch, setMemberSearch] = useState('');
   const [candidates, setCandidates] = useState<MembershipCandidate[]>([]);
   const [modal, setModal] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,11 +102,47 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
     useState<LaboratoryMembership | null>(null);
   const [destinationId, setDestinationId] = useState('');
 
-  const labs = useMemo(() => (courseId ? labsState : []), [courseId, labsState]);
-  const activeKey = courseId && labId ? `${courseId}:${labId}:${role}` : '';
+  const labs = useMemo(
+    () => (courseId && labsState.courseId === courseId ? labsState.items : []),
+    [courseId, labsState],
+  );
+
+  // Laboratorium yang dapat dipilih hanya laboratorium aktif.
+  const activeLabs = useMemo(
+    () => labs.filter((lab) => lab.active !== false),
+    [labs],
+  );
+
+  // Otomatis memilih laboratorium aktif yang diminta, atau laboratorium aktif pertama.
+  const effectiveLabId = useMemo(() => {
+    if (activeLabs.length === 0) return '';
+    if (labId && activeLabs.some((lab) => lab.id === labId)) return labId;
+
+    if (
+      paramLaboratoryId &&
+      activeLabs.some((lab) => lab.id === paramLaboratoryId)
+    ) {
+      return paramLaboratoryId;
+    }
+
+    return activeLabs[0].id;
+  }, [activeLabs, labId, paramLaboratoryId]);
+
+  const selectedLab = useMemo(
+    () => activeLabs.find((lab) => lab.id === effectiveLabId) ?? null,
+    [activeLabs, effectiveLabId],
+  );
+
+  const labById = useMemo(
+    () => new Map(activeLabs.map((lab) => [lab.id, lab])),
+    [activeLabs],
+  );
+
+  // Endpoint mengembalikan membership untuk seluruh laboratorium dalam mata kuliah.
+  const activeKey = courseId && effectiveLabId ? `${courseId}:${role}` : '';
   const rows = useMemo(
-    () => (activeKey ? rowsState : []),
-    [activeKey, rowsState],
+    () => (activeKey && loadedKey === activeKey ? rowsState : []),
+    [activeKey, loadedKey, rowsState],
   );
   const loading = refreshing || (Boolean(activeKey) && loadedKey !== activeKey);
 
@@ -79,21 +153,40 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
     let alive = true;
     void listScopedLaboratories(courseId)
       .then((value) => {
-        if (alive) setLabsState(value);
+        if (!alive) return;
+        setLabsState({ courseId, items: value });
+        setLabId((prev) => {
+          const availableLabs = value.filter((lab) => lab.active !== false);
+
+          if (prev && availableLabs.some((lab) => lab.id === prev)) {
+            return prev;
+          }
+
+          if (
+            paramLaboratoryId &&
+            availableLabs.some((lab) => lab.id === paramLaboratoryId)
+          ) {
+            return paramLaboratoryId;
+          }
+
+          return availableLabs[0]?.id ?? '';
+        });
       })
-      .catch((e) =>
+      .catch((e) => {
+        if (!alive) return;
+        setLabsState({ courseId, items: [] });
         showMessage(
           'Gagal memuat laboratorium',
           e instanceof Error ? e.message : 'Coba lagi.',
-        ),
-      );
+        );
+      });
     return () => {
       alive = false;
     };
-  }, [courseId]);
+  }, [courseId, paramLaboratoryId]);
 
   const load = useCallback(async () => {
-    if (!courseId || !labId) {
+    if (!courseId || !effectiveLabId) {
       return;
     }
     setRefreshing(true);
@@ -101,11 +194,10 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
       setRowsState(
         await listLaboratoryMemberships({
           courseId,
-          laboratoryId: labId,
           role,
         }),
       );
-      setLoadedKey(`${courseId}:${labId}:${role}`);
+      setLoadedKey(`${courseId}:${role}`);
     } catch (e) {
       showMessage(
         'Gagal memuat anggota',
@@ -114,17 +206,16 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
     } finally {
       setRefreshing(false);
     }
-  }, [courseId, labId, role]);
+  }, [courseId, effectiveLabId, role]);
 
   useEffect(() => {
-    if (!courseId || !labId) {
+    if (!courseId || !effectiveLabId) {
       return;
     }
     let alive = true;
-    const key = `${courseId}:${labId}:${role}`;
+    const key = `${courseId}:${role}`;
     void listLaboratoryMemberships({
       courseId,
-      laboratoryId: labId,
       role,
     })
       .then((value) => {
@@ -143,7 +234,49 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
     return () => {
       alive = false;
     };
-  }, [courseId, labId, role]);
+  }, [courseId, effectiveLabId, role]);
+
+  const matchesSearch = useCallback(
+    (item: LaboratoryMembership) => {
+      const q = memberSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        (item.displayName || '').toLowerCase().includes(q) ||
+        (item.email || '').toLowerCase().includes(q) ||
+        (item.nim || '').toLowerCase().includes(q)
+      );
+    },
+    [memberSearch],
+  );
+
+  const activeMembers = useMemo(
+    () =>
+      rows.filter(
+        (item) =>
+          item.laboratoryId === effectiveLabId &&
+          item.status === 'active' &&
+          matchesSearch(item),
+      ),
+    [rows, effectiveLabId, matchesSearch],
+  );
+
+  const transferHistory = useMemo(
+    () =>
+      rows
+        .filter(
+          (item) =>
+            item.status !== 'active' &&
+            (item.laboratoryId === effectiveLabId ||
+              item.transferredTo === effectiveLabId) &&
+            matchesSearch(item),
+        )
+        .sort((a, b) => {
+          const tA = Date.parse(a.transferredAt || a.assignedAt || '') || 0;
+          const tB = Date.parse(b.transferredAt || b.assignedAt || '') || 0;
+          return tB - tA;
+        }),
+    [rows, effectiveLabId, matchesSearch],
+  );
 
   const search = useCallback(
     async (value: string) => {
@@ -170,12 +303,32 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
     [courseId, role],
   );
 
+  const closeAddModal = () => {
+    if (busy) return;
+    setModal(false);
+    setQuery('');
+    setCandidates([]);
+  };
+
+  const openTransferModal = (target: LaboratoryMembership) => {
+    if (target.status !== 'active') return;
+    setDestinationId('');
+    setTransferTarget(target);
+  };
+
+  const closeTransferModal = () => {
+    if (busy) return;
+    setTransferTarget(null);
+    setDestinationId('');
+  };
+
   const add = async (candidate: MembershipCandidate) => {
+    if (!effectiveLabId) return;
     setBusy(true);
     try {
       await assignLaboratoryMember({
         courseId,
-        laboratoryId: labId,
+        laboratoryId: effectiveLabId,
         memberUid: candidate.uid,
         memberRole: role,
       });
@@ -200,8 +353,10 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
   const transfer = async () => {
     if (
       !transferTarget ||
+      transferTarget.status !== 'active' ||
       !destinationId ||
-      destinationId === transferTarget.laboratoryId
+      destinationId === transferTarget.laboratoryId ||
+      !activeLabs.some((lab) => lab.id === destinationId)
     ) {
       return;
     }
@@ -229,6 +384,14 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const resolveLabLabel = (id?: string, fallbackCode?: string) => {
+    if (id && labById.has(id)) {
+      const lab = labById.get(id)!;
+      return lab.laboratoryCode ? `${lab.laboratoryCode} · ${lab.name}` : lab.name;
+    }
+    return fallbackCode || id || '-';
+  };
+
   const title = role === 'student' ? 'Praktikan' : 'Asprak';
 
   return (
@@ -241,6 +404,27 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
             : 'Distribusi Praktikan dan Asprak'
         }
         onBack={() => navigation.goBack()}
+        rightAction={
+          <Pressable
+            onPress={() =>
+              navigation.navigate('MemberImport', {
+                courseId,
+              })
+            }
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Import Anggota CSV"
+            style={({ pressed }) => [
+              styles.headerImportBtn,
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons
+              name="cloud-upload-outline"
+              size={18}
+              color={colors.primary}
+            />
+          </Pressable>
+        }
       />
 
       <ScrollView
@@ -259,106 +443,255 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           ) : null}
 
-          {/* Pilih Laboratorium */}
+        {/* Pemilih Mata Kuliah bila > 1 */}
+        {availableCourseIds.length > 1 ? (
           <View style={styles.sectionBlock}>
-            <Text style={styles.sectionLabel}>Pilih Laboratorium</Text>
-            {labs.length === 0 ? (
-              <Text style={styles.muted}>
-                Belum ada laboratorium aktif pada cakupan mata kuliah ini.
-              </Text>
-            ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}>
-                {labs.map((l) => {
-                  const active = labId === l.id;
-                  return (
-                    <Pressable
-                      key={l.id}
-                      onPress={() => setLabId(l.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={({ pressed }) => [
-                        styles.chip,
-                        active && styles.chipActive,
-                        pressed && !active && styles.pressed,
+            <Text style={styles.sectionLabel}>Mata Kuliah Cakupan</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}>
+              {availableCourseIds.map((id) => {
+                const active = courseId === id;
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => {
+                      setSelectedCourseId(id);
+                      setLabId('');
+                      setMemberSearch('');
+                      setQuery('');
+                      setCandidates([]);
+                      setDestinationId('');
+                      setTransferTarget(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.chip,
+                      active && styles.chipActive,
+                      pressed && !active && styles.pressed,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.chipText,
+                        active && styles.chipTextActive,
                       ]}>
-                      <Text
-                        style={[
-                          styles.chipText,
-                          active && styles.chipTextActive,
-                        ]}>
-                        {l.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
+                      {id}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
+        ) : null}
 
-          {/* Segmented Role Tabs */}
-          <View style={styles.tabsTrack} accessibilityRole="tablist">
-            {(['student', 'asprak'] as const).map((r) => {
-              const active = role === r;
-              return (
-                <Pressable
-                  key={r}
-                  onPress={() => setRole(r)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  style={({ pressed }) => [
-                    styles.tab,
-                    active && styles.tabActive,
-                    pressed && !active && styles.pressed,
-                  ]}>
-                  <Text
-                    style={[styles.tabText, active && styles.tabTextActive]}>
-                    {r === 'student' ? 'Praktikan' : 'Asprak'}
+        {/* Pilih Laboratorium */}
+        <View style={styles.sectionBlock}>
+          <Text style={styles.sectionLabel}>Pilih Laboratorium</Text>
+          {activeLabs.length === 0 ? (
+            <Text style={styles.muted}>
+              Belum ada laboratorium aktif pada cakupan mata kuliah ini.
+            </Text>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}>
+              {activeLabs.map((l) => {
+                const active = effectiveLabId === l.id;
+                return (
+                  <Pressable
+                    key={l.id}
+                    onPress={() => {
+                      setLabId(l.id);
+                      setMemberSearch('');
+                      setDestinationId('');
+                      setTransferTarget(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.chip,
+                      active && styles.chipActive,
+                      pressed && !active && styles.pressed,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.chipText,
+                        active && styles.chipTextActive,
+                      ]}>
+                      {l.laboratoryCode ? `${l.laboratoryCode} · ${l.name}` : l.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+
+        {/* Detail Laboratorium Terpilih */}
+        {selectedLab ? (
+          <View style={styles.labDetailCard}>
+            <View style={styles.labDetailTop}>
+              <View style={styles.labDetailTitleCol}>
+                <Text style={styles.labDetailName}>{selectedLab.name}</Text>
+                <Text style={styles.muted}>
+                  {selectedLab.building || 'Gedung belum diatur'}
+                  {' · '}
+                  Lantai {selectedLab.floor || '-'}
+                </Text>
+              </View>
+              {selectedLab.laboratoryCode ? (
+                <View style={styles.codeBadge}>
+                  <Text style={styles.codeBadgeText}>
+                    {selectedLab.laboratoryCode}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Header Daftar & Tombol Tambah */}
-          <View style={styles.rowBetween}>
-            <View>
-              <Text style={styles.heading}>Daftar {title}</Text>
-              <Text style={styles.countSubtitle}>{rows.length} terdaftar</Text>
+                </View>
+              ) : null}
             </View>
-            <CustomButton
-              title={`Tambah ${title}`}
-              variant="primary"
-              size="sm"
-              fullWidth={false}
-              disabled={!courseId || !labId}
-              leftIcon={<Ionicons name="add" size={16} color={colors.white} />}
-              onPress={() => setModal(true)}
-            />
+            <View style={styles.labMetaGrid}>
+              <View style={styles.labMetaPill}>
+                <Ionicons
+                  name="radio-outline"
+                  size={13}
+                  color={colors.primary}
+                />
+                <Text style={styles.labMetaText}>
+                  Radius {selectedLab.radius} m
+                </Text>
+              </View>
+              <View style={styles.labMetaPill}>
+                <Ionicons
+                  name="time-outline"
+                  size={13}
+                  color={colors.primary}
+                />
+                <Text style={styles.labMetaText}>
+                  Grace period diatur secara global oleh Aslab
+                </Text>
+              </View>
+              <View style={styles.labMetaPill}>
+                <Ionicons
+                  name="cash-outline"
+                  size={13}
+                  color={colors.primary}
+                />
+                <Text style={styles.labMetaText}>
+                  Denda global
+                </Text>
+              </View>
+            </View>
           </View>
+        ) : null}
 
-          {/* Daftar Anggota dalam Panel Putih Bersekat Tipis */}
-          {loading ? (
-            <View style={styles.stateBox}>
-              <ActivityIndicator color={colors.primary} />
+        {/* Segmented Role Tabs */}
+        <View style={styles.tabsTrack} accessibilityRole="tablist">
+          {(['student', 'asprak'] as const).map((r) => {
+            const active = role === r;
+            return (
+              <Pressable
+                key={r}
+                onPress={() => {
+                  setRole(r);
+                  setMemberSearch('');
+                  setQuery('');
+                  setCandidates([]);
+                }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.tab,
+                  active && styles.tabActive,
+                  pressed && !active && styles.pressed,
+                ]}>
+                <Text
+                  style={[styles.tabText, active && styles.tabTextActive]}>
+                  {r === 'student' ? 'Praktikan' : 'Asprak'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Pencarian Anggota */}
+        <View style={styles.searchFieldWrap}>
+          <Ionicons
+            name="search-outline"
+            size={18}
+            color={colors.textSecondary}
+          />
+          <TextInput
+            value={memberSearch}
+            onChangeText={setMemberSearch}
+            placeholder={`Cari ${title.toLowerCase()} (nama, email, NIM)...`}
+            placeholderTextColor={colors.neutral400}
+            style={styles.searchInput}
+            autoCapitalize="none"
+          />
+          {memberSearch.length > 0 ? (
+            <Pressable
+              onPress={() => setMemberSearch('')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Hapus pencarian">
+              <Ionicons
+                name="close-circle"
+                size={18}
+                color={colors.textSecondary}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {/* Header Daftar & Tombol Tambah */}
+        <View style={styles.rowBetween}>
+          <View>
+            <Text style={styles.heading}>Daftar {title} Aktif</Text>
+            <Text style={styles.countSubtitle}>
+              {activeMembers.length} aktif
+              {transferHistory.length > 0
+                ? ` · ${transferHistory.length} riwayat pindah`
+                : ''}
+            </Text>
+          </View>
+          <CustomButton
+            title={`Tambah ${title}`}
+            variant="primary"
+            size="sm"
+            fullWidth={false}
+            disabled={!courseId || !effectiveLabId}
+            leftIcon={<Ionicons name="add" size={16} color={colors.white} />}
+            onPress={() => setModal(true)}
+          />
+        </View>
+
+        {/* Daftar Anggota Aktif */}
+        {loading ? (
+          <View style={styles.stateBox}>
+            <ActivityIndicator color={colors.primary} />
             <Text style={styles.muted}>Memuat daftar {title.toLowerCase()}...</Text>
           </View>
-        ) : rows.length === 0 ? (
+        ) : activeMembers.length === 0 ? (
           <EmptyState
             icon="people-outline"
-            title={`Belum Ada ${title}`}
+            title={
+              memberSearch.trim()
+                ? `${title} Tidak Ditemukan`
+                : `Belum Ada ${title} Aktif`
+            }
             description={
-              labId
-                ? `Belum ada ${title.toLowerCase()} yang ditempatkan pada laboratorium ini.`
-                : 'Pilih salah satu laboratorium di atas untuk melihat daftar anggota.'
+              memberSearch.trim()
+                ? `Tidak ada anggota yang cocok dengan "${memberSearch}".`
+                : effectiveLabId
+                  ? `Belum ada ${title.toLowerCase()} aktif yang ditempatkan pada laboratorium ini.`
+                  : 'Pilih salah satu laboratorium di atas untuk melihat daftar anggota.'
             }
           />
         ) : (
           <View style={styles.rosterPanel}>
-            {rows.map((item, idx) => {
-              const isLast = idx === rows.length - 1;
+            {activeMembers.map((item, idx) => {
+              const isLast = idx === activeMembers.length - 1;
               const initial = (item.displayName || item.email || 'A')
                 .charAt(0)
                 .toUpperCase();
@@ -381,35 +714,111 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                       {item.nim ? `NIM ${item.nim} · ` : ''}
                       {item.email}
                     </Text>
+                    {item.transferredFrom ? (
+                      <Text style={styles.transferOriginText} numberOfLines={1}>
+                        Pindahan dari {resolveLabLabel(item.transferredFrom)}
+                      </Text>
+                    ) : null}
                     <View style={styles.memberBadgeRow}>
                       <StatusBadge
-                        status={item.status === 'active' ? 'DITERIMA' : 'SELESAI'}
-                        label={item.status === 'active' ? 'Aktif' : item.status}
+                        status="DITERIMA"
+                        label="Aktif"
                         size="sm"
                       />
                     </View>
                   </View>
 
-                  <Pressable
-                    onPress={() => setTransferTarget(item)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Pindahkan ${item.displayName || item.email}`}
-                    style={({ pressed }) => [
-                      styles.transferBtn,
-                      pressed && styles.pressed,
-                    ]}>
-                    <Ionicons
-                      name="swap-horizontal-outline"
-                      size={16}
-                      color={colors.inkPrimary}
-                    />
-                    <Text style={styles.transferBtnText}>Pindah</Text>
-                  </Pressable>
+                  {item.status === 'active' && activeLabs.length > 1 ? (
+                    <Pressable
+                      onPress={() => openTransferModal(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pindahkan ${item.displayName || item.email}`}
+                      style={({ pressed }) => [
+                        styles.transferBtn,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Ionicons
+                        name="swap-horizontal-outline"
+                        size={16}
+                        color={colors.inkPrimary}
+                      />
+                      <Text style={styles.transferBtnText}>Pindah</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               );
             })}
           </View>
         )}
+
+        {/* Riwayat Perpindahan Anggota (Nonaktif / Transferred) */}
+        {!loading && effectiveLabId ? (
+          <View style={styles.historySection}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.sectionLabel}>
+                Riwayat Perpindahan ({transferHistory.length})
+              </Text>
+            </View>
+
+            {transferHistory.length === 0 ? (
+              <View style={styles.historyEmptyBox}>
+                <Text style={styles.muted}>
+                  Belum ada riwayat perpindahan {title.toLowerCase()} pada laboratorium ini.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.rosterPanel}>
+                {transferHistory.map((item, idx) => {
+                  const isLast = idx === transferHistory.length - 1;
+                  const initial = (item.displayName || item.email || 'A')
+                    .charAt(0)
+                    .toUpperCase();
+                  const transferTimeLabel = formatDateTime(
+                    item.transferredAt || item.assignedAt,
+                  );
+                  return (
+                    <View
+                      key={item.id}
+                      style={[
+                        styles.memberRow,
+                        !isLast && styles.memberRowDivider,
+                      ]}>
+                      <View style={[styles.avatarCircle, styles.historyAvatar]}>
+                        <Text style={styles.avatarInitial}>{initial}</Text>
+                      </View>
+
+                      <View style={styles.memberInfoCol}>
+                        <Text style={styles.memberName} numberOfLines={1}>
+                          {item.displayName || item.email}
+                        </Text>
+                        <Text style={styles.muted} numberOfLines={1}>
+                          {item.nim ? `NIM ${item.nim} · ` : ''}
+                          {item.email}
+                        </Text>
+                        <Text style={styles.historyRouteText} numberOfLines={2}>
+                          {resolveLabLabel(item.laboratoryId, item.laboratoryCode)}{' '}
+                          → {resolveLabLabel(item.transferredTo)}
+                          {transferTimeLabel ? ` · ${transferTimeLabel}` : ''}
+                        </Text>
+                        <View style={styles.memberBadgeRow}>
+                          <StatusBadge
+                            status="SELESAI"
+                            label={
+                              item.status === 'transferred'
+                                ? 'Dipindahkan'
+                                : 'Nonaktif'
+                            }
+                            size="sm"
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        ) : null}
       </ScrollView>
 
       {/* Modal Tambah Anggota */}
@@ -418,9 +827,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
         transparent
         animationType="slide"
         statusBarTranslucent
-        onRequestClose={() => {
-          if (!busy) setModal(false);
-        }}>
+        onRequestClose={closeAddModal}>
         <KeyboardAvoidingView
           style={styles.overlay}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -433,9 +840,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                 </Text>
               </View>
               <Pressable
-                onPress={() => {
-                  if (!busy) setModal(false);
-                }}
+                onPress={closeAddModal}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Tutup"
@@ -492,6 +897,10 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={styles.emptyCandidateText}>
                   Tidak ada akun yang cocok atau role tidak sesuai.
                 </Text>
+              ) : query.trim().length < 2 ? (
+                <Text style={styles.emptyCandidateText}>
+                  Masukkan minimal 2 karakter untuk mencari akun.
+                </Text>
               ) : null}
             </ScrollView>
 
@@ -500,7 +909,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
               variant="outline"
               size="md"
               disabled={busy}
-              onPress={() => setModal(false)}
+              onPress={closeAddModal}
             />
           </View>
         </KeyboardAvoidingView>
@@ -512,9 +921,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => {
-          if (!busy) setTransferTarget(null);
-        }}>
+        onRequestClose={closeTransferModal}>
         <View style={styles.overlayCenter}>
           <View style={[styles.dialogCard, APP_SHADOWS.modal]}>
             <View style={styles.modalHeader}>
@@ -525,9 +932,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                 </Text>
               </View>
               <Pressable
-                onPress={() => {
-                  if (!busy) setTransferTarget(null);
-                }}
+                onPress={closeTransferModal}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Tutup"
@@ -540,7 +945,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
             <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.candidateList}>
-              {labs
+              {activeLabs
                 .filter((l) => l.id !== transferTarget?.laboratoryId)
                 .map((l) => {
                   const selected = destinationId === l.id;
@@ -557,7 +962,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                           styles.memberName,
                           selected && styles.candidateTextSelected,
                         ]}>
-                        {l.name}
+                        {l.laboratoryCode ? `${l.laboratoryCode} · ${l.name}` : l.name}
                       </Text>
                       <Ionicons
                         name={
@@ -573,6 +978,13 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                     </Pressable>
                   );
                 })}
+              {activeLabs.filter(
+                (lab) => lab.id !== transferTarget?.laboratoryId,
+              ).length === 0 ? (
+                <Text style={styles.emptyCandidateText}>
+                  Tidak ada laboratorium aktif lain yang dapat dijadikan tujuan.
+                </Text>
+              ) : null}
             </ScrollView>
 
             <View style={styles.dialogActions}>
@@ -582,7 +994,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                   variant="outline"
                   size="md"
                   disabled={busy}
-                  onPress={() => setTransferTarget(null)}
+                  onPress={closeTransferModal}
                 />
               </View>
               <View style={styles.dialogBtnCol}>
@@ -591,7 +1003,11 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                   variant="primary"
                   size="md"
                   loading={busy}
-                  disabled={busy || !destinationId}
+                  disabled={
+                    busy ||
+                    !destinationId ||
+                    !activeLabs.some((lab) => lab.id === destinationId)
+                  }
                   onPress={() => void transfer()}
                 />
               </View>
@@ -610,6 +1026,16 @@ const createStyles = (colors: ThemeColors) =>
       paddingTop: APP_SPACING.xs,
       paddingBottom: APP_SPACING.xxxl,
       gap: APP_SPACING.md,
+    },
+    headerImportBtn: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     warningBanner: {
       flexDirection: 'row',
@@ -661,6 +1087,59 @@ const createStyles = (colors: ThemeColors) =>
     },
     chipTextActive: {
       color: colors.white,
+    },
+    labDetailCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.md,
+      gap: APP_SPACING.sm,
+    },
+    labDetailTop: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    labDetailTitleCol: {
+      flex: 1,
+      gap: 2,
+    },
+    labDetailName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    codeBadge: {
+      backgroundColor: colors.softBlue,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    codeBadgeText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    labMetaGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+    },
+    labMetaPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: APP_RADIUS.pill,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    labMetaText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.inkPrimary,
     },
     tabsTrack: {
       flexDirection: 'row',
@@ -745,6 +1224,9 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 15,
       color: colors.secondaryAccentInk,
     },
+    historyAvatar: {
+      backgroundColor: colors.surfaceSubtle,
+    },
     memberInfoCol: {
       flex: 1,
       gap: 2,
@@ -759,6 +1241,17 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 12,
       lineHeight: 17,
       color: colors.textSecondary,
+    },
+    transferOriginText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    historyRouteText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.inkPrimary,
+      marginTop: 2,
     },
     memberBadgeRow: {
       marginTop: 4,
@@ -777,6 +1270,17 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: APP_FONTS.semiBold,
       fontSize: 12,
       color: colors.inkPrimary,
+    },
+    historySection: {
+      gap: APP_SPACING.sm,
+      marginTop: APP_SPACING.xs,
+    },
+    historyEmptyBox: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.md,
     },
     overlay: {
       flex: 1,

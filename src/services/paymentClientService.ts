@@ -2,8 +2,9 @@
  * Yuma — Payment & Fine Client Service (Sprint 4 — S4-Y03, S4-Y04)
  *
  * Layanan sisi klien untuk Praktikan:
- * - Berlangganan koleksi `fines` & `payments` di Cloud Firestore (`studentId == uid`)
- * - Memanggil backend Fritz (`POST /payments/create`, `GET /payments/:paymentId`) dengan Firebase ID Token
+ * - Berlangganan koleksi `fines` di Cloud Firestore (`studentId == uid`)
+ * - Mengambil riwayat pembayaran via endpoint HTTPS `GET /payments/history` (verifikasi ID Token)
+ * - Memanggil backend (`POST /payments/create`, `GET /payments/:paymentId`) dengan Firebase ID Token
  * - Membuka URL Midtrans Snap Sandbox melalui `expo-web-browser`
  */
 
@@ -15,15 +16,20 @@ import {
   onSnapshot,
   query,
   where,
+  type Timestamp,
 } from '@react-native-firebase/firestore';
 import {
   getSafeFirebaseAuth,
   getSafeFirestoreDb,
 } from '@/services/firebaseClient';
+import { PAYMENTS_API_URL } from '@/services/firebaseEndpoints';
 import type {
   CreatePaymentRequest,
   CreatePaymentResponse,
+  FineRecordContract,
   GetPaymentStatusResponse,
+  PaymentAttemptRecord,
+  StudentPaymentHistoryItem,
 } from '@/types/payment';
 import {
   isSafeExternalPaymentUrl,
@@ -37,12 +43,40 @@ import {
 } from '@/services/paymentUiCore';
 
 const FINES_COLLECTION = 'fines';
-const PAYMENTS_COLLECTION = 'payments';
+
+const paymentHistoryRefreshListeners = new Set<() => void>();
+
+function notifyPaymentHistorySubscribers(): void {
+  paymentHistoryRefreshListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // ignore listener error
+    }
+  });
+}
+
+function timestampMillis(value: unknown): number {
+  if (value instanceof Date) return value.getTime();
+  if (
+    value &&
+    typeof value === 'object' &&
+    typeof (value as Timestamp).toMillis === 'function'
+  ) {
+    return (value as Timestamp).toMillis();
+  }
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  return 0;
+}
 
 export function getPaymentApiBaseUrl(): string {
   const configured =
     process.env.EXPO_PUBLIC_PAYMENT_API_BASE_URL ||
-    process.env.EXPO_PUBLIC_API_BASE_URL ||
+    PAYMENTS_API_URL ||
     '';
   return String(configured).trim().replace(/\/+$/, '');
 }
@@ -61,6 +95,57 @@ function mapFirestoreReadError(err: unknown, resourceLabel: string): string {
   return `Gagal memuat data ${resourceLabel}.`;
 }
 
+async function requestPaymentApi<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const baseUrl = getPaymentApiBaseUrl();
+  if (!baseUrl) {
+    throw new Error(
+      'Endpoint backend pembayaran belum dikonfigurasi (EXPO_PUBLIC_PAYMENTS_API_URL).',
+    );
+  }
+
+  const user = getSafeFirebaseAuth()?.currentUser;
+  if (!user) {
+    throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
+  }
+
+  const token = await user.getIdToken();
+  const response = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(init.headers ?? {}),
+    },
+  });
+
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(mapPaymentApiErrorMessage(response.status, body));
+  }
+
+  return body as T;
+}
+
+export async function listStudentPaymentHistory(): Promise<PaymentAttemptRecord[]> {
+  const result = await requestPaymentApi<{ payments: StudentPaymentHistoryItem[] }>(
+    '/payments/history',
+    { method: 'GET' },
+  );
+  return (Array.isArray(result.payments) ? result.payments : []).map((item) => ({
+    ...item,
+    id: item.paymentId,
+    gatewayStatus: item.gatewayStatus,
+    reconciliationRequired: item.reconciliationRequired,
+    requiresAction: item.requiresAction,
+    rawCreatedAt: item.createdAt,
+    rawUpdatedAt: item.updatedAt,
+    rawPaidAt: item.paidAt,
+  }));
+}
+
 export function subscribeToStudentFines(
   studentUid: string,
   onUpdate: (fines: StudentFineItem[]) => void,
@@ -70,6 +155,7 @@ export function subscribeToStudentFines(
   const db = getSafeFirestoreDb();
   if (!uid || !db) {
     onUpdate([]);
+    if (!db) onError?.('Cloud Firestore belum siap.');
     return () => {};
   }
 
@@ -106,6 +192,7 @@ export function subscribeToFineById(
   const db = getSafeFirestoreDb();
   if (!cleanFineId || !uid || !db) {
     onUpdate(null);
+    if (!db) onError?.('Cloud Firestore belum siap.');
     return () => {};
   }
 
@@ -139,66 +226,55 @@ export function subscribeToStudentPayments(
   onError?: (message: string) => void,
 ): () => void {
   const uid = studentUid.trim();
-  const db = getSafeFirestoreDb();
-  if (!uid || !db) {
+  if (!uid) {
     onUpdate([]);
     return () => {};
   }
 
-  const paymentsQuery = query(
-    collection(db, PAYMENTS_COLLECTION),
-    where('studentId', '==', uid),
-  );
+  let disposed = false;
 
-  return onSnapshot(
-    paymentsQuery,
-    (snapshot) => {
-      const items = snapshot.docs.map((docSnap) =>
+  const loadHistory = async () => {
+    try {
+      const records = await listStudentPaymentHistory();
+      if (disposed) return;
+      const normalized = records.map((item) =>
         normalizePaymentAttemptDocument(
-          docSnap.id,
-          (docSnap.data() || {}) as Record<string, unknown>,
+          item.id,
+          item as unknown as Record<string, unknown>,
         ),
       );
-      onUpdate(sortPaymentAttemptsNewestFirst(items));
-    },
-    (err) => {
+      onUpdate(sortPaymentAttemptsNewestFirst(normalized));
+    } catch (err) {
+      if (disposed) return;
       onError?.(mapFirestoreReadError(err, 'riwayat pembayaran'));
-    },
-  );
-}
+    }
+  };
 
-async function requestPaymentApi<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
-  const baseUrl = getPaymentApiBaseUrl();
-  if (!baseUrl) {
-    throw new Error(
-      'Endpoint backend pembayaran belum dikonfigurasi (EXPO_PUBLIC_PAYMENT_API_BASE_URL / EXPO_PUBLIC_API_BASE_URL).',
-    );
-  }
+  void loadHistory();
 
-  const user = getSafeFirebaseAuth()?.currentUser;
-  if (!user) {
-    throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
-  }
+  const onRefreshEvent = () => {
+    void loadHistory();
+  };
+  paymentHistoryRefreshListeners.add(onRefreshEvent);
 
-  const token = await user.getIdToken();
-  const response = await fetch(`${baseUrl}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(init.headers ?? {}),
-    },
-  });
+  const db = getSafeFirestoreDb();
+  const unsubscribeFines = db
+    ? onSnapshot(
+        query(collection(db, FINES_COLLECTION), where('studentId', '==', uid)),
+        () => {
+          void loadHistory();
+        },
+        () => {
+          // ignore fine watcher error here; main fine hook handles fine errors
+        },
+      )
+    : () => {};
 
-  const body = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(mapPaymentApiErrorMessage(response.status, body));
-  }
-
-  return body as T;
+  return () => {
+    disposed = true;
+    paymentHistoryRefreshListeners.delete(onRefreshEvent);
+    unsubscribeFines();
+  };
 }
 
 export async function createPaymentAttempt(
@@ -215,10 +291,12 @@ export async function createPaymentAttempt(
     ...(idempotencyKey?.trim() ? { idempotencyKey: idempotencyKey.trim() } : {}),
   };
 
-  return requestPaymentApi<CreatePaymentResponse>('/payments/create', {
+  const result = await requestPaymentApi<CreatePaymentResponse>('/payments/create', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  notifyPaymentHistorySubscribers();
+  return result;
 }
 
 export async function fetchPaymentStatus(
@@ -231,10 +309,24 @@ export async function fetchPaymentStatus(
   }
 
   const queryFlag = refresh ? 'true' : 'false';
-  return requestPaymentApi<GetPaymentStatusResponse>(
+  const result = await requestPaymentApi<GetPaymentStatusResponse>(
     `/payments/${encodeURIComponent(cleanPaymentId)}?refresh=${queryFlag}`,
     { method: 'GET' },
   );
+  notifyPaymentHistorySubscribers();
+  return result;
+}
+
+export const createPaymentTransaction = createPaymentAttempt;
+export const getPaymentStatus = fetchPaymentStatus;
+
+export function subscribeToFine(
+  fineId: string,
+  studentUid: string,
+  onData: (item: FineRecordContract | null) => void,
+  onError?: (message: string) => void,
+): () => void {
+  return subscribeToFineById(fineId, studentUid, onData, onError);
 }
 
 export async function openMidtransCheckoutUrl(redirectUrl: string): Promise<void> {
@@ -255,4 +347,22 @@ export async function openMidtransCheckoutUrl(redirectUrl: string): Promise<void
     }
     await Linking.openURL(redirectUrl.trim());
   }
+}
+
+export function formatPaymentRupiah(amount: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(Number.isFinite(amount) ? amount : 0);
+}
+
+export function formatPaymentDate(value: unknown): string {
+  const millis = timestampMillis(value);
+  if (!millis) return '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date(millis));
 }

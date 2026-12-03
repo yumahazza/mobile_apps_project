@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -33,8 +33,10 @@ import {
   toLocalDateKey,
 } from '@/utils/scheduleDateUtils';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
+import { useActiveCourses } from '@/hooks/useActiveCourses';
 import { useLaboratories } from '@/hooks/useLaboratories';
 import { resolveLaboratoryForSchedule } from '@/services/laboratoryService';
+import { listPracticumClasses, type PracticumClassRecord } from '@/services/practicumClassService';
 import type { Laboratory } from '@/types/laboratory';
 import {
   createPracticumScheduleSeries,
@@ -58,8 +60,10 @@ interface ScheduleScreenProps {
 }
 
 const emptyForm = (defaultDate?: string): ScheduleInput => ({
+  courseId: '',
   courseName: '',
   className: '',
+  classId: '',
   room: '',
   laboratoryId: null,
   date: defaultDate || toLocalDateKey(),
@@ -77,10 +81,10 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     activeRole,
   );
   const isAssistant = activeRole === 'assistant';
+  const { courses, loading: loadingCourses, error: coursesError } = useActiveCourses();
   const { laboratories, loading: loadingLaboratories } = useLaboratories(
     isAssistant ? activeUser.id : undefined,
   );
-
   const todayKey = useMemo(() => toLocalDateKey(), []);
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [displayedMonth, setDisplayedMonth] = useState<{
@@ -94,11 +98,56 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
   const [modalVisible, setModalVisible] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<PracticumSchedule | null>(null);
   const [form, setForm] = useState<ScheduleInput>(() => emptyForm(todayKey));
+  const [coursePickerExpanded, setCoursePickerExpanded] = useState(false);
+  const [classPickerExpanded, setClassPickerExpanded] = useState(false);
+  const [classOptions, setClassOptions] = useState<PracticumClassRecord[]>([]);
+  const [loadingClasses, setLoadingClasses] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const availableLaboratories = useMemo(
+    () => laboratories.filter((lab) => lab.active !== false && lab.courseId === form.courseId),
+    [laboratories, form.courseId],
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    const timer = setTimeout(() => {
+      if (!form.courseId) {
+        setClassOptions([]);
+        setLoadingClasses(false);
+        return;
+      }
+
+      setLoadingClasses(true);
+
+      listPracticumClasses(form.courseId)
+        .then((items) => {
+          if (active) setClassOptions(items);
+        })
+        .catch((err) => {
+          if (active) {
+            setFormError(
+              err instanceof Error
+                ? err.message
+                : 'Gagal memuat master kelas.',
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setLoadingClasses(false);
+        });
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [form.courseId]);
+
   const [sessionCount, setSessionCount] = useState<number>(1);
   const [students, setStudents] = useState<StudentOption[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PracticumSchedule | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -179,6 +228,8 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     setActionError(null);
     setFormError(null);
     setEditingSchedule(null);
+    setCoursePickerExpanded(false);
+    setClassPickerExpanded(false);
     setSessionCount(1);
     setForm(emptyForm(selectedDateKey));
     setModalVisible(true);
@@ -189,11 +240,15 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
     setActionError(null);
     setFormError(null);
     setEditingSchedule(schedule);
+    setCoursePickerExpanded(false);
+    setClassPickerExpanded(false);
     setSessionCount(1);
     const matchedLab = resolveLaboratoryForSchedule(schedule, laboratories);
     setForm({
+      courseId: schedule.courseId ?? matchedLab?.courseId ?? '',
       courseName: schedule.courseName,
       className: schedule.className,
+      classId: schedule.classId ?? '',
       room: schedule.room,
       laboratoryId: schedule.laboratoryId ?? matchedLab?.id ?? null,
       date: schedule.date,
@@ -210,21 +265,43 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
       if (field !== 'room') {
         return { ...prev, [field]: value };
       }
-      const selectedLab = laboratories.find((lab) => lab.id === prev.laboratoryId);
-      const keepLabId =
-        selectedLab &&
-        selectedLab.name.trim().toLowerCase() === value.trim().toLowerCase()
-          ? prev.laboratoryId
-          : null;
-      return { ...prev, room: value, laboratoryId: keepLabId };
+      return { ...prev, room: value };
     });
+  };
+
+  const selectCourse = (course: { id: string; name: string }) => {
+    setFormError(null);
+    setCoursePickerExpanded(false);
+    setForm((prev) => ({
+      ...prev,
+      courseId: course.id,
+      courseName: course.name,
+      classId: '',
+      className: '',
+      laboratoryId: null,
+      room: '',
+    }));
+  };
+
+  const selectClass = (item: PracticumClassRecord) => {
+    if (item.courseId !== form.courseId || !item.active) {
+      setFormError('Kelas tidak sesuai dengan mata praktikum yang dipilih.');
+      return;
+    }
+    setFormError(null);
+    setClassPickerExpanded(false);
+    setForm((previous) => ({ ...previous, classId: item.id, className: item.name }));
   };
 
   const selectLaboratory = (lab: Laboratory) => {
     setFormError(null);
+    if (!form.courseId || lab.courseId !== form.courseId) {
+      setFormError('Laboratorium tidak sesuai dengan mata praktikum yang dipilih.');
+      return;
+    }
     setForm((prev) => {
       if (prev.laboratoryId === lab.id) {
-        return { ...prev, laboratoryId: null };
+        return { ...prev, laboratoryId: null, room: '' };
       }
       return {
         ...prev,
@@ -328,24 +405,6 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
         showsVerticalScrollIndicator={false}>
         {isAssistant && (
           <View style={styles.assistantToolbar}>
-            <CustomButton
-              title="Kelola Lab"
-              variant="secondary"
-              size="sm"
-              fullWidth={false}
-              leftIcon={
-                <Ionicons
-                  name="location-outline"
-                  size={15}
-                  color={colors.tetsuKon}
-                />
-              }
-              onPress={() =>
-                navigation.navigate('LaboratoryManagement', {
-                  fromTab: 'ScheduleList',
-                })
-              }
-            />
             <CustomButton
               title="Jadwal Baru"
               variant="primary"
@@ -541,51 +600,104 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
             <ScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}>
-              <FormField
-                label="Mata Praktikum"
-                value={form.courseName}
-                onChangeText={(value) => updateField('courseName', value)}
-                placeholder="Contoh: Pemrograman Mobile"
-                colors={colors}
-                styles={styles}
-              />
-              <FormField
-                label="Kelas"
-                value={form.className}
-                onChangeText={(value) => updateField('className', value)}
-                placeholder="Contoh: Kelas A"
-                colors={colors}
-                styles={styles}
-              />
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Mata Praktikum (Master Aslab)</Text>
+                {loadingCourses ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : courses.length === 0 ? (
+                  <Text style={styles.labPickerEmpty}>Master mata praktikum belum tersedia. Minta Aslab membuat master course terlebih dahulu.</Text>
+                ) : (
+                  <>
+                    <Pressable
+                      onPress={() => setCoursePickerExpanded((value) => !value)}
+                      style={styles.courseSelectTrigger}
+                      accessibilityRole="button"
+                      accessibilityLabel="Pilih mata praktikum">
+                      <View style={styles.courseSelectCopy}>
+                        <Text style={[styles.courseSelectText, !form.courseId && styles.courseSelectPlaceholder]}>
+                          {courses.find((course) => course.id === form.courseId)?.name || 'Pilih mata praktikum'}
+                        </Text>
+                        {form.courseId ? <Text style={styles.courseSelectMeta}>{courses.find((course) => course.id === form.courseId)?.code || form.courseId}</Text> : null}
+                      </View>
+                      <Ionicons name={coursePickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+                    </Pressable>
+                    {coursePickerExpanded ? (
+                      <View style={styles.courseDropdown}>
+                        {courses.map((course) => {
+                          const selected = form.courseId === course.id;
+                          return (
+                            <Pressable key={course.id} onPress={() => selectCourse(course)} style={[styles.courseDropdownItem, selected && styles.courseDropdownItemSelected]}>
+                              <View style={styles.courseSelectCopy}>
+                                <Text style={styles.courseDropdownName}>{course.name}</Text>
+                                <Text style={styles.courseSelectMeta}>{course.code || course.id}</Text>
+                              </View>
+                              {selected ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    ) : null}
+                  </>
+                )}
+                {coursesError ? <Text style={styles.labPickerEmpty}>{coursesError}</Text> : null}
+              </View>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Kelas (Master Aslab)</Text>
+                {loadingClasses ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : !form.courseId ? (
+                  <Text style={styles.labPickerEmpty}>Pilih mata praktikum terlebih dahulu.</Text>
+                ) : classOptions.length === 0 ? (
+                  <Text style={styles.labPickerEmpty}>Belum ada master kelas untuk mata praktikum ini. Minta Aslab menambahkan kelas terlebih dahulu.</Text>
+                ) : (
+                  <>
+                    <Pressable onPress={() => setClassPickerExpanded((value) => !value)} style={styles.courseSelectTrigger} accessibilityRole="button" accessibilityLabel="Pilih kelas">
+                      <View style={styles.courseSelectCopy}>
+                        <Text style={[styles.courseSelectText, !form.classId && styles.courseSelectPlaceholder]}>{form.className || 'Pilih kelas'}</Text>
+                        {form.classId ? <Text style={styles.courseSelectMeta}>{classOptions.find((item) => item.id === form.classId)?.classCode || ''}</Text> : null}
+                      </View>
+                      <Ionicons name={classPickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+                    </Pressable>
+                    {classPickerExpanded ? (
+                      <View style={styles.courseDropdown}>
+                        {classOptions.map((item) => {
+                          const selected = form.classId === item.id;
+                          return (
+                            <Pressable key={item.id} onPress={() => selectClass(item)} style={[styles.courseDropdownItem, selected && styles.courseDropdownItemSelected]}>
+                              <View style={styles.courseSelectCopy}>
+                                <Text style={styles.courseDropdownName}>{item.name}</Text>
+                                <Text style={styles.courseSelectMeta}>{item.classCode}</Text>
+                              </View>
+                              {selected ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    ) : null}
+                  </>
+                )}
+              </View>
               <View style={styles.fieldGroup}>
                 <View style={styles.labPickerHeader}>
                   <Text style={styles.fieldLabel}>
-                    Pilih Laboratorium (Opsional)
+                    Pilih Laboratorium (Wajib)
                   </Text>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                      navigation.navigate('LaboratoryManagement', {
-                        fromTab: 'ScheduleList',
-                      });
-                    }}
-                    hitSlop={6}>
-                    <Text style={styles.manageLabLink}>Kelola Lab</Text>
-                  </Pressable>
                 </View>
 
                 {loadingLaboratories ? (
                   <ActivityIndicator color={colors.primary} />
-                ) : laboratories.length === 0 ? (
+                ) : !form.courseId ? (
+                  <Text style={styles.labPickerEmpty}>Pilih mata praktikum terlebih dahulu agar daftar laboratorium tersaring sesuai course.</Text>
+                ) : availableLaboratories.length === 0 ? (
                   <Text style={styles.labPickerEmpty}>
-                    Belum ada laboratorium tersimpan. Anda tetap bisa mengisi nama ruangan secara manual di bawah.
+                    Belum ada laboratorium yang tersedia. Hubungi Aslab untuk menyiapkan master laboratorium sebelum membuat jadwal.
                   </Text>
                 ) : (
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.labChipsRow}>
-                    {laboratories.map((lab) => {
+                    {availableLaboratories.map((lab) => {
                       const isSelected = form.laboratoryId === lab.id;
                       return (
                         <Pressable
@@ -1028,6 +1140,63 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       marginTop: 6,
       marginBottom: 10,
+    },
+    courseSelectTrigger: {
+      minHeight: 50,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+    },
+    courseSelectCopy: {
+      flex: 1,
+      gap: 2,
+    },
+    courseSelectText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    courseSelectPlaceholder: {
+      color: colors.textSecondary,
+      fontFamily: APP_FONTS.regular,
+    },
+    courseSelectMeta: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    courseDropdown: {
+      marginTop: 6,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.white,
+      overflow: 'hidden',
+    },
+    courseDropdownItem: {
+      minHeight: 48,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    courseDropdownItemSelected: {
+      backgroundColor: colors.softBlue,
+    },
+    courseDropdownName: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
     },
     labPickerHeader: {
       flexDirection: 'row',

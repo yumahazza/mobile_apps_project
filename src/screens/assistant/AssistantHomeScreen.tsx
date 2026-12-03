@@ -16,10 +16,13 @@ import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
 import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
 import { subscribeToScheduleAttendances } from '@/services/attendanceService';
+import { subscribeToScheduleLeaveRequests } from '@/services/leaveRequestService';
 import {
   openPracticumSession,
   closePracticumSession,
 } from '@/services/sessionControlService';
+import type { LeaveRequestItem } from '@/types/leaveRequest';
+import { LeaveClassificationBadge } from '@/components/LeaveClassificationBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { CustomButton } from '@/components/CustomButton';
@@ -102,6 +105,63 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
   const [hadirCountsBySchedule, setHadirCountsBySchedule] = useState<
     Record<string, number>
   >({});
+
+  const [leaveRequestsBySchedule, setLeaveRequestsBySchedule] = useState<
+    Record<string, LeaveRequestItem[]>
+  >({});
+
+  const allScheduleIdsKey = useMemo(
+    () => schedules.map((schedule) => schedule.id).join('|'),
+    [schedules],
+  );
+
+  useEffect(() => {
+    if (!allScheduleIdsKey) {
+      return undefined;
+    }
+
+    const scheduleIds = allScheduleIdsKey.split('|').filter(Boolean);
+    const unsubscribes = scheduleIds.map((scheduleId) =>
+      subscribeToScheduleLeaveRequests(
+        scheduleId,
+        (records) => {
+          setLeaveRequestsBySchedule((prev) => ({
+            ...prev,
+            [scheduleId]: records,
+          }));
+        },
+        () => {
+          // Abaikan error per jadwal agar ringkasan lain tetap tampil.
+        },
+      ),
+    );
+
+    return () => {
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
+    };
+  }, [allScheduleIdsKey]);
+
+  const allAssistantLeaves = useMemo(() => {
+    const validScheduleIds = new Set(schedules.map((s) => s.id));
+    const combined: LeaveRequestItem[] = [];
+    Object.entries(leaveRequestsBySchedule).forEach(([scheduleId, items]) => {
+      if (validScheduleIds.has(scheduleId)) {
+        combined.push(...items);
+      }
+    });
+    return combined.sort((a, b) => {
+      if (a.status === 'MENUNGGU' && b.status !== 'MENUNGGU') return -1;
+      if (a.status !== 'MENUNGGU' && b.status === 'MENUNGGU') return 1;
+      const aMs = a.rawCreatedAt?.toMillis?.() ?? 0;
+      const bMs = b.rawCreatedAt?.toMillis?.() ?? 0;
+      return bMs - aMs;
+    });
+  }, [leaveRequestsBySchedule, schedules]);
+
+  const pendingLeaveCount = useMemo(
+    () => allAssistantLeaves.filter((item) => item.status === 'MENUNGGU').length,
+    [allAssistantLeaves],
+  );
 
   const visibleScheduleIdsKey = useMemo(
     () =>
@@ -208,6 +268,14 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
   const totalRegistered = currentTodaySchedule ? stats.totalRegistered : 0;
   const hadirCount = currentTodaySchedule ? stats.hadirCount : 0;
   const izinCount = currentTodaySchedule ? stats.izinCount : 0;
+  const reviewIzinSummaryCount =
+    pendingLeaveCount > 0
+      ? pendingLeaveCount
+      : allAssistantLeaves.length > 0
+      ? allAssistantLeaves.length
+      : izinCount;
+  const leaveApprovalTargetScheduleId =
+    allAssistantLeaves[0]?.scheduleId || fallbackSchedule?.id;
 
   const userInitials = (activeUser.name || 'A')
     .split(' ')
@@ -568,17 +636,116 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
             onPress={() =>
               navigation.navigate(
                 'LeaveApproval',
-                fallbackSchedule ? { scheduleId: fallbackSchedule.id } : undefined,
+                leaveApprovalTargetScheduleId
+                  ? { scheduleId: leaveApprovalTargetScheduleId }
+                  : undefined,
               )
             }
             style={({ pressed }) => [
               styles.summaryCell,
               pressed && styles.pressed,
             ]}>
-            <Text style={styles.summaryNumber}>{izinCount}</Text>
+            <Text
+              style={[
+                styles.summaryNumber,
+                pendingLeaveCount > 0 && { color: colors.warning },
+              ]}>
+              {reviewIzinSummaryCount}
+            </Text>
             <Text style={styles.summaryLabel}>Review Izin</Text>
           </Pressable>
         </View>
+
+        {/* Pratinjau Pengajuan Izin & AI Klasifikasi */}
+        {allAssistantLeaves.length > 0 && (
+          <View style={styles.leavePreviewSection}>
+            <View style={styles.leavePreviewHeader}>
+              <View style={styles.leavePreviewTitleRow}>
+                <Text style={styles.sectionHeading}>Pengajuan Izin</Text>
+                <View style={styles.aiBadgePill}>
+                  <Ionicons
+                    name="sparkles"
+                    size={11}
+                    color={colors.primary}
+                  />
+                  <Text style={styles.aiBadgePillText}>AI Klasifikasi</Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() =>
+                  navigation.navigate(
+                    'LeaveApproval',
+                    leaveApprovalTargetScheduleId
+                      ? { scheduleId: leaveApprovalTargetScheduleId }
+                      : undefined,
+                  )
+                }
+                style={({ pressed }) => pressed && styles.pressed}>
+                <Text style={styles.linkActionText}>Lihat Semua</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.leavePreviewList}>
+              {allAssistantLeaves.slice(0, 2).map((leave) => {
+                const matchedSchedule = schedules.find(
+                  (s) => s.id === leave.scheduleId,
+                );
+                const courseLabel =
+                  matchedSchedule?.courseName || leave.courseName || 'Praktikum';
+                const classLabel =
+                  matchedSchedule?.className || leave.className || '';
+
+                return (
+                  <Pressable
+                    key={leave.id}
+                    onPress={() => {
+                      setActiveScheduleId(leave.scheduleId);
+                      navigation.navigate('LeaveApproval', {
+                        scheduleId: leave.scheduleId,
+                      });
+                    }}
+                    style={({ pressed }) => [
+                      styles.leavePreviewCard,
+                      pressed && styles.pressed,
+                    ]}>
+                    <View style={styles.leavePreviewCardTop}>
+                      <View style={styles.scheduleTitleCol}>
+                        <Text
+                          style={styles.leavePreviewStudent}
+                          numberOfLines={1}>
+                          {leave.studentName}
+                        </Text>
+                        <Text style={styles.scheduleMeta} numberOfLines={1}>
+                          {courseLabel}
+                          {classLabel ? ` · ${classLabel}` : ''}
+                        </Text>
+                      </View>
+                      <StatusBadge status={leave.status} size="sm" />
+                    </View>
+
+                    <Text style={styles.leavePreviewReason} numberOfLines={1}>
+                      “{leave.reason}”
+                    </Text>
+
+                    <View style={styles.leavePreviewBadgeRow}>
+                      <LeaveClassificationBadge
+                        classification={leave.aiClassification}
+                        aiStatus={leave.aiStatus}
+                        urgency={leave.aiUrgency}
+                        size="sm"
+                      />
+                      <Ionicons
+                        name="chevron-forward"
+                        size={15}
+                        color={colors.textMuted}
+                      />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         <View style={styles.sectionDivider} />
 
@@ -1205,6 +1372,70 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    leavePreviewSection: {
+      marginTop: APP_SPACING.lg,
+    },
+    leavePreviewHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.sm,
+    },
+    leavePreviewTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      flex: 1,
+    },
+    aiBadgePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.softBlue,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    aiBadgePillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    leavePreviewList: {
+      gap: APP_SPACING.sm,
+    },
+    leavePreviewCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      padding: APP_SPACING.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    leavePreviewCardTop: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: 4,
+    },
+    leavePreviewStudent: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    leavePreviewReason: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginBottom: APP_SPACING.sm,
+    },
+    leavePreviewBadgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
     },
     pressed: {
       opacity: 0.8,

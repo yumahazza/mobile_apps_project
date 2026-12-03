@@ -41,6 +41,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [loggingOut, setLoggingOut] = useState(false);
+
   const [activeModal, setActiveModal] = useState<
     'info' | 'settings' | null
   >(null);
@@ -48,6 +49,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const { summary: finesSummary } = useStudentFines(
     activeRole === 'student' ? activeUser.id : undefined,
   );
+
+  const isAslab = activeRole === 'aslab';
+  const isAssistant = activeRole === 'assistant';
+
+  const roleLabel = isAslab
+    ? 'Asisten Laboratorium'
+    : isAssistant
+      ? 'Asisten Praktikum'
+      : `Praktikan · NIM ${activeUser.nim || '-'}`;
 
   const initials = (activeUser.name || 'U')
     .split(' ')
@@ -86,7 +96,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   return (
     <SafeAreaView
       style={styles.safeArea}
-      edges={['top', 'left', 'right']}>
+      edges={['top', 'left', 'right']}
+    >
       <AppHeader
         title="Profil"
         onBack={() => navigation.goBack()}
@@ -97,24 +108,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View style={[styles.profileCard, APP_SHADOWS.card]}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitial}>{initials}</Text>
+            <Text style={styles.avatarInitial}>
+              {initials}
+            </Text>
           </View>
 
-          <Text style={styles.userNameText}>{activeUser.name}</Text>
+          <Text style={styles.userNameText}>
+            {activeUser.name}
+          </Text>
 
           <View style={styles.rolePill}>
             <Text style={styles.userRoleText}>
-              {activeRole === 'assistant'
-                ? 'Asisten Praktikum'
-                : `Praktikan · NIM ${activeUser.nim || '-'}`}
+              {roleLabel}
             </Text>
           </View>
 
           {activeUser.department ? (
-            <Text style={styles.departmentText}>{activeUser.department}</Text>
+            <Text style={styles.departmentText}>
+              {activeUser.department}
+            </Text>
           ) : null}
         </View>
 
@@ -124,7 +140,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             style={({ pressed }) => [
               styles.menuItem,
               pressed && styles.pressed,
-            ]}>
+            ]}
+          >
             <View style={styles.menuLeft}>
               <View style={styles.menuIconBox}>
                 <Ionicons
@@ -133,8 +150,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   color={colors.accentInk}
                 />
               </View>
-              <Text style={styles.menuLabel}>Informasi Akun</Text>
+
+              <Text style={styles.menuLabel}>
+                Informasi Akun
+              </Text>
             </View>
+
             <Ionicons
               name="chevron-forward"
               size={18}
@@ -142,7 +163,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             />
           </Pressable>
 
-          {activeRole === 'assistant' ? (
+          {isAslab ? (
             <Pressable
               onPress={() =>
                 navigation.navigate('LaboratoryManagement', {
@@ -152,17 +173,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               style={({ pressed }) => [
                 styles.menuItem,
                 pressed && styles.pressed,
-              ]}>
+              ]}
+            >
               <View style={styles.menuLeft}>
                 <View style={styles.menuIconBox}>
                   <Ionicons
-                    name="location-outline"
+                    name="flask-outline"
                     size={19}
                     color={colors.accentInk}
                   />
                 </View>
-                <Text style={styles.menuLabel}>Lokasi Laboratorium</Text>
+
+                <Text style={styles.menuLabel}>
+                  Kelola Laboratorium
+                </Text>
               </View>
+
               <Ionicons
                 name="chevron-forward"
                 size={18}
@@ -236,7 +262,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               styles.menuItem,
               styles.lastMenuItem,
               pressed && styles.pressed,
-            ]}>
+            ]}
+          >
             <View style={styles.menuLeft}>
               <View style={styles.menuIconBox}>
                 <Ionicons
@@ -245,7 +272,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   color={colors.accentInk}
                 />
               </View>
-              <Text style={styles.menuLabel}>Pengaturan</Text>
+
+              <Text style={styles.menuLabel}>
+                Pengaturan
+              </Text>
             </View>
             <View style={styles.menuRight}>
               <View style={styles.themePreviewChip}>
@@ -272,9 +302,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               styles.resetItem,
               pressed && styles.pressed,
               loggingOut && styles.disabledItem,
-            ]}>
+            ]}
+          >
             <View style={styles.menuLeft}>
-              <View style={[styles.menuIconBox, styles.resetIconBox]}>
+              <View
+                style={[
+                  styles.menuIconBox,
+                  styles.resetIconBox,
+                ]}
+              >
                 <Ionicons
                   name="log-out-outline"
                   size={19}
@@ -282,7 +318,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 />
               </View>
 
-              <Text style={[styles.menuLabel, styles.resetLabel]}>
+              <Text
+                style={[
+                  styles.menuLabel,
+                  styles.resetLabel,
+                ]}
+              >
                 {loggingOut ? 'Sedang logout...' : 'Logout'}
               </Text>
             </View>
@@ -296,43 +337,77 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </View>
       </ScrollView>
 
-      {/* Informasi Akun Modal */}
+      {/* INFORMASI AKUN MODAL */}
       <Modal
         visible={activeModal === 'info'}
         transparent
         animationType="fade"
-        onRequestClose={() => setActiveModal(null)}>
+        onRequestClose={() => setActiveModal(null)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
-            <Text style={styles.modalTitle}>Informasi Akun</Text>
+          <View
+            style={[
+              styles.modalContent,
+              APP_SHADOWS.modal,
+            ]}
+          >
+            <Text style={styles.modalTitle}>
+              Informasi Akun
+            </Text>
 
             <View style={styles.infoModalList}>
               <View style={styles.infoModalRow}>
-                <Text style={styles.infoModalLabel}>Nama Lengkap</Text>
-                <Text style={styles.infoModalVal}>{activeUser.name}</Text>
+                <Text style={styles.infoModalLabel}>
+                  Nama Lengkap
+                </Text>
+
+                <Text style={styles.infoModalVal}>
+                  {activeUser.name}
+                </Text>
               </View>
 
               <View style={styles.infoModalRow}>
-                <Text style={styles.infoModalLabel}>Peran</Text>
+                <Text style={styles.infoModalLabel}>
+                  Peran
+                </Text>
+
                 <Text style={styles.infoModalVal}>
-                  {activeRole === 'assistant' ? 'Asisten Praktikum' : 'Praktikan'}
+                  {roleLabel.split(' · ')[0]}
                 </Text>
               </View>
 
               {activeUser.nim ? (
                 <View style={styles.infoModalRow}>
-                  <Text style={styles.infoModalLabel}>NIM</Text>
-                  <Text style={styles.infoModalVal}>{activeUser.nim}</Text>
+                  <Text style={styles.infoModalLabel}>
+                    NIM
+                  </Text>
+
+                  <Text style={styles.infoModalVal}>
+                    {activeUser.nim}
+                  </Text>
                 </View>
               ) : null}
 
               <View style={styles.infoModalRow}>
-                <Text style={styles.infoModalLabel}>Email</Text>
-                <Text style={styles.infoModalVal}>{activeUser.email || '-'}</Text>
+                <Text style={styles.infoModalLabel}>
+                  Email
+                </Text>
+
+                <Text style={styles.infoModalVal}>
+                  {activeUser.email || '-'}
+                </Text>
               </View>
 
-              <View style={[styles.infoModalRow, styles.lastModalRow]}>
-                <Text style={styles.infoModalLabel}>Departemen</Text>
+              <View
+                style={[
+                  styles.infoModalRow,
+                  styles.lastModalRow,
+                ]}
+              >
+                <Text style={styles.infoModalLabel}>
+                  Departemen
+                </Text>
+
                 <Text style={styles.infoModalVal}>
                   {activeUser.department || '-'}
                 </Text>
@@ -349,15 +424,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </View>
       </Modal>
 
-      {/* Pengaturan Modal */}
+      {/* PENGATURAN MODAL */}
       <Modal
         visible={activeModal === 'settings'}
         transparent
         animationType="fade"
-        onRequestClose={() => setActiveModal(null)}>
+        onRequestClose={() => setActiveModal(null)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, APP_SHADOWS.modal]}>
-            <Text style={styles.modalTitle}>Pengaturan</Text>
+          <View
+            style={[
+              styles.modalContent,
+              APP_SHADOWS.modal,
+            ]}
+          >
+            <Text style={styles.modalTitle}>
+              Pengaturan
+            </Text>
+
             <Text style={styles.modalSub}>
               Pilih tampilan tema aplikasi dan informasi sistem.
             </Text>
@@ -395,13 +479,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             <View style={styles.infoModalList}>
               <View style={styles.infoModalRow}>
-                <Text style={styles.infoModalLabel}>Versi</Text>
-                <Text style={styles.infoModalVal}>1.0.0</Text>
+                <Text style={styles.infoModalLabel}>
+                  Versi
+                </Text>
+
+                <Text style={styles.infoModalVal}>
+                  1.0.0
+                </Text>
               </View>
 
-              <View style={[styles.infoModalRow, styles.lastModalRow]}>
-                <Text style={styles.infoModalLabel}>Platform</Text>
-                <Text style={styles.infoModalVal}>Expo / React Native</Text>
+              <View
+                style={[
+                  styles.infoModalRow,
+                  styles.lastModalRow,
+                ]}
+              >
+                <Text style={styles.infoModalLabel}>
+                  Platform
+                </Text>
+
+                <Text style={styles.infoModalVal}>
+                  Expo / React Native
+                </Text>
               </View>
             </View>
 
@@ -418,7 +517,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <BottomNavigation
         role={activeRole}
         activeTab="Profile"
-        onTabChange={(tabKey) => navigation.navigate(tabKey)}
+        onTabChange={(tabKey) =>
+          navigation.navigate(tabKey)
+        }
       />
     </SafeAreaView>
   );

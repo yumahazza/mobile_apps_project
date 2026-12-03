@@ -20,6 +20,7 @@ import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useScheduleLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
 import { reviewLeaveRequest } from '@/services/leaveRequestService';
 import type { LeaveRequestItem, LeaveRequestStatus } from '@/types/leaveRequest';
+import { LeaveClassificationBadge } from '@/components/LeaveClassificationBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -322,6 +323,18 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
                     <Text style={styles.reasonText}>“{item.reason}”</Text>
                   </View>
 
+                  <View style={styles.aiClassificationBox}>
+                    <LeaveClassificationBadge
+                      classification={item.aiClassification}
+                      aiStatus={item.aiStatus}
+                      urgency={item.aiUrgency}
+                      size="sm"
+                    />
+                    {item.aiSummary ? (
+                      <Text style={styles.aiSummaryText}>{item.aiSummary}</Text>
+                    ) : null}
+                  </View>
+
                   {item.reviewedBy ? (
                     <Text style={styles.reviewedByText}>
                       Direview: {item.reviewedBy}
@@ -621,6 +634,16 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 14,
       color: colors.inkPrimary,
       lineHeight: 20,
+    },
+    aiClassificationBox: {
+      gap: 5,
+      marginBottom: APP_SPACING.xs,
+    },
+    aiSummaryText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
     },
     reviewedByText: {
       fontFamily: APP_FONTS.medium,

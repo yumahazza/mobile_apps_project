@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
+import { useApp } from '@/context/AppContext';
 import { AppHeader } from '@/components/AppHeader';
 import { CustomButton } from '@/components/CustomButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -36,13 +37,74 @@ const rupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value || 0);
 
+const getPeriodRangeLabel = (
+  period: Period,
+  dateKey: string,
+): string => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+
+  const selectedDate = new Date(year, month - 1, day);
+
+  const formatFull = (value: Date) =>
+    new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(value);
+
+  if (period === 'day') {
+    return formatFull(selectedDate);
+  }
+
+  if (period === 'week') {
+    const start = new Date(selectedDate);
+    const mondayOffset = (start.getDay() + 6) % 7;
+
+    start.setDate(start.getDate() - mondayOffset);
+
+    const end = new Date(start);
+    end.setDate(end.getDate() + 6);
+
+    return `${formatFull(start)} – ${formatFull(end)}`;
+  }
+
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+
+  const formatDay = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+  });
+
+  return `${formatDay.format(firstDay)}–${formatFull(lastDay)}`;
+};
+
 export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { activeUser } = useApp();
+  const availableCourseIds = useMemo(
+    () => (Array.isArray(activeUser.courseIds) ? activeUser.courseIds.filter(Boolean) : []),
+    [activeUser.courseIds],
+  );
+  const paramCourseId = String(navigation.params?.courseId ?? '').trim();
+  const [manualCourseId, setManualCourseId] = useState<string>(paramCourseId || 'all');
 
-  const courseId = String(navigation.params?.courseId ?? '');
+  const courseId = useMemo(() => {
+    if (manualCourseId === 'all') return 'all';
+    if (manualCourseId && availableCourseIds.includes(manualCourseId)) return manualCourseId;
+    if (paramCourseId && availableCourseIds.includes(paramCourseId)) return paramCourseId;
+    return 'all';
+  }, [availableCourseIds, manualCourseId, paramCourseId]);
   const [period, setPeriod] = useState<Period>('week');
-  const [date] = useState(new Date().toISOString().slice(0, 10));
+  const [date] = useState(() => {
+    const now = new Date();
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  });
 
   const { data, loading, refreshing, error, refresh } = useAslabDashboard(
     courseId,
@@ -53,44 +115,282 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
   const periodLabel =
     period === 'day' ? 'Hari Ini' : period === 'week' ? 'Minggu Ini' : 'Bulan Ini';
 
+  const periodRangeLabel = getPeriodRangeLabel(period, date);
+
+  const navigateWithCourse = (screen: string) => {
+    const targetCourseId = courseId === 'all'
+      ? (screen === 'AslabFinance' ? 'all' : (availableCourseIds[0] ?? ''))
+      : courseId;
+    navigation.navigate(screen, {
+      courseId: targetCourseId,
+      courses: availableCourseIds.map((id) => ({ id, name: id })),
+    });
+  };
+
   return (
     <ResponsiveContainer>
       <AppHeader
         title="Dashboard Aslab"
         subtitle={
-          courseId
-            ? `Cakupan ${courseId} · ${periodLabel}`
-            : 'Operasional laboratorium dan keuangan'
+          courseId === 'all'
+            ? `Semua praktikum · ${periodLabel}`
+            : `${courseId} · ${periodLabel}`
         }
-        onBack={() => navigation.goBack()}
+        onBack={navigation.params?.canGoBack ? () => navigation.goBack() : undefined}
         rightAction={
-          <Pressable
-            onPress={() => void refresh()}
-            disabled={refreshing}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Perbarui dashboard"
-            style={({ pressed }) => [
-              styles.refreshIconBtn,
-              pressed && styles.pressed,
-              refreshing && styles.disabledBtn,
-            ]}>
-            {refreshing ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => void refresh()}
+              disabled={refreshing || availableCourseIds.length === 0}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Perbarui dashboard"
+              style={({ pressed }) => [
+                styles.refreshIconBtn,
+                pressed && styles.pressed,
+                (refreshing || availableCourseIds.length === 0) && styles.disabledBtn,
+              ]}>
+              {refreshing ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Ionicons
+                  name="refresh-outline"
+                  size={19}
+                  color={colors.inkPrimary}
+                />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={() => navigateWithCourse('Notifications')}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Notifikasi"
+              style={({ pressed }) => [
+                styles.refreshIconBtn,
+                pressed && styles.pressed,
+              ]}>
               <Ionicons
-                name="refresh-outline"
-                size={20}
+                name="notifications-outline"
+                size={19}
                 color={colors.inkPrimary}
               />
-            )}
-          </Pressable>
+            </Pressable>
+
+            <Pressable
+              onPress={() => navigateWithCourse('Profile')}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Profil Aslab"
+              style={({ pressed }) => [
+                styles.refreshIconBtn,
+                pressed && styles.pressed,
+              ]}>
+              <Ionicons
+                name="person-outline"
+                size={19}
+                color={colors.inkPrimary}
+              />
+            </Pressable>
+          </View>
         }
       />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
+        {/* Pemilih Cakupan Mata Kuliah (bila Aslab mengelola > 1 courseId) */}
+        {availableCourseIds.length > 0 ? (
+          <View style={styles.courseScopeBlock}>
+            <Text style={styles.courseScopeLabel}>Cakupan Mata Kuliah</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.courseChipRow}>
+              <Pressable
+                onPress={() => setManualCourseId('all')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: courseId === 'all' }}
+                style={({ pressed }) => [styles.courseChip, courseId === 'all' && styles.courseChipActive, pressed && courseId !== 'all' && styles.pressed]}>
+                <Text style={[styles.courseChipText, courseId === 'all' && styles.courseChipTextActive]}>Semua Praktikum</Text>
+              </Pressable>
+              {availableCourseIds.map((id) => {
+                const active = id === courseId;
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => setManualCourseId(id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.courseChip,
+                      active && styles.courseChipActive,
+                      pressed && !active && styles.pressed,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.courseChipText,
+                        active && styles.courseChipTextActive,
+                      ]}>
+                      {id}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {/* Menu Navigasi Pengelolaan Aslab */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.heading}>Pengelolaan Laboratorium</Text>
+          <Text style={styles.countMeta}>
+            {courseId === 'all' ? `${availableCourseIds.length} mata praktikum` : courseId}
+          </Text>
+        </View>
+
+        <View style={styles.quickNavGrid}>
+          <Pressable
+            onPress={() => navigateWithCourse('LaboratoryManagement')}
+            accessibilityRole="button"
+            accessibilityLabel="Kelola Laboratorium"
+            style={({ pressed }) => [
+              styles.quickNavCard,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons
+                name="business-outline"
+                size={20}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={styles.quickNavTitle}>Kelola Lab</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Daftar laboratorium, lokasi & radius
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('LaboratoryImport')}
+            accessibilityRole="button"
+            accessibilityLabel="Import Laboratorium CSV"
+            style={({ pressed }) => [
+              styles.quickNavCard,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons
+                name="cloud-upload-outline"
+                size={20}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={styles.quickNavTitle}>Import Lab CSV</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Bulk insert master laboratorium
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('LaboratoryMembers')}
+            accessibilityRole="button"
+            accessibilityLabel="Anggota Laboratorium"
+            style={({ pressed }) => [
+              styles.quickNavCard,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons
+                name="people-outline"
+                size={20}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={styles.quickNavTitle}>Anggota Lab</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Praktikan, Asprak & transfer lab
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('MemberImport')}
+            accessibilityRole="button"
+            accessibilityLabel="Import Anggota CSV"
+            style={({ pressed }) => [
+              styles.quickNavCard,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons
+                name="person-add-outline"
+                size={20}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={styles.quickNavTitle}>Import Anggota</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Impor massal Praktikan & Asprak
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('CourseManagement')}
+            accessibilityRole="button"
+            accessibilityLabel="Master Mata Praktikum"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="library-outline" size={20} color={colors.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Mata Praktikum</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Tambah dan kelola master course
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('ClassManagement')}
+            accessibilityRole="button"
+            accessibilityLabel="Master Kelas"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="school-outline" size={20} color={colors.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Master Kelas</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Kelola kelas untuk setiap mata praktikum
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('AslabFinance')}
+            accessibilityRole="button"
+            accessibilityLabel="Riwayat Keuangan"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="wallet-outline" size={20} color={colors.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Riwayat Keuangan</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Detail tagihan dan transaksi semua praktikum
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('GlobalFinePolicy')}
+            accessibilityRole="button"
+            accessibilityLabel="Kebijakan Presensi Global"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="cash-outline" size={20} color={colors.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Kebijakan Presensi</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Grace period dan denda global
+            </Text>
+          </Pressable>
+        </View>
+
         {/* Segmented Period Selector */}
         <View style={styles.periodTrack} accessibilityRole="tablist">
           {(['day', 'week', 'month'] as const).map((item) => {
@@ -120,7 +420,15 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
           })}
         </View>
 
-        {loading && !data ? (
+        {availableCourseIds.length === 0 ? (
+          <EmptyState
+            icon="layers-outline"
+            title="Cakupan Mata Kuliah Kosong"
+            description="Akun Aslab belum memiliki cakupan mata praktikum. Pengelola project perlu menetapkan courseIds pada profil Aslab melalui Firebase."
+            actionTitle="Buka Profil"
+            onActionPress={() => navigateWithCourse('Profile')}
+          />
+        ) : loading && !data ? (
           <View style={styles.stateCard}>
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.stateText}>Memuat ringkasan laboratorium...</Text>
@@ -145,10 +453,12 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                     color={colors.white}
                   />
                   <Text style={styles.heroScopeText}>
-                    {courseId || 'Cakupan Aslab'} · {periodLabel}
+                    {courseId === 'all' ? 'Semua Praktikum' : courseId} · {periodLabel}
                   </Text>
                 </View>
-                <Text style={styles.heroDateText}>{date}</Text>
+                <Text style={styles.heroDateText}>
+                  {periodRangeLabel}
+                </Text>
               </View>
 
               <View style={styles.heroPrimaryStats}>
@@ -382,15 +692,17 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
           />
         )}
 
-        <CustomButton
-          title={refreshing ? 'Memperbarui...' : 'Perbarui Dashboard'}
-          variant="outline"
-          size="md"
-          loading={refreshing}
-          disabled={refreshing}
-          onPress={() => void refresh()}
-          style={styles.refreshFooterBtn}
-        />
+        {courseId ? (
+          <CustomButton
+            title={refreshing ? 'Memperbarui...' : 'Perbarui Dashboard'}
+            variant="outline"
+            size="md"
+            loading={refreshing}
+            disabled={refreshing}
+            onPress={() => void refresh()}
+            style={styles.refreshFooterBtn}
+          />
+        ) : null}
       </ScrollView>
     </ResponsiveContainer>
   );
@@ -413,6 +725,81 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    courseScopeBlock: {
+      gap: APP_SPACING.xs,
+    },
+    courseScopeLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    courseChipRow: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    courseChip: {
+      minHeight: 38,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.xs,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+    },
+    courseChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    courseChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    courseChipTextActive: {
+      color: colors.white,
+    },
+    quickNavGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: APP_SPACING.sm,
+    },
+    quickNavCard: {
+      width: '48.5%',
+      flexGrow: 1,
+      minWidth: 145,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.md,
+      gap: 6,
+    },
+    quickNavIconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 2,
+    },
+    quickNavTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    quickNavSub: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      lineHeight: 15,
+      color: colors.textSecondary,
     },
     periodTrack: {
       flexDirection: 'row',

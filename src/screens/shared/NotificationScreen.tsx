@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+
 import { useApp } from '@/context/AppContext';
 import { useAppTheme } from '@/context/ThemeContext';
 import {
@@ -20,7 +21,9 @@ import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
+
 import { NavigationProp } from '@/navigation/navigationTypes';
+
 import {
   APP_FONTS,
   APP_RADIUS,
@@ -45,6 +48,12 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
     refreshPushRegistration,
   } = useApp();
 
+  // PEMISAHAN ROLE
+  const isStudent = activeRole === 'student';
+  const isAssistant = activeRole === 'assistant';
+  const isAslab = activeRole === 'aslab';
+
+  // NOTIFIKASI FIRESTORE
   const {
     notifications,
     unreadCount,
@@ -66,13 +75,20 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
     }
   };
 
+  // PERINGATAN PUSH NOTIFICATION
   const showPushWarning =
     !pushRegistration.isRegistering &&
-    (pushRegistration.permissionStatus === 'denied' ||
-      Boolean(pushRegistration.error));
+    (
+      pushRegistration.permissionStatus === 'denied' ||
+      Boolean(pushRegistration.error)
+    );
 
+  // TAB ASLAB MENGIKUTI HALAMAN ASAL
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top', 'left', 'right']}
+    >
       <AppHeader
         title="Notifikasi"
         onBack={() => navigation.goBack()}
@@ -81,7 +97,8 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         {showPushWarning ? (
           <View style={styles.pushStatusBanner}>
             <View style={styles.pushStatusHeader}>
@@ -132,7 +149,7 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
               <ActivityIndicator size="large" color={colors.primary} />
               <Text style={styles.stateText}>Memuat aktivitas...</Text>
             </View>
-          ) : schedulesError ? (
+          ) : (isAssistant || isStudent) && schedulesError ? (
             <EmptyState
               icon="alert-circle-outline"
               title="Gagal Memuat Notifikasi"
@@ -238,11 +255,21 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
         )}
       </ScrollView>
 
-      <BottomNavigation
-        role={activeRole}
-        activeTab={activeRole === 'assistant' ? 'AssistantHome' : 'StudentHome'}
-        onTabChange={(tabKey) => navigation.navigate(tabKey)}
-      />
+      {/* NAVBAR UNTUK ASPRAK DAN PRAKTIKAN */}
+      {/* ASLAB MENGGUNAKAN NAVBAR DARI ASLABSTACK */}
+      {!isAslab ? (
+        <BottomNavigation
+          role={activeRole}
+          activeTab={
+            isAssistant
+              ? 'AssistantHome'
+              : 'StudentHome'
+          }
+          onTabChange={(tabKey) =>
+            navigation.navigate(tabKey)
+          }
+        />
+      ) : null}
     </SafeAreaView>
   );
 };

@@ -26,6 +26,7 @@ import {
   type QueryConstraint,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
+
 import { getApp } from './firebase-app.web';
 
 export function getFirestore(app?: any): Firestore {

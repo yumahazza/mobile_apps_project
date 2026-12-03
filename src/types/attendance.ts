@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Types khusus modul Lintang:
  * - Attendances: presensi praktikan real-time
  * - Feedbacks: pesan & kesan praktikan setelah praktikum
