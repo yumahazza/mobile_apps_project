@@ -36,6 +36,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  withHexAlpha,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -618,7 +619,7 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
           </View>
         ) : (
           <View style={styles.scheduleList}>
-            {nextDaySchedules.map((item, idx) => {
+            {nextDaySchedules.map((item) => {
               const itemHadir = hadirCountsBySchedule[item.id] ?? 0;
               const itemTotal = item.totalStudents || 0;
 
@@ -633,7 +634,6 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
                   }}
                   style={({ pressed }) => [
                     styles.scheduleCard,
-                    idx % 2 === 1 && styles.scheduleCardTint,
                     pressed && styles.pressed,
                   ]}>
                   <View style={styles.scheduleCardTop}>
@@ -1136,15 +1136,11 @@ const createStyles = (colors: ThemeColors) =>
       gap: APP_SPACING.sm,
     },
     scheduleCard: {
-      backgroundColor: colors.white,
+      backgroundColor: withHexAlpha(colors.neutral100, 0.78),
       borderRadius: APP_RADIUS.card,
       padding: APP_SPACING.lg,
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    scheduleCardTint: {
-      backgroundColor: colors.nordicBreeze,
-      borderColor: colors.nordicBreeze,
     },
     scheduleCardTop: {
       flexDirection: 'row',

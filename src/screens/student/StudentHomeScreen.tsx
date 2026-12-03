@@ -42,6 +42,7 @@ import {
   APP_RADIUS,
   APP_SPACING,
   APP_SHADOWS,
+  withHexAlpha,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -565,7 +566,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
           </View>
         ) : (
           <View style={styles.scheduleList}>
-            {nextDaySchedules.map((item, idx) => (
+            {nextDaySchedules.map((item) => (
               <Pressable
                 key={item.id}
                 onPress={() => {
@@ -574,7 +575,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                 }}
                 style={({ pressed }) => [
                   styles.scheduleCard,
-                  idx % 2 === 1 && styles.scheduleCardTint,
                   pressed && styles.pressed,
                 ]}>
                 <View style={styles.scheduleRowTop}>
@@ -1057,15 +1057,11 @@ const createStyles = (colors: ThemeColors) =>
       gap: APP_SPACING.sm,
     },
     scheduleCard: {
-      backgroundColor: colors.white,
+      backgroundColor: withHexAlpha(colors.neutral100, 0.78),
       borderRadius: APP_RADIUS.card,
       padding: APP_SPACING.lg,
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    scheduleCardTint: {
-      backgroundColor: colors.nordicBreeze,
-      borderColor: colors.nordicBreeze,
     },
     scheduleRowTop: {
       flexDirection: 'row',

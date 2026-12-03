@@ -49,6 +49,7 @@ import {
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  withHexAlpha,
   type ThemeColors,
 } from '@/constants/theme';
 
@@ -417,14 +418,10 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
         )}
 
         <View style={styles.list}>
-          {selectedDateSchedules.map((schedule, idx) => (
+          {selectedDateSchedules.map((schedule) => (
             <View
               key={schedule.id}
-              style={[
-                styles.scheduleCard,
-                idx % 3 === 1 && styles.scheduleCardTint,
-                idx % 3 === 2 && styles.scheduleCardViolet,
-              ]}>
+              style={styles.scheduleCard}>
               <Pressable
                 onPress={() => {
                   setActiveScheduleId(schedule.id);
@@ -810,17 +807,9 @@ const createStyles = (colors: ThemeColors) =>
     scheduleCard: {
       padding: APP_SPACING.lg,
       borderRadius: APP_RADIUS.card,
-      backgroundColor: colors.white,
+      backgroundColor: withHexAlpha(colors.neutral100, 0.78),
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    scheduleCardTint: {
-      backgroundColor: colors.nordicBreeze,
-      borderColor: colors.nordicBreeze,
-    },
-    scheduleCardViolet: {
-      backgroundColor: colors.lightViolet,
-      borderColor: colors.lightViolet,
     },
     cardTop: {
       flexDirection: 'row',

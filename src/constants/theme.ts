@@ -93,6 +93,22 @@ export const MaxContentWidth = 800;
 
 export const APP_COLORS: ThemeColors = getThemeColors(DEFAULT_APP_THEME_ID);
 
+/**
+ * Mengubah warna hex (#RRGGBB) menjadi rgba dengan opasitas tertentu
+ * untuk permukaan kartu yang adaptif terhadap palet tema aktif.
+ */
+export function withHexAlpha(hex: string, alpha: number): string {
+  const normalized = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
+    return hex;
+  }
+  const r = Number.parseInt(normalized.slice(0, 2), 16);
+  const g = Number.parseInt(normalized.slice(2, 4), 16);
+  const b = Number.parseInt(normalized.slice(4, 6), 16);
+  const clampedAlpha = Math.max(0, Math.min(1, alpha));
+  return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+}
+
 export const APP_SPACING = {
   xs: 4,
   sm: 8,
