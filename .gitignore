@@ -64,7 +64,14 @@ expo-env.d.ts
 
 # Local secrets
 *.secret
+*.secret.local
+.secret.local
+**/.secret.local
 *.credentials
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
 
 # Files excluded from GitHub
 /docs/

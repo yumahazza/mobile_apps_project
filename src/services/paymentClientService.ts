@@ -25,6 +25,7 @@ import type {
 } from '@/types/payment';
 
 const FINES_COLLECTION = 'fines';
+const PAYMENT_REQUEST_TIMEOUT_MS = 25_000;
 
 function timestampMillis(value: unknown): number {
   if (value instanceof Date) return value.getTime();
@@ -52,14 +53,32 @@ async function paymentRequest<T>(path: string, init: RequestInit = {}): Promise<
   if (!user) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
 
   const token = await user.getIdToken();
-  const response = await fetch(`${PAYMENTS_API_URL}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(init.headers ?? {}),
-    },
-  });
+  const controller = new AbortController();
+  const timeoutHandle = setTimeout(() => controller.abort(), PAYMENT_REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${PAYMENTS_API_URL}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === 'AbortError' || err.message.toLowerCase().includes('abort'));
+    throw new Error(
+      isAbort
+        ? 'Permintaan ke layanan pembayaran melebihi batas waktu. Periksa koneksi lalu coba lagi.'
+        : 'Tidak dapat terhubung ke layanan pembayaran. Pastikan server backend aktif lalu coba lagi.',
+    );
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
 
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {

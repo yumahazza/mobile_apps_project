@@ -51,11 +51,25 @@ function getDeliveryDeps() {
   };
 }
 
+function resolveMidtransServerKey() {
+  try {
+    const secretVal = MIDTRANS_SERVER_KEY.value();
+    if (typeof secretVal === 'string' && secretVal.trim()) {
+      return secretVal.trim();
+    }
+  } catch {
+    // Fallback ke process.env saat menjalankan emulator lokal tanpa .secret.local
+  }
+  return typeof process.env.MIDTRANS_SERVER_KEY === 'string'
+    ? process.env.MIDTRANS_SERVER_KEY.trim()
+    : '';
+}
+
 function getPaymentDeps() {
   const deliveryDeps = getDeliveryDeps();
   const paymentEnv = {
     ...process.env,
-    MIDTRANS_SERVER_KEY: MIDTRANS_SERVER_KEY.value(),
+    MIDTRANS_SERVER_KEY: resolveMidtransServerKey(),
   };
   return {
     ...deliveryDeps,
@@ -82,10 +96,24 @@ function getPaymentDeps() {
 exports.paymentsApi = onRequest(
   {
     region: REGION,
+    cors: true,
+    timeoutSeconds: 60,
     secrets: [MIDTRANS_SERVER_KEY],
   },
   async (req, res) => {
-    await handlePaymentHttpRequest(req, res, getPaymentDeps());
+    try {
+      await handlePaymentHttpRequest(req, res, getPaymentDeps());
+    } catch (error) {
+      logger.error('[paymentsApi] Unhandled top-level error:', error && error.message ? error.message : error);
+      if (!res.writableEnded) {
+        res.status(500).json({
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Terjadi kesalahan internal pada layanan pembayaran.',
+          },
+        });
+      }
+    }
   },
 );
 
