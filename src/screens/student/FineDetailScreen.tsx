@@ -1,5 +1,5 @@
 /** Yuma — Detail tagihan dan checkout Midtrans Sandbox (Sprint 4: S4-Y03). */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -37,6 +37,7 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
   const [error, setError] = useState<string | null>(
     fineId ? null : 'ID tagihan tidak tersedia.',);
   const [paying, setPaying] = useState(false);
+  const payingRef = useRef(false);
   const [message, setMessage] = useState('');
   const [latestPaymentStatus, setLatestPaymentStatus] = useState<PaymentStatus | null>(null);
 
@@ -70,7 +71,8 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
   }, [fineId, activeUser.id]);
 
   const handlePay = async () => {
-    if (!fine || fine.status !== 'unpaid' || paying) return;
+    if (!fine || fine.status !== 'unpaid' || paying || payingRef.current) return;
+    payingRef.current = true;
     setPaying(true);
     setMessage('Menyiapkan transaksi Sandbox yang aman...');
     try {
@@ -93,6 +95,7 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Pembayaran gagal diproses.');
     } finally {
+      payingRef.current = false;
       setPaying(false);
     }
   };

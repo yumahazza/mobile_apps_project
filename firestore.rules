@@ -574,6 +574,15 @@ service cloud.firestore {
         && request.resource.data.totalStudents
           == request.resource.data.enrolledStudents.size()
         && request.resource.data.updatedAt == request.time
+        && (
+          resource.data.status == 'BELUM_DIBUKA'
+          || (
+            request.resource.data.laboratoryId == resource.data.laboratoryId
+            && request.resource.data.courseId == resource.data.courseId
+            && request.resource.data.classId == resource.data.classId
+            && request.resource.data.startAt == resource.data.startAt
+          )
+        )
         && validScheduleLaboratoryLink(request.resource.data)
         && validActiveScheduleClassLink(request.resource.data);
 
@@ -822,6 +831,9 @@ service cloud.firestore {
         && leaveId ==
           request.resource.data.scheduleId + '_' + request.auth.uid
         && enrolledInSchedule(request.resource.data.scheduleId)
+        && !exists(
+          /databases/$(database)/documents/attendances/$(leaveId)
+        )
         && scheduleData(request.resource.data.scheduleId).status
           != 'SELESAI'
         && request.resource.data.status == 'MENUNGGU'
@@ -899,6 +911,18 @@ service cloud.firestore {
         && validNotificationReadUpdate();
 
       allow delete: if false;
+    }
+
+    // =====================================================
+    // 13. BACKEND-ONLY COLLECTIONS (MEMBERSHIPS & WEBHOOKS)
+    // =====================================================
+
+    match /laboratory_memberships/{membershipId} {
+      allow read, write: if false;
+    }
+
+    match /payment_webhook_events/{eventId} {
+      allow read, write: if false;
     }
   }
 }

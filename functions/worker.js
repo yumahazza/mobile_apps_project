@@ -482,7 +482,7 @@ function runStandaloneWorker() {
 
       if (req.method === 'OPTIONS') {
         membershipResponse.status(204).send('');
-      } else if (pathname.endsWith('/attendanceApi') && req.method === 'POST') {
+      } else if (pathname.endsWith('/attendanceApi')) {
         await submitAttendanceHandler(req, membershipResponse);
       } else if (
         pathname.endsWith('/aslab/dashboard') ||

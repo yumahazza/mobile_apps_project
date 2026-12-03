@@ -484,6 +484,11 @@ export function subscribeToSingleSchedule(
             : null,
         date: String(raw.date ?? ''),
         time: String(raw.time ?? ''),
+        startAt: raw.startAt ?? null,
+        policySnapshot:
+          raw.policySnapshot && typeof raw.policySnapshot === 'object'
+            ? (raw.policySnapshot as LaboratoryPolicySnapshot)
+            : null,
         status:
           (raw.status as SessionStatus) ??
           'BELUM_DIBUKA',

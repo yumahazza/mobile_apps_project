@@ -232,11 +232,18 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
             void markNotificationAsRead(entry.id);
           }
 
+          const isScheduleBasedType =
+            entry.type === 'SESSION_OPENED' ||
+            entry.type === 'SCHEDULE_UPDATED' ||
+            entry.type === 'LEAVE_APPROVED' ||
+            entry.type === 'LEAVE_REJECTED';
+
           const target = resolveNotificationNavigation(
             {
               type: entry.type,
               relatedId: entry.relatedId,
-              scheduleId: entry.scheduleId || entry.relatedId,
+              scheduleId:
+                entry.scheduleId || (isScheduleBasedType ? entry.relatedId : undefined),
               fineId: entry.fineId,
               paymentId: entry.paymentId,
             },

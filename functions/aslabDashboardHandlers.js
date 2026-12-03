@@ -138,11 +138,15 @@ function getPeriodRange(period, dateValue) {
     );
   }
 
+  // Selaraskan batas timestamp periode dengan hari kalender WIB (UTC+7),
+  // sehingga pembayaran pukul 00:00-06:59 WIB tetap masuk hari yang sama.
+  const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
   return {
     startDate: dateKey(start),
     endDate: dateKey(end),
-    startMs: start.getTime(),
-    endMs: end.getTime(),
+    startMs: start.getTime() - WIB_OFFSET_MS,
+    endMs: end.getTime() - WIB_OFFSET_MS,
   };
 }
 
@@ -476,13 +480,15 @@ async function getFinanceSummary(
 
   // Pertahankan tagihan outstanding dan transaksi yang relevan
   // dengan periode terpilih.
+  const fineById = new Map(
+    snapshot.docs.map((document) => [document.id, document.data() || {}]),
+  );
+
   const visiblePayments = payments
     .filter((payment) => {
       if (payment.status === 'unpaid') return true;
 
-      const fine = snapshot.docs.find(
-        (document) => document.id === payment.id,
-      )?.data() || {};
+      const fine = fineById.get(payment.id) || {};
 
       return (
         isTimestampWithinPeriod(fine.createdAt, range) ||
@@ -567,7 +573,14 @@ async function getAslabDashboardHandler(req, res, deps) {
   const perCourse = await Promise.all(courseIds.map((courseId) => buildCourseDashboard(courseId, range, deps)));
   const laboratories = perCourse.flatMap((item) => item.laboratories);
   const sessions = perCourse.flatMap((item) => item.sessions).sort((a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id));
-  const payments = perCourse.flatMap((item) => item.finance.payments).sort((a, b) => Date.parse(b.paidAt || b.createdAt || '') - Date.parse(a.paidAt || a.createdAt || '')).slice(0, 100);
+  const payments = perCourse
+    .flatMap((item) => item.finance.payments)
+    .sort((a, b) => {
+      const aTime = Date.parse(a.paidAt || a.createdAt || '') || 0;
+      const bTime = Date.parse(b.paidAt || b.createdAt || '') || 0;
+      return bTime - aTime;
+    })
+    .slice(0, 100);
   const finance = perCourse.reduce((total, item) => ({
     paidTotal: total.paidTotal + item.finance.paidTotal,
     outstandingTotal: total.outstandingTotal + item.finance.outstandingTotal,

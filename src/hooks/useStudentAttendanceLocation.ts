@@ -86,9 +86,44 @@ export function useStudentAttendanceLocation({
         laboratories,
       );
 
+      // Saat sesi DIBUKA dan memiliki policySnapshot valid, gunakan koordinat & radius
+      // dari policySnapshot agar selaras dengan validasi imutabel di server (attendanceHandlers.js).
+      const snapshot = schedule.policySnapshot;
+      const hasValidSnapshotCoords =
+        schedule.status === 'DIBUKA' &&
+        snapshot != null &&
+        typeof snapshot.latitude === 'number' &&
+        Number.isFinite(snapshot.latitude) &&
+        typeof snapshot.longitude === 'number' &&
+        Number.isFinite(snapshot.longitude) &&
+        typeof snapshot.radius === 'number' &&
+        Number.isFinite(snapshot.radius) &&
+        snapshot.radius > 0;
+
+      const effectiveLaboratory: LaboratoryLocation | null = hasValidSnapshotCoords && snapshot
+        ? {
+            id: snapshot.laboratoryId || match.laboratory?.id || schedule.laboratoryId || '',
+            name: snapshot.name || match.laboratory?.name || schedule.room,
+            building: match.laboratory?.building || '',
+            floor: match.laboratory?.floor || '',
+            latitude: snapshot.latitude,
+            longitude: snapshot.longitude,
+            radius: snapshot.radius,
+          }
+        : match.laboratory;
+
+      const effectiveMatch: LaboratoryMatchResult =
+        hasValidSnapshotCoords && effectiveLaboratory
+          ? {
+              laboratory: effectiveLaboratory,
+              status: 'MATCHED_BY_ID',
+              message: `Laboratorium "${effectiveLaboratory.name}" dimuat dari snapshot sesi aktif.`,
+            }
+          : match;
+
       if (requestId !== requestIdRef.current) return;
 
-      setLabMatchResult(match);
+      setLabMatchResult(effectiveMatch);
 
       // 2. Ambil koordinat GPS perangkat.
       const locationResult = await getDeviceAttendanceLocation();
@@ -98,9 +133,9 @@ export function useStudentAttendanceLocation({
       setDeviceLocationResult(locationResult);
       setLastCheckedAt(new Date());
 
-      // 3. Validasi jarak terhadap laboratorium.
+      // 3. Validasi jarak terhadap laboratorium (atau snapshot sesi terbuka).
       if (
-        match.laboratory &&
+        effectiveMatch.laboratory &&
         locationResult.success &&
         locationResult.coordinates
       ) {
@@ -109,9 +144,9 @@ export function useStudentAttendanceLocation({
         const radiusResult = validateAttendanceRadius(
           coordinates.latitude,
           coordinates.longitude,
-          match.laboratory.latitude,
-          match.laboratory.longitude,
-          match.laboratory.radius,
+          effectiveMatch.laboratory.latitude,
+          effectiveMatch.laboratory.longitude,
+          effectiveMatch.laboratory.radius,
           coordinates.accuracy,
         );
 

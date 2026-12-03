@@ -97,16 +97,18 @@ const makeValidator =
     if (role === 'student' && !row.nim.trim()) {
       fieldErrors.nim = 'NIM wajib diisi untuk Praktikan.';
     }
+    const normalizedEmail = row.email.trim().toLowerCase();
     if (
+      normalizedEmail &&
       all.some(
         (other, i) =>
           i !== index &&
-          other.email.trim().toLowerCase() === row.email.trim().toLowerCase() &&
-          other.laboratoryCode.trim().toUpperCase() ===
-            row.laboratoryCode.trim().toUpperCase(),
+          other.email.trim().toLowerCase() === normalizedEmail,
       )
     ) {
-      messages.push('Email dan laboratorium terduplikasi dalam file.');
+      fieldErrors.email =
+        fieldErrors.email ||
+        'Email terduplikasi dalam file (1 anggota hanya boleh aktif di 1 laboratorium per mata praktikum).';
     }
     Object.values(fieldErrors).forEach((err) => {
       if (err) messages.push(err);

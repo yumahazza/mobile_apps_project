@@ -1,5 +1,6 @@
 import {
   getFirestore as getWebFirestore,
+  connectFirestoreEmulator,
   addDoc,
   collection,
   doc,
@@ -29,9 +30,26 @@ import {
 
 import { getApp } from './firebase-app.web';
 
+const connectedFirestoreInstances = new WeakSet<Firestore>();
+
 export function getFirestore(app?: any): Firestore {
   const targetApp = app ?? getApp();
-  return getWebFirestore(targetApp);
+  const db = getWebFirestore(targetApp);
+
+  if (
+    process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATOR === 'true' &&
+    !connectedFirestoreInstances.has(db)
+  ) {
+    const host =
+      process.env.EXPO_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST || '127.0.0.1';
+    const port = Number(
+      process.env.EXPO_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_PORT || 8080,
+    );
+    connectFirestoreEmulator(db, host, port);
+    connectedFirestoreInstances.add(db);
+  }
+
+  return db;
 }
 
 export {

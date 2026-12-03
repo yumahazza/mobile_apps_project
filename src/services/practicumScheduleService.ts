@@ -31,6 +31,7 @@ import {
 } from '@/services/firebaseClient';
 
 import type { SessionStatus } from '@/data/schedules';
+import type { LaboratoryPolicySnapshot } from '@/types/laboratory';
 import { computeWeeklySessionDates } from '@/utils/scheduleDateUtils';
 
 const SCHEDULES_COLLECTION = 'schedules';
@@ -91,26 +92,21 @@ async function resolveScheduleClass(
 }
 
 /**
- * Membuat waktu mulai praktikum berdasarkan tanggal dan jam lokal.
+ * Membuat waktu mulai praktikum dalam zona waktu WIB (UTC+7),
+ * selaras dengan validasi server (attendanceHandlers.js) dan sessionControlService.ts.
  * Format tanggal: YYYY-MM-DD
  * Format waktu: HH:mm - HH:mm
  */
 function buildScheduleStartAt(date: string, time: string): Date {
-  const [year, month, day] = date.split('-').map(Number);
-  const match = time.match(/^(\d{2}):(\d{2})/);
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
+  const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)/.exec(time.trim());
 
-  if (!match) {
+  if (!dateMatch || !timeMatch) {
     throw new Error('Waktu mulai jadwal tidak valid.');
   }
 
   const startAt = new Date(
-    year,
-    month - 1,
-    day,
-    Number(match[1]),
-    Number(match[2]),
-    0,
-    0,
+    `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T${timeMatch[1]}:${timeMatch[2]}:00+07:00`,
   );
 
   if (Number.isNaN(startAt.getTime())) {
@@ -131,6 +127,7 @@ export interface PracticumSchedule {
   date: string;
   time: string;
   startAt?: unknown;
+  policySnapshot?: LaboratoryPolicySnapshot | null;
   status: SessionStatus;
   assistantId: string;
   assistantName: string;
@@ -198,6 +195,10 @@ function mapSchedule(
     date: String(raw.date ?? ''),
     time: String(raw.time ?? ''),
     startAt: raw.startAt ?? null,
+    policySnapshot:
+      raw.policySnapshot && typeof raw.policySnapshot === 'object'
+        ? (raw.policySnapshot as LaboratoryPolicySnapshot)
+        : null,
     status: (raw.status as SessionStatus) ?? 'BELUM_DIBUKA',
     assistantId: String(raw.assistantId ?? ''),
     assistantName: String(raw.assistantName ?? ''),
@@ -598,26 +599,15 @@ export async function deletePracticumSchedule(
 }
 
 /**
- * Update practicum session status.
+ * Legacy helper dinonaktifkan pada Sprint 4 karena perubahan status sesi wajib
+ * melalui transaksi snapshot kebijakan (`openPracticumSession` / `closePracticumSession`).
  */
 export async function updatePracticumSessionStatus(
-  scheduleId: string,
-  status: SessionStatus,
+  _scheduleId: string,
+  _status: SessionStatus,
 ): Promise<void> {
-  if (!scheduleId) {
-    throw new Error('ID jadwal tidak tersedia.');
-  }
-
-  if (status !== 'DIBUKA' && status !== 'SELESAI') {
-    throw new Error('Status sesi tidak valid.');
-  }
-
-  await updateDoc(
-    doc(getFirestoreDb(), SCHEDULES_COLLECTION, scheduleId),
-    {
-      status,
-      updatedAt: serverTimestamp(),
-    },
+  throw new Error(
+    'Perubahan status sesi harus melalui openPracticumSession atau closePracticumSession.',
   );
 }
 

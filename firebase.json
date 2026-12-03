@@ -14,6 +14,20 @@
       ]
     }
   ],
+  "emulators": {
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9099
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8080
+    },
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5001
+    }
+  },
   "react-native": {
     "messaging_auto_init_enabled": true,
     "messaging_android_notification_channel_id": "practicum_updates"
