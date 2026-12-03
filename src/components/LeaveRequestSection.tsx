@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '@/components/Card';
 import { CustomButton } from '@/components/CustomButton';
+import { LeaveClassificationBadge } from '@/components/LeaveClassificationBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
 import {
@@ -136,6 +137,15 @@ export const LeaveRequestSection: React.FC<LeaveRequestSectionProps> = ({
             ) : null}
           </View>
           <StatusBadge status={leaveRequest.status} size="sm" />
+        </View>
+
+        <View style={styles.aiBadgeWrap}>
+          <LeaveClassificationBadge
+            classification={leaveRequest.aiClassification}
+            aiStatus={leaveRequest.aiStatus}
+            urgency={leaveRequest.aiUrgency}
+            size="sm"
+          />
         </View>
 
         {onNavigateToLeaveScreen && (
@@ -358,6 +368,9 @@ const styles = StyleSheet.create({
   },
   compactFooter: {
     marginTop: APP_SPACING.md,
+  },
+  aiBadgeWrap: {
+    marginTop: APP_SPACING.sm,
   },
   compactActionsRow: {
     flexDirection: 'row',
