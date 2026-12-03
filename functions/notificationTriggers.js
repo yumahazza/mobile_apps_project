@@ -95,6 +95,7 @@ function evaluateSessionOpenedTrigger(before, after, scheduleId) {
     body: `Sesi ${courseName}${classSuffix}${roomSuffix} telah dibuka. Segera lakukan presensi.`,
     relatedId: scheduleId,
     scheduleId,
+    eventKey: `SESSION_OPENED:${scheduleId}`,
     recipients,
   };
 }
@@ -185,14 +186,17 @@ function evaluateLeaveDecisionTrigger(before, after, leaveId) {
   const classSuffix = className ? ` (${className})` : '';
   const isApproved = nextStatus === 'DITERIMA';
 
+  const eventType = isApproved ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED';
+
   return {
-    type: isApproved ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
+    type: eventType,
     title: isApproved ? 'Pengajuan Izin Diterima' : 'Pengajuan Izin Ditolak',
     body: isApproved
       ? `Pengajuan izin Anda untuk ${courseName}${classSuffix} telah DITERIMA oleh asisten.`
       : `Pengajuan izin Anda untuk ${courseName}${classSuffix} DITOLAK oleh asisten.`,
     relatedId: scheduleId,
     scheduleId,
+    eventKey: `${eventType}:${leaveId}`,
     recipients: [studentId],
   };
 }

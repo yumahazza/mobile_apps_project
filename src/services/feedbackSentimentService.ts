@@ -103,18 +103,15 @@ export async function analyzeFeedbackSentiment(
       : null;
 
   if (teacherApiEndpoint) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-
       const response = await fetch(teacherApiEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed }),
         signal: controller.signal,
       });
-
-      clearTimeout(timeoutId);
 
       if (response.ok) {
         const json = await response.json();
@@ -128,6 +125,8 @@ export async function analyzeFeedbackSentiment(
       }
     } catch {
       // Endpoint pengajar gagal/timeout, lanjutkan ke model lokal
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

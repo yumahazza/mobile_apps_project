@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '@/components/AppHeader';
@@ -27,8 +27,10 @@ export const AslabFinanceScreen: React.FC<Props> = ({ navigation }) => {
   const [data, setData] = useState<AslabDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const requestIdRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     if (courseIds.length === 0) {
       setData(null);
       setError('Akun Aslab belum memiliki cakupan mata praktikum.');
@@ -39,11 +41,15 @@ export const AslabFinanceScreen: React.FC<Props> = ({ navigation }) => {
     setError('');
     try {
       const result = await getAslabDashboard({ courseId, period, date });
+      if (requestId !== requestIdRef.current) return;
       setData(result);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : 'Gagal memuat riwayat keuangan.');
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [courseId, courseIds.length, date, period]);
 
@@ -52,7 +58,10 @@ export const AslabFinanceScreen: React.FC<Props> = ({ navigation }) => {
       void load();
     }, 0);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      requestIdRef.current += 1;
+    };
   }, [load]);
 
   const payments = data?.finance.payments ?? [];

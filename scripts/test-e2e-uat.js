@@ -1,4 +1,4 @@
-/* global __dirname */
+z/* global __dirname */
 /**
  * Pengujian Integrasi & End-to-End (UAT) Sprint 2
  * Mengkompilasi dan mengeksekusi kode TypeScript produksi (src/services/*, src/tests/*)
@@ -121,7 +121,7 @@ function createFirebaseSimulator() {
     }),
     createUserWithEmailAndPassword: async (_auth, email) => {
       const uid = `uid_${email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '')}_${autoIdCounter++}`;
-      currentUser = { uid, email, getIdToken: async () => `mock-token-${uid}` };
+      currentUser = { uid, email, getIdToken: async () => `sim-token:${uid}` };
       return { user: currentUser };
     },
     signInWithEmailAndPassword: async (_auth, email) => {
@@ -130,7 +130,7 @@ function createFirebaseSimulator() {
           currentUser = {
             uid: raw.uid,
             email: raw.email,
-            getIdToken: async () => `mock-token-${raw.uid}`,
+            getIdToken: async () => `sim-token:${raw.uid}`,
           };
           return { user: currentUser };
         }
@@ -406,8 +406,97 @@ async function main() {
       yumaRes.failed === 0 && yumaRes.passed > 0,
     );
 
-    console.log('\n=== 2. SIMULASI END-TO-END (UAT) LINTAS MODUL PRODUKSI ===\n');
+    console.log('\n=== 2. SIMULASI END-TO-END (UAT) LINTAS MODUL PRODUKSI (SPRINT 1–4) ===\n');
 
+    const prevAttendanceApiUrl = process.env.EXPO_PUBLIC_ATTENDANCE_API_URL;
+    const prevFetch = global.fetch;
+    const SIM_ATTENDANCE_URL = 'https://sim.labmate.local/attendanceApi';
+    process.env.EXPO_PUBLIC_ATTENDANCE_API_URL = SIM_ATTENDANCE_URL;
+
+    // Simulasi server `/attendanceApi` yang menegakkan kontrak validasi Sprint 4 secara penuh
+    global.fetch = async (url, init) => {
+      if (!String(url).includes('/attendanceApi')) {
+        if (typeof prevFetch === 'function') return prevFetch(url, init);
+        throw new Error(`Unexpected fetch URL in UAT simulator: ${url}`);
+      }
+      const authHeader = String(init?.headers?.Authorization || init?.headers?.authorization || '');
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const uid = token.startsWith('sim-token:') ? token.slice('sim-token:'.length) : '';
+      const makeJsonRes = (status, payload) => ({
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => payload,
+      });
+      if (!uid) {
+        return makeJsonRes(401, { success: false, message: 'Token autentikasi tidak valid.' });
+      }
+      const body = JSON.parse(String(init?.body || '{}'));
+      const schedId = String(body.scheduleId || '').trim();
+      const userDoc = sim.firestoreModule.__store.get(`users/${uid}`);
+      if (!userDoc || userDoc.role !== 'student') {
+        return makeJsonRes(403, { success: false, message: 'Hanya praktikan yang dapat melakukan presensi.' });
+      }
+      const schedDoc = sim.firestoreModule.__store.get(`schedules/${schedId}`);
+      if (!schedDoc) {
+        return makeJsonRes(404, { success: false, message: 'Jadwal tidak ditemukan.' });
+      }
+      if (schedDoc.status !== 'DIBUKA') {
+        return makeJsonRes(409, {
+          success: false,
+          message: schedDoc.status === 'BELUM_DIBUKA'
+            ? 'Sesi belum dibuka oleh asisten.'
+            : 'Sesi sudah selesai.',
+        });
+      }
+      if (!Array.isArray(schedDoc.enrolledStudents) || !schedDoc.enrolledStudents.includes(uid)) {
+        return makeJsonRes(403, { success: false, message: 'Praktikan tidak terdaftar pada sesi ini.' });
+      }
+      const attId = `${schedId}_${uid}`;
+      const existingLeave = sim.firestoreModule.__store.get(`leave_requests/${attId}`);
+      if (existingLeave && existingLeave.status === 'DITERIMA') {
+        return makeJsonRes(409, { success: false, message: 'Izin sudah disetujui untuk sesi ini.' });
+      }
+      if (sim.firestoreModule.__store.has(`attendances/${attId}`)) {
+        return makeJsonRes(409, { success: false, message: 'Anda sudah melakukan presensi pada sesi ini.' });
+      }
+      const loc = body.locationValidation || {};
+      const policy = schedDoc.policySnapshot || {};
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(Number(loc.latitude) - Number(policy.latitude));
+      const dLon = toRad(Number(loc.longitude) - Number(policy.longitude));
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(Number(policy.latitude))) *
+          Math.cos(toRad(Number(loc.latitude))) *
+          Math.sin(dLon / 2) ** 2;
+      const distance = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      if (!Number.isFinite(distance) || distance > Number(policy.radius || 0)) {
+        return makeJsonRes(403, { success: false, message: 'Posisi berada di luar radius laboratorium.' });
+      }
+      await sim.firestoreModule.setDoc(
+        sim.firestoreModule.doc(sim.firestoreModule.getFirestore(), 'attendances', attId),
+        {
+          scheduleId: schedId,
+          studentId: uid,
+          studentName: userDoc.name || 'Praktikan',
+          nim: userDoc.nim || '',
+          status: 'Hadir',
+          punctuality: 'ON_TIME',
+          timestamp: sim.firestoreModule.serverTimestamp(),
+          createdAt: sim.firestoreModule.serverTimestamp(),
+        },
+      );
+      return makeJsonRes(200, {
+        success: true,
+        message: 'Presensi berhasil dicatat.',
+        timestamp: new Date().toISOString(),
+        punctuality: 'ON_TIME',
+        fineCreated: false,
+        fineAmount: 0,
+      });
+    };
+
+    try {
     const authService = loadTsModule(path.join(SRC_DIR, 'services/authService.ts'));
     const scheduleService = loadTsModule(path.join(SRC_DIR, 'services/practicumScheduleService.ts'));
     const sessionControl = loadTsModule(path.join(SRC_DIR, 'services/sessionControlService.ts'));
@@ -453,20 +542,24 @@ async function main() {
     });
     const student3Uid = sim.authModule.getAuth().currentUser.uid;
 
-    // Provision 1 asisten utama, 1 asisten lain, & 1 aslab di koleksi users
+    // Provision 1 Aslab, 1 asisten utama & 1 asisten lain di koleksi users
+    const aslabUid = 'aslab_yuma_001';
     const assistantUid = 'ast_hana_001';
     const otherAssistantUid = 'ast_other_999';
-    const aslabUid = 'aslab_yuma_001';
-    const courseIdMobile = 'PPK-MOB';
-    const classIdA = 'PPK-MOB_KLS-A';
-    const classIdB = 'PPK-MOB_KLS-B';
-    const classIdC = 'PPK-MOB_KLS-C';
-    const defaultLabId = 'PPK-MOB_LAB-1';
-    const defaultLab2Id = 'PPK-MOB_LAB-2';
-    const mockDb = sim.firestoreModule.getFirestore();
-
+    const dbSim = sim.firestoreModule.getFirestore();
     await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'users', assistantUid),
+      sim.firestoreModule.doc(dbSim, 'users', aslabUid),
+      {
+        uid: aslabUid,
+        name: 'Aslab Yuma',
+        email: 'aslab@univ.ac.id',
+        role: 'aslab',
+        courseIds: ['pemrograman-mobile', 'basis-data', 'rekayasa-perangkat-lunak'],
+        department: 'Lab Komputer',
+      },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'users', assistantUid),
       {
         uid: assistantUid,
         name: 'Asisten Hana',
@@ -477,7 +570,7 @@ async function main() {
       },
     );
     await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'users', otherAssistantUid),
+      sim.firestoreModule.doc(dbSim, 'users', otherAssistantUid),
       {
         uid: otherAssistantUid,
         name: 'Asisten Lain',
@@ -559,6 +652,69 @@ async function main() {
       },
     );
 
+    // Seed kebijakan global Sprint 4 + master courses, classes, dan laboratories
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'app_settings', 'attendance_policy'),
+      {
+        globalGracePeriodMinutes: 15,
+        globalFineAmountIdr: 15000,
+      },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'courses', 'pemrograman-mobile'),
+      { name: 'Pemrograman Mobile', code: 'IF-PM01', active: true },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'courses', 'basis-data'),
+      { name: 'Basis Data', code: 'IF-BD01', active: true },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'courses', 'rekayasa-perangkat-lunak'),
+      { name: 'Rekayasa Perangkat Lunak', code: 'IF-RPL01', active: true },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'classes', 'pemrograman-mobile_A'),
+      { courseId: 'pemrograman-mobile', classCode: 'A', name: 'Kelas A', active: true },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'classes', 'basis-data_B'),
+      { courseId: 'basis-data', classCode: 'B', name: 'Kelas B', active: true },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'classes', 'rekayasa-perangkat-lunak_C'),
+      { courseId: 'rekayasa-perangkat-lunak', classCode: 'C', name: 'Kelas C', active: true },
+    );
+    const seedLab1Id = 'pemrograman-mobile_LAB-01';
+    const seedLab2Id = 'basis-data_LAB-02';
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'laboratories', seedLab1Id),
+      {
+        courseId: 'pemrograman-mobile',
+        laboratoryCode: 'LAB-01',
+        name: 'Lab Komputer 1',
+        building: 'Gedung Ilmu Komputer',
+        floor: '2',
+        latitude: -7.770615,
+        longitude: 110.377812,
+        radius: 60,
+        active: true,
+      },
+    );
+    await sim.firestoreModule.setDoc(
+      sim.firestoreModule.doc(dbSim, 'laboratories', seedLab2Id),
+      {
+        courseId: 'basis-data',
+        laboratoryCode: 'LAB-02',
+        name: 'Lab Komputer 2',
+        building: 'Gedung Ilmu Komputer',
+        floor: '2',
+        latitude: -7.770615,
+        longitude: 110.377812,
+        radius: 60,
+        active: true,
+      },
+    );
+
     await authService.signOut();
     assert('UAT-Auth-4: Logout membersihkan user aktif', sim.authModule.getAuth().currentUser === null);
 
@@ -574,9 +730,12 @@ async function main() {
     assert(
       'UAT-Schedule-2: Validasi menolak tanggal kalender tidak valid (2026-02-30)',
       scheduleService.validateScheduleInput({
-        courseName: 'Mobile',
-        className: 'A',
-        room: 'Lab 1',
+        courseId: 'pemrograman-mobile',
+        courseName: 'Pemrograman Mobile',
+        classId: 'pemrograman-mobile_A',
+        className: 'Kelas A',
+        room: 'Lab Komputer 1',
+        laboratoryId: seedLab1Id,
         date: '2026-02-30',
         time: '08:00 - 10:00',
         enrolledStudents: [],
@@ -586,9 +745,12 @@ async function main() {
     assert(
       'UAT-Schedule-3: Validasi menolak waktu selesai <= waktu mulai',
       scheduleService.validateScheduleInput({
-        courseName: 'Mobile',
-        className: 'A',
-        room: 'Lab 1',
+        courseId: 'pemrograman-mobile',
+        courseName: 'Pemrograman Mobile',
+        classId: 'pemrograman-mobile_A',
+        className: 'Kelas A',
+        room: 'Lab Komputer 1',
+        laboratoryId: seedLab1Id,
         date: '2026-11-20',
         time: '10:00 - 09:00',
         enrolledStudents: [],
@@ -597,12 +759,12 @@ async function main() {
 
     const scheduleId = await scheduleService.createPracticumSchedule(
       {
-        courseId: courseIdMobile,
+        courseId: 'pemrograman-mobile',
         courseName: 'Pemrograman Mobile',
-        classId: classIdA,
+        classId: 'pemrograman-mobile_A',
         className: 'Kelas A',
         room: 'Lab Komputer 1',
-        laboratoryId: defaultLabId,
+        laboratoryId: seedLab1Id,
         date: '2026-11-20',
         time: '08:00 - 10:00',
         enrolledStudents: [student1Uid],
@@ -642,74 +804,16 @@ async function main() {
         student3Schedules.length === 0,
     );
 
-    // --- Skenario 3: Lintang (Kontrol Sesi & Presensi + Anti Duplikasi) ---
-    const validLocationValidation = {
-      isWithinRadius: true,
-      distanceMeters: 12,
-      radiusMeters: 50,
-      laboratoryId: defaultLabId,
-      laboratoryName: 'Lab Komputer 1',
+    // --- Skenario 3: Lintang (Kontrol Sesi & Presensi + GPS + Anti Duplikasi) ---
+    const validInsideLocation = {
       latitude: -7.770615,
       longitude: 110.377812,
-      accuracy: 8,
-      validatedAt: new Date().toISOString(),
-    };
-    const originalFetch = global.fetch;
-    global.fetch = async (url, options = {}) => {
-      if (/attendance/i.test(String(url))) {
-        const body = JSON.parse(String(options.body || '{}'));
-        const user = sim.authModule.getAuth().currentUser;
-        const schedSnap = await sim.firestoreModule.getDoc(
-          sim.firestoreModule.doc(mockDb, 'schedules', body.scheduleId),
-        );
-        if (!schedSnap.exists()) {
-          return { ok: false, status: 404, json: async () => ({ message: 'Jadwal tidak ditemukan.' }) };
-        }
-        const sched = schedSnap.data();
-        if (sched.status !== 'DIBUKA') {
-          return { ok: false, status: 400, json: async () => ({ message: 'Sesi praktikum belum dibuka.' }) };
-        }
-        if (!Array.isArray(sched.enrolledStudents) || !sched.enrolledStudents.includes(user.uid)) {
-          return { ok: false, status: 403, json: async () => ({ message: 'Anda tidak terdaftar pada sesi ini.' }) };
-        }
-        const attendanceId = `${body.scheduleId}_${user.uid}`;
-        const existingSnap = await sim.firestoreModule.getDoc(
-          sim.firestoreModule.doc(mockDb, 'attendances', attendanceId),
-        );
-        if (existingSnap.exists()) {
-          return { ok: false, status: 409, json: async () => ({ message: 'Anda sudah melakukan presensi pada sesi ini.' }) };
-        }
-        const userSnap = await sim.firestoreModule.getDoc(
-          sim.firestoreModule.doc(mockDb, 'users', user.uid),
-        );
-        const profile = userSnap.exists() ? userSnap.data() : {};
-        await sim.firestoreModule.setDoc(
-          sim.firestoreModule.doc(mockDb, 'attendances', attendanceId),
-          {
-            scheduleId: body.scheduleId,
-            studentId: user.uid,
-            studentName: profile.name || 'Praktikan',
-            nim: profile.nim || '-',
-            status: 'Hadir',
-            date: sched.date,
-            timestamp: sim.firestoreModule.serverTimestamp(),
-          },
-        );
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            success: true,
-            message: 'Presensi berhasil dicatat.',
-            attendanceId,
-            timestamp: '08:05:00 WIB',
-          }),
-        };
-      }
-      return originalFetch(url, options);
+      accuracy: 10,
+      isWithinRadius: true,
+      distanceMeters: 0,
+      radiusMeters: 60,
     };
 
-    try {
     await authService.signInWithEmail('budi@univ.ac.id', 'secret123');
     await expectThrows(
       'UAT-Attendance-1: Praktikan ditolak presensi sebelum sesi DIBUKA',
@@ -719,7 +823,7 @@ async function main() {
           studentId: student1Uid,
           studentName: 'Budi Santoso',
           nim: '210001',
-          locationValidation: validLocationValidation,
+          locationValidation: validInsideLocation,
         }),
       'belum dibuka',
     );
@@ -738,18 +842,34 @@ async function main() {
 
     const openResult = await sessionControl.openPracticumSession(scheduleId, assistantUid);
     assert(
-      'UAT-Session-3: Asisten membuka sesi (BELUM_DIBUKA -> DIBUKA) & listener mahasiswa langsung terupdate',
-      openResult.newStatus === 'DIBUKA' && student1Schedules[0]?.status === 'DIBUKA',
+      'UAT-Session-3: Asisten membuka sesi (BELUM_DIBUKA -> DIBUKA) dengan policySnapshot & listener mahasiswa langsung terupdate',
+      openResult.newStatus === 'DIBUKA' &&
+        student1Schedules[0]?.status === 'DIBUKA' &&
+        student1Schedules[0]?.policySnapshot?.gracePeriodMinutes === 15 &&
+        student1Schedules[0]?.policySnapshot?.fineAmount === 15000,
     );
 
     // Student 1 presensi Hadir
     await authService.signInWithEmail('budi@univ.ac.id', 'secret123');
+    await expectThrows(
+      'UAT-Attendance-1b: Menolak presensi saat posisi perangkat di luar radius laboratorium',
+      () =>
+        attendanceService.submitPracticumAttendance({
+          scheduleId,
+          studentId: student1Uid,
+          studentName: 'Budi Santoso',
+          nim: '210001',
+          locationValidation: { ...validInsideLocation, isWithinRadius: false, distanceMeters: 350 },
+        }),
+      'di luar radius',
+    );
+
     const attRes = await attendanceService.submitPracticumAttendance({
       scheduleId,
       studentId: student1Uid,
       studentName: 'Budi Santoso',
       nim: '210001',
-      locationValidation: validLocationValidation,
+      locationValidation: validInsideLocation,
     });
     assert(
       'UAT-Attendance-2: Praktikan terdaftar berhasil presensi saat DIBUKA dengan doc ID komposit',
@@ -764,7 +884,7 @@ async function main() {
           studentId: student1Uid,
           studentName: 'Budi Santoso',
           nim: '210001',
-          locationValidation: validLocationValidation,
+          locationValidation: validInsideLocation,
         }),
       'sudah melakukan presensi',
     );
@@ -778,7 +898,7 @@ async function main() {
           studentId: student3Uid,
           studentName: 'Andi Nonpeserta',
           nim: '210003',
-          locationValidation: validLocationValidation,
+          locationValidation: validInsideLocation,
         }),
       'tidak terdaftar',
     );
@@ -845,12 +965,12 @@ async function main() {
     // Uji fallback AI tanpa memblokir penyimpanan pada jadwal kedua
     const schedule2Id = await scheduleService.createPracticumSchedule(
       {
-        courseId: courseIdMobile,
+        courseId: 'basis-data',
         courseName: 'Basis Data',
-        classId: classIdB,
+        classId: 'basis-data_B',
         className: 'Kelas B',
         room: 'Lab Komputer 2',
-        laboratoryId: defaultLab2Id,
+        laboratoryId: seedLab2Id,
         date: '2026-11-21',
         time: '13:00 - 15:00',
         enrolledStudents: [student2Uid],
@@ -1002,7 +1122,7 @@ async function main() {
     unsubAttRecap();
     unsubFb();
 
-    // --- Skenario 6: Yuma Sprint 3 & 4 (Manajemen Laboratorium Scoped Aslab & Relasi Jadwal) ---
+    // --- Skenario 6: Yuma Sprint 4 (Manajemen Master Laboratorium Ter-Scope Aslab, RBAC & Relasi Jadwal) ---
     const laboratoryService = loadTsModule(path.join(SRC_DIR, 'services/laboratoryService.ts'));
 
     let liveLaboratories = [];
@@ -1013,12 +1133,29 @@ async function main() {
 
     await authService.signInWithEmail('budi@univ.ac.id', 'secret123');
     await expectThrows(
-      'UAT-Lab-1: Praktikan ditolak membuat data laboratorium',
+      'UAT-Lab-1: Praktikan ditolak membuat master laboratorium',
       () =>
         laboratoryService.createScopedLaboratory({
-          courseId: courseIdMobile,
+          courseId: 'rekayasa-perangkat-lunak',
           laboratoryCode: 'LAB-ILEGAL',
           name: 'Lab Ilegal',
+          building: 'Gedung A',
+          floor: '1',
+          latitude: -7.77,
+          longitude: 110.37,
+          radius: 50,
+        }),
+      'Akses ditolak',
+    );
+
+    await authService.signInWithEmail('asisten@univ.ac.id', 'secret123');
+    await expectThrows(
+      'UAT-Lab-1b: Asprak ditolak membuat master laboratorium (hanya Aslab)',
+      () =>
+        laboratoryService.createScopedLaboratory({
+          courseId: 'rekayasa-perangkat-lunak',
+          laboratoryCode: 'LAB-ASPRAK',
+          name: 'Lab Asprak',
           building: 'Gedung A',
           floor: '1',
           latitude: -7.77,
@@ -1031,8 +1168,8 @@ async function main() {
     await authService.signInWithEmail('aslab@univ.ac.id', 'secret123');
     const lab1Id = await laboratoryService.createScopedLaboratory(
       {
-        courseId: courseIdMobile,
-        laboratoryCode: 'LAB-PL',
+        courseId: 'rekayasa-perangkat-lunak',
+        laboratoryCode: 'LAB-RPL-01',
         name: 'Lab Pemrograman Lanjut',
         building: 'Gedung Ilmu Komputer',
         floor: '3',
@@ -1040,12 +1177,15 @@ async function main() {
         longitude: 110.377812,
         radius: 60,
       },
-      { uid: aslabUid, role: 'aslab', courseIds: [courseIdMobile] },
+      { uid: aslabUid, role: 'aslab' },
     );
     const createdLab = liveLaboratories.find(item => item.id === lab1Id);
     assert(
-      'UAT-Lab-2: Aslab membuat lab dan listener real-time langsung menerima data',
-      Boolean(lab1Id) && Boolean(createdLab) && createdLab.radius === 60,
+      'UAT-Lab-2: Aslab membuat master lab sesuai courseIds dan listener real-time langsung menerima data',
+      Boolean(lab1Id) &&
+        Boolean(createdLab) &&
+        createdLab.radius === 60 &&
+        createdLab.courseId === 'rekayasa-perangkat-lunak',
     );
 
     await laboratoryService.updateScopedLaboratory(
@@ -1058,19 +1198,19 @@ async function main() {
         longitude: 110.377812,
         radius: 90,
       },
-      { uid: aslabUid, role: 'aslab', courseIds: [courseIdMobile] },
+      { uid: aslabUid, role: 'aslab' },
     );
     assert(
-      'UAT-Lab-3: Pembaruan radius lab tersinkronisasi real-time',
+      'UAT-Lab-3: Pembaruan radius master lab oleh Aslab tersinkronisasi real-time',
       liveLaboratories.find(item => item.id === lab1Id)?.radius === 90,
     );
 
     await authService.signInWithEmail('asisten@univ.ac.id', 'secret123');
     const labScheduleId = await scheduleService.createPracticumSchedule(
       {
-        courseId: courseIdMobile,
+        courseId: 'rekayasa-perangkat-lunak',
         courseName: 'Rekayasa Perangkat Lunak',
-        classId: classIdC,
+        classId: 'rekayasa-perangkat-lunak_C',
         className: 'Kelas C',
         room: 'Lab Pemrograman Lanjut',
         laboratoryId: lab1Id,
@@ -1089,7 +1229,6 @@ async function main() {
         laboratoryService.removeOrArchiveScopedLaboratory(lab1Id, {
           uid: aslabUid,
           role: 'aslab',
-          courseIds: [courseIdMobile],
         }),
       'DIBUKA',
     );
@@ -1100,17 +1239,16 @@ async function main() {
     const removalRes = await laboratoryService.removeOrArchiveScopedLaboratory(lab1Id, {
       uid: aslabUid,
       role: 'aslab',
-      courseIds: [courseIdMobile],
     });
     assert(
-      'UAT-Lab-5: Laboratorium yang pernah dipakai jadwal diarsipkan aman setelah sesi SELESAI',
+      'UAT-Lab-5: Laboratorium diarsipkan (active: false) setelah sesi ditutup SELESAI agar histori tetap utuh',
       removalRes.mode === 'archived' &&
         liveLaboratories.find(item => item.id === lab1Id)?.active === false,
     );
 
     unsubLabs();
 
-    // --- Skenario 7: Verifikasi Kontrak firestore.rules ---
+    // --- Skenario 7: Verifikasi Kontrak firestore.rules (Sprint 4) ---
     console.log('\n=== 3. VERIFIKASI KONTRAK FIRESTORE SECURITY RULES ===\n');
     const rulesContent = fs.readFileSync(path.join(ROOT_DIR, 'firestore.rules'), 'utf8');
     assert(
@@ -1118,32 +1256,43 @@ async function main() {
       rulesContent.includes("request.resource.data.role == 'student'"),
     );
     assert(
-      'Rules-2: schedules update memvalidasi transisi status (BELUM_DIBUKA -> DIBUKA -> SELESAI)',
+      'Rules-2: schedules update memvalidasi transisi status & snapshot kebijakan imutabel',
       rulesContent.includes("resource.data.status == 'BELUM_DIBUKA'") &&
         rulesContent.includes("request.resource.data.status == 'DIBUKA'") &&
-        rulesContent.includes("resource.data.status == 'DIBUKA'") &&
-        rulesContent.includes("request.resource.data.status == 'SELESAI'"),
+        rulesContent.includes('validPolicySnapshotForSchedule(request.resource.data)'),
     );
     assert(
       'Rules-3: feedbacks get mendukung pengecekan dokumen yang belum ada (missingOwnStudentDocument)',
       rulesContent.includes('missingOwnStudentDocument(feedbackId)'),
     );
     assert(
-      'Rules-4: leave_requests update mensyaratkan transaksi atomik attendances (getAfter)',
-      rulesContent.includes('getAfter(') && rulesContent.includes("status == 'Izin'"),
+      'Rules-4: leave_requests memblokir create bila sudah hadir & update mensyaratkan transaksi atomik attendances (getAfter)',
+      rulesContent.includes('!exists(') &&
+        rulesContent.includes('/attendances/$(leaveId)') &&
+        rulesContent.includes('getAfter(') &&
+        rulesContent.includes("status == 'Izin'"),
     );
     assert(
-      'Rules-5: laboratories membatasi write khusus aslab dan read untuk signedIn',
+      'Rules-5: laboratories membatasi write khusus Aslab (bukan Asprak) dan read untuk signedIn',
       rulesContent.includes('match /laboratories/{laboratoryId}') &&
-        rulesContent.includes('allow read: if signedIn();') &&
-        rulesContent.includes('allow create: if isAslab()'),
+        rulesContent.includes('allow create: if isAslab()') &&
+        rulesContent.includes('allow read: if signedIn();'),
     );
     assert(
-      'Rules-6: schedules mewajibkan relasi laboratoryId dan classId aktif',
-      rulesContent.includes("'laboratoryId'") &&
-        rulesContent.includes("'classId'") &&
-        rulesContent.includes('validActiveScheduleClassLink(request.resource.data)'),
+      'Rules-6: schedules mewajibkan relasi laboratorium & kelas aktif serta mengunci detail saat sesi aktif/selesai',
+      rulesContent.includes('validScheduleLaboratoryLink(request.resource.data)') &&
+        rulesContent.includes('validActiveScheduleClassLink(request.resource.data)') &&
+        rulesContent.includes('match /laboratory_memberships/{membershipId}') &&
+        rulesContent.includes('match /payment_webhook_events/{eventId}'),
     );
+    } finally {
+      global.fetch = prevFetch;
+      if (prevAttendanceApiUrl === undefined) {
+        delete process.env.EXPO_PUBLIC_ATTENDANCE_API_URL;
+      } else {
+        process.env.EXPO_PUBLIC_ATTENDANCE_API_URL = prevAttendanceApiUrl;
+      }
+    }
   } finally {
     restore();
   }

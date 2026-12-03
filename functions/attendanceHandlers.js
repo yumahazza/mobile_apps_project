@@ -619,6 +619,8 @@ async function submitAttendanceHandler(req, res) {
             classId: schedule.classId || null,
             courseName: schedule.courseName || '',
             className: schedule.className || '',
+            sessionDate: schedule.date || '',
+            sessionTime: schedule.time || '',
 
             amount: fineAmount,
             currency: 'IDR',

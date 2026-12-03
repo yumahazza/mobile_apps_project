@@ -24,7 +24,8 @@ const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const crypto = require('crypto');
 
-const db = () => admin.firestore();
+const db = (deps) => (deps && deps.db) || admin.firestore();
+const getFieldValue = (deps) => (deps && deps.fieldValue) || FieldValue;
 
 const MEMBERSHIP_COLLECTION = 'laboratory_memberships';
 const USERS_COLLECTION = 'users';
@@ -104,8 +105,9 @@ function getMemberRoleFromUser(userData) {
 /**
  * Memverifikasi Firebase ID Token dan mengambil UID asli pengguna.
  */
-async function authenticateAslab(req, auth) {
-  const authorization = req.headers.authorization || '';
+async function authenticateAslab(req, auth, deps) {
+  const authorization =
+    (req.headers && (req.headers.authorization || req.headers.Authorization)) || '';
 
   const token = authorization.startsWith('Bearer ')
     ? authorization.slice(7).trim()
@@ -132,7 +134,7 @@ async function authenticateAslab(req, auth) {
   }
 
   const uid = decoded.uid;
-  const userSnap = await db().collection(USERS_COLLECTION).doc(uid).get();
+  const userSnap = await db(deps).collection(USERS_COLLECTION).doc(uid).get();
 
   if (!userSnap.exists) {
     throw new MembershipError(
@@ -179,8 +181,8 @@ function assertCourseAccess(caller, courseId) {
 /**
  * Memastikan laboratorium aktif dan terikat pada mata kuliah yang benar.
  */
-async function getValidatedLaboratory(courseId, laboratoryId) {
-  const labSnap = await db()
+async function getValidatedLaboratory(courseId, laboratoryId, deps) {
+  const labSnap = await db(deps)
     .collection(LABORATORY_COLLECTION)
     .doc(laboratoryId)
     .get();
@@ -231,8 +233,8 @@ async function getValidatedLaboratory(courseId, laboratoryId) {
 /**
  * Memvalidasi anggota berdasarkan data asli users/{uid}.
  */
-async function getValidatedMember(memberUid, memberRole) {
-  const userSnap = await db()
+async function getValidatedMember(memberUid, memberRole, deps) {
+  const userSnap = await db(deps)
     .collection(USERS_COLLECTION)
     .doc(memberUid)
     .get();
@@ -285,8 +287,9 @@ async function assignMembership({
   memberUid,
   memberRole,
   assignedBy,
-}) {
-  const firestore = db();
+}, deps) {
+  const firestore = db(deps);
+  const fieldValue = getFieldValue(deps);
 
   const laboratoryRef = firestore
     .collection(LABORATORY_COLLECTION)
@@ -296,7 +299,7 @@ async function assignMembership({
     .collection(USERS_COLLECTION)
     .doc(memberUid);
 
-  const membershipRef = firestore
+  const deterministicMembershipRef = firestore
     .collection(MEMBERSHIP_COLLECTION)
     .doc(createMembershipId(
       courseId,
@@ -317,6 +320,7 @@ async function assignMembership({
       .where('status', '==', 'active');
 
     const existingSnap = await transaction.get(existingQuery);
+    const deterministicSnap = await transaction.get(deterministicMembershipRef);
 
     if (!laboratorySnap.exists) {
       throw new MembershipError(
@@ -374,13 +378,23 @@ async function assignMembership({
       );
     }
 
-    if ((await transaction.get(membershipRef)).exists) {
-      throw new MembershipError(
-        409,
-        'MEMBERSHIP_ALREADY_EXISTS',
-        'Data membership dengan identitas tersebut sudah ada.',
-      );
+    // Jika dokumen deterministik sudah ada sebagai riwayat (transferred),
+    // pertahankan histori tersebut dan buat dokumen baru dengan ID unik.
+    let targetMembershipRef = deterministicMembershipRef;
+    if (deterministicSnap.exists) {
+      const existingData = deterministicSnap.data() || {};
+      if (existingData.status === 'active') {
+        throw new MembershipError(
+          409,
+          'MEMBERSHIP_ALREADY_EXISTS',
+          'Data membership dengan identitas tersebut sudah ada.',
+        );
+      }
+      targetMembershipRef = firestore.collection(MEMBERSHIP_COLLECTION).doc();
     }
+
+    const now = fieldValue.serverTimestamp();
+    const nowIso = new Date().toISOString();
 
     const membership = {
       courseId,
@@ -396,20 +410,20 @@ async function assignMembership({
         ? { nim: normalizeText(user.nim) }
         : {}),
       status: 'active',
-      assignedAt: FieldValue.serverTimestamp(),
+      assignedAt: now,
       assignedBy,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
+      createdAt: now,
+      updatedAt: now,
     };
 
-    transaction.create(membershipRef, membership);
+    transaction.create(targetMembershipRef, membership);
 
     return {
-      id: membershipRef.id,
+      id: targetMembershipRef.id,
       ...membership,
-      assignedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      assignedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
   });
 }
@@ -419,7 +433,7 @@ async function assignMembership({
  * Mencari akun yang dapat ditempatkan sebagai praktikan atau asprak.
  */
 async function searchMembershipCandidates(req, res, deps) {
-  const caller = await authenticateAslab(req, deps.auth);
+  const caller = await authenticateAslab(req, deps.auth, deps);
 
   const courseId = validateCourseId(
     req.query.courseId,
@@ -437,7 +451,7 @@ async function searchMembershipCandidates(req, res, deps) {
     });
   }
 
-  const snapshot = await db()
+  const snapshot = await db(deps)
     .collection(USERS_COLLECTION)
     .get();
 
@@ -476,13 +490,13 @@ async function searchMembershipCandidates(req, res, deps) {
  * Mengambil daftar anggota berdasarkan mata kuliah dan laboratorium.
  */
 async function listMemberships(req, res, deps) {
-  const caller = await authenticateAslab(req, deps.auth);
+  const caller = await authenticateAslab(req, deps.auth, deps);
 
   const courseId = validateCourseId(req.query.courseId);
 
   assertCourseAccess(caller, courseId);
 
-  let query = db()
+  let query = db(deps)
     .collection(MEMBERSHIP_COLLECTION)
     .where('courseId', '==', courseId);
 
@@ -490,7 +504,7 @@ async function listMemberships(req, res, deps) {
   const memberRole = normalizeText(req.query.memberRole);
 
   if (laboratoryId) {
-    await getValidatedLaboratory(courseId, laboratoryId);
+    await getValidatedLaboratory(courseId, laboratoryId, deps);
     query = query.where('laboratoryId', '==', laboratoryId);
   }
 
@@ -530,7 +544,7 @@ async function listMemberships(req, res, deps) {
  * Menempatkan satu anggota ke laboratorium.
  */
 async function assignMemberHandler(req, res, deps) {
-  const caller = await authenticateAslab(req, deps.auth);
+  const caller = await authenticateAslab(req, deps.auth, deps);
 
   const body = req.body || {};
 
@@ -549,8 +563,8 @@ async function assignMemberHandler(req, res, deps) {
     );
   }
 
-  await getValidatedLaboratory(courseId, laboratoryId);
-  await getValidatedMember(memberUid, memberRole);
+  await getValidatedLaboratory(courseId, laboratoryId, deps);
+  await getValidatedMember(memberUid, memberRole, deps);
 
   const membership = await assignMembership({
     courseId,
@@ -558,7 +572,7 @@ async function assignMemberHandler(req, res, deps) {
     memberUid,
     memberRole,
     assignedBy: caller.uid,
-  });
+  }, deps);
 
   return res.status(201).json({
     success: true,
@@ -572,7 +586,7 @@ async function assignMemberHandler(req, res, deps) {
  * Import anggota berdasarkan kode laboratorium dan email.
  */
 async function importMembershipsHandler(req, res, deps) {
-  const caller = await authenticateAslab(req, deps.auth);
+  const caller = await authenticateAslab(req, deps.auth, deps);
 
   const body = req.body || {};
   const courseId = validateCourseId(body.courseId);
@@ -596,7 +610,7 @@ async function importMembershipsHandler(req, res, deps) {
     );
   }
 
-  const firestore = db();
+  const firestore = db(deps);
 
   const [laboratorySnap, usersSnap] = await Promise.all([
     firestore
@@ -682,7 +696,7 @@ async function importMembershipsHandler(req, res, deps) {
         memberUid: member.uid,
         memberRole,
         assignedBy: caller.uid,
-      });
+      }, deps);
 
       outcomes.push({
         rowIndex: index + 1,
@@ -717,7 +731,7 @@ async function importMembershipsHandler(req, res, deps) {
  * Memindahkan anggota dengan mempertahankan dokumen membership lama.
  */
 async function transferMembershipHandler(req, res, deps) {
-  const caller = await authenticateAslab(req, deps.auth);
+  const caller = await authenticateAslab(req, deps.auth, deps);
 
   const body = req.body || {};
 
@@ -735,7 +749,8 @@ async function transferMembershipHandler(req, res, deps) {
     );
   }
 
-  const firestore = db();
+  const firestore = db(deps);
+  const fieldValue = getFieldValue(deps);
 
   const oldMembershipRef = firestore
     .collection(MEMBERSHIP_COLLECTION)
@@ -809,7 +824,7 @@ async function transferMembershipHandler(req, res, deps) {
       );
     }
 
-    const newMembershipRef = firestore
+    const deterministicNewRef = firestore
       .collection(MEMBERSHIP_COLLECTION)
       .doc(createMembershipId(
         courseId,
@@ -826,7 +841,7 @@ async function transferMembershipHandler(req, res, deps) {
       .where('status', '==', 'active');
 
     const duplicateSnap = await transaction.get(duplicateQuery);
-    const newMembershipSnap = await transaction.get(newMembershipRef);
+    const deterministicNewSnap = await transaction.get(deterministicNewRef);
 
     if (
       duplicateSnap.docs.some((docSnap) => docSnap.id !== membershipId)
@@ -838,20 +853,35 @@ async function transferMembershipHandler(req, res, deps) {
       );
     }
 
-    if (newMembershipSnap.exists) {
-      throw new MembershipError(
-        409,
-        'TARGET_MEMBERSHIP_EXISTS',
-        'Data membership di laboratorium tujuan sudah ada.',
-      );
+    // Jika anggota pernah berada di laboratorium tujuan sebelumnya (status 'transferred'),
+    // pertahankan riwayat lama dan gunakan ID dokumen baru agar transfer balik tetap berhasil.
+    let newMembershipRef = deterministicNewRef;
+    if (deterministicNewSnap.exists) {
+      const targetExistingData = deterministicNewSnap.data() || {};
+      if (targetExistingData.status === 'active') {
+        throw new MembershipError(
+          409,
+          'TARGET_MEMBERSHIP_EXISTS',
+          'Data membership di laboratorium tujuan sudah ada.',
+        );
+      }
+      newMembershipRef = firestore.collection(MEMBERSHIP_COLLECTION).doc();
     }
 
-    const now = FieldValue.serverTimestamp();
+    const now = fieldValue.serverTimestamp();
+    const nowIso = new Date().toISOString();
 
     const newMembership = {
-      ...oldMembership,
+      courseId,
       laboratoryId: toLaboratoryId,
       laboratoryCode: normalizeText(targetLab.laboratoryCode),
+      memberUid: oldMembership.memberUid,
+      memberRole: oldMembership.memberRole,
+      displayName: oldMembership.displayName,
+      email: oldMembership.email,
+      ...(normalizeText(oldMembership.nim)
+        ? { nim: normalizeText(oldMembership.nim) }
+        : {}),
       status: 'active',
       assignedAt: now,
       assignedBy: caller.uid,
@@ -873,6 +903,9 @@ async function transferMembershipHandler(req, res, deps) {
     return {
       id: newMembershipRef.id,
       ...newMembership,
+      assignedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
   });
 

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 
 import { useApp } from '@/context/AppContext';
+import { useActiveCourses } from '@/hooks/useActiveCourses';
 import { useLaboratories } from '@/hooks/useLaboratories';
 
 import { BottomNavigation } from '@/components/BottomNavigation';
@@ -161,16 +162,16 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
     activeUser.id,
     labScopeOptions,
   );
+  const { courses } = useActiveCourses();
 
   // OPSI MATA KULIAH UNTUK BULK IMPORT
-  const courseOptions = useMemo<CourseScopeOption[]>(
-    () =>
-      scopedCourseIds.map((id) => ({
-        id,
-        name: id,
-      })),
-    [scopedCourseIds],
-  );
+  const courseOptions = useMemo<CourseScopeOption[]>(() => {
+    const courseNameById = new Map(courses.map((course) => [course.id, course.name]));
+    return scopedCourseIds.map((id) => ({
+      id,
+      name: courseNameById.get(id) || id,
+    }));
+  }, [courses, scopedCourseIds]);
 
   // KODE LABORATORIUM YANG SUDAH ADA
   const existingCodesByCourse = useMemo<Record<string, string[]>>(

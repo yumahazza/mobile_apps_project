@@ -43,6 +43,7 @@ import {
 } from '@/services/paymentUiCore';
 
 const FINES_COLLECTION = 'fines';
+const PAYMENT_REQUEST_TIMEOUT_MS = 25_000;
 
 const paymentHistoryRefreshListeners = new Set<() => void>();
 
@@ -112,6 +113,7 @@ async function requestPaymentApi<T>(
   }
 
   const token = await user.getIdToken();
+<<<<<<< HEAD
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: {
@@ -120,6 +122,34 @@ async function requestPaymentApi<T>(
       ...(init.headers ?? {}),
     },
   });
+=======
+  const controller = new AbortController();
+  const timeoutHandle = setTimeout(() => controller.abort(), PAYMENT_REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${PAYMENTS_API_URL}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === 'AbortError' || err.message.toLowerCase().includes('abort'));
+    throw new Error(
+      isAbort
+        ? 'Permintaan ke layanan pembayaran melebihi batas waktu. Periksa koneksi lalu coba lagi.'
+        : 'Tidak dapat terhubung ke layanan pembayaran. Pastikan server backend aktif lalu coba lagi.',
+    );
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
+>>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {

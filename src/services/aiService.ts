@@ -204,19 +204,23 @@ export async function classifyLeaveReason(
       ? process.env.EXPO_PUBLIC_AI_LEAVE_URL
       : undefined);
 
-  if (customEndpoint) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const validUrgencyLevels: ReadonlySet<string> = new Set<LeaveUrgencyLevel>([
+    'Tinggi',
+    'Sedang',
+    'Rendah',
+    'Perlu Cek Manual',
+  ]);
 
+  if (customEndpoint) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
       const response = await fetch(customEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: trimmed }),
         signal: controller.signal,
       });
-
-      clearTimeout(timer);
 
       if (response.ok) {
         const data = (await response.json()) as Record<string, unknown>;
@@ -225,10 +229,14 @@ export async function classifyLeaveReason(
         );
         const normalized = normalizeLeaveAICategory(rawCategory);
         if (normalized) {
+          const remoteUrgency =
+            typeof data.urgency === 'string' && validUrgencyLevels.has(data.urgency)
+              ? (data.urgency as LeaveUrgencyLevel)
+              : normalized.urgency;
           return {
             aiClassification: normalized.category,
             aiStatus: 'SUCCESS',
-            urgency: (data.urgency as LeaveUrgencyLevel) || normalized.urgency,
+            urgency: remoteUrgency,
             summary: String(data.summary ?? normalized.summary),
             source: 'remote_api',
           };
@@ -238,6 +246,8 @@ export async function classifyLeaveReason(
       if (options.disableLocalFallbackClassifier) {
         return createFallbackLeaveClassification();
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -249,10 +259,9 @@ export async function classifyLeaveReason(
       : undefined);
 
   if (geminiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-
       const prompt = [
         'Klasifikasikan alasan izin praktikum mahasiswa berikut ke dalam SATU kategori ini saja:',
         'Sakit | Urusan Keluarga | Akademik/Lomba | Kendala Teknis | Alasan Kurang Kuat.',
@@ -271,8 +280,6 @@ export async function classifyLeaveReason(
           signal: controller.signal,
         },
       );
-
-      clearTimeout(timer);
 
       if (response.ok) {
         const json = (await response.json()) as any;
@@ -293,6 +300,8 @@ export async function classifyLeaveReason(
       if (options.disableLocalFallbackClassifier) {
         return createFallbackLeaveClassification();
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
 

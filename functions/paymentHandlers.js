@@ -17,9 +17,18 @@ const { Buffer } = require('buffer');
 const crypto = require('crypto');
 const {
   GatewayError,
+  createMidtransGatewayClient,
   parseGrossAmountToInt,
   mapMidtransStatusToAppStatus,
 } = require('./paymentGateway');
+
+const SNAP_DEFAULT_EXPIRY_MS = 24 * 60 * 60 * 1000;
+const REQUEST_BODY_READ_TIMEOUT_MS = 10000;
+
+function resolveGateway(deps) {
+  if (deps && deps.gateway) return deps.gateway;
+  return createMidtransGatewayClient({ env: (deps && deps.env) || process.env });
+}
 
 const MAX_JSON_BODY_BYTES = 64 * 1024;
 
@@ -434,7 +443,8 @@ async function applyVerifiedGatewayStatus({ paymentId, verifiedTx, source, rawEv
  * Mereksonsiliasi payment attempt `pending` terhadap Midtrans Core API `/v2/{orderId}/status`.
  */
 async function reconcilePendingAttempt(paymentId, orderId, deps) {
-  const { db, gateway, fieldValue, logger = console } = deps;
+  const { db, fieldValue, nowFn = () => Date.now(), logger = console } = deps;
+  const gateway = resolveGateway(deps);
 
   let verifiedTx;
   try {
@@ -445,13 +455,28 @@ async function reconcilePendingAttempt(paymentId, orderId, deps) {
   }
 
   if (!verifiedTx.found) {
-    // Order belum pernah terbentuk di Midtrans (mis. request sebelumnya gagal sebelum mencapai gateway).
+    // Pada Midtrans Snap Sandbox, GET /v2/{orderId}/status mengembalikan 404
+    // sampai praktikan memilih metode pembayaran di halaman Snap Checkout.
+    // Bila attempt sudah memiliki redirectUrl yang masih dalam masa berlaku (< 24 jam),
+    // pertahankan status pending agar sesi Snap aktif tidak langsung dimatikan.
+    let keptActiveSnap = false;
     await db.runTransaction(async (transaction) => {
       const paymentRef = db.collection('payments').doc(paymentId);
       const snap = await transaction.get(paymentRef);
       if (!snap.exists) return;
       const pData = snap.data() || {};
       if (pData.status !== 'pending') return;
+
+      const createdAtMs = timestampToMillis(pData.createdAt);
+      const isWithinSnapWindow =
+        Boolean(pData.redirectUrl) &&
+        !pData.reconciliationRequired &&
+        (createdAtMs === null || nowFn() - createdAtMs < SNAP_DEFAULT_EXPIRY_MS);
+
+      if (isWithinSnapWindow) {
+        keptActiveSnap = true;
+        return;
+      }
 
       const fineId = normalizeText(pData.fineId);
       const fineRef = fineId ? db.collection('fines').doc(fineId) : null;
@@ -472,6 +497,10 @@ async function reconcilePendingAttempt(paymentId, orderId, deps) {
       }
     });
 
+    if (keptActiveSnap) {
+      return { gatewayReachable: true, found: true, awaitingMethodSelection: true };
+    }
+
     return { gatewayReachable: true, found: false };
   }
 
@@ -491,7 +520,8 @@ async function reconcilePendingAttempt(paymentId, orderId, deps) {
  * Membuat atau mengembalikan transaksi pembayaran aktif pada Midtrans Sandbox untuk `fineId` milik Praktikan.
  */
 async function createPaymentTransaction({ uid, callerName, callerEmail, fineId, idempotencyKey }, deps) {
-  const { db, gateway, fieldValue, nowFn = () => Date.now(), logger = console } = deps;
+  const { db, fieldValue, nowFn = () => Date.now(), logger = console } = deps;
+  const gateway = resolveGateway(deps);
 
   const normalizedUid = normalizeText(uid);
   const normalizedFineId = normalizeText(fineId);
@@ -652,6 +682,8 @@ async function createPaymentTransaction({ uid, callerName, callerEmail, fineId, 
         courseId: normalizeText(fine.courseId),
         courseName: normalizeText(fine.courseName) || 'Praktikum',
         className: normalizeText(fine.className) || '',
+        sessionDate: normalizeText(fine.sessionDate),
+        sessionTime: normalizeText(fine.sessionTime),
         amount,
         currency: 'IDR',
         status: 'pending',
@@ -851,7 +883,9 @@ async function createPaymentTransaction({ uid, callerName, callerEmail, fineId, 
         (error && error.code) || 'GATEWAY_ERROR',
         isTimeout
           ? 'Koneksi ke Midtrans Sandbox mengalami timeout. Silakan tekan ulang untuk memeriksa status transaksi yang sama.'
-          : 'Gagal membuat sesi pembayaran di Midtrans Sandbox. Silakan coba lagi.',
+          : error instanceof GatewayError && error.message
+            ? error.message
+            : 'Gagal membuat sesi pembayaran di Midtrans Sandbox. Silakan coba lagi.',
       );
     }
   }
@@ -869,7 +903,8 @@ async function createPaymentTransaction({ uid, callerName, callerEmail, fineId, 
  * lalu memperbarui `payments` & `fines` secara idempotent.
  */
 async function handleMidtransWebhook(payload, deps) {
-  const { db, gateway, logger = console } = deps;
+  const { db, logger = console } = deps;
+  const gateway = resolveGateway(deps);
 
   if (!payload || typeof payload !== 'object') {
     throw new PaymentHttpError(400, 'INVALID_INPUT', 'Payload webhook tidak valid.');
@@ -1127,6 +1162,14 @@ function readJsonBody(req) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
     return Promise.resolve(req.body);
   }
+  if (Buffer.isBuffer(req.body)) {
+    try {
+      const raw = req.body.toString('utf8').trim();
+      return Promise.resolve(raw ? JSON.parse(raw) : {});
+    } catch {
+      return Promise.reject(new PaymentHttpError(400, 'INVALID_INPUT', 'Format JSON tidak valid.'));
+    }
+  }
   if (typeof req.body === 'string') {
     try {
       return Promise.resolve(req.body.trim() ? JSON.parse(req.body) : {});
@@ -1134,44 +1177,72 @@ function readJsonBody(req) {
       return Promise.reject(new PaymentHttpError(400, 'INVALID_INPUT', 'Format JSON tidak valid.'));
     }
   }
+  if (Buffer.isBuffer(req.rawBody)) {
+    try {
+      const raw = req.rawBody.toString('utf8').trim();
+      return Promise.resolve(raw ? JSON.parse(raw) : {});
+    } catch {
+      return Promise.reject(new PaymentHttpError(400, 'INVALID_INPUT', 'Format JSON tidak valid.'));
+    }
+  }
+  if (req.readableEnded || req.complete || typeof req.on !== 'function') {
+    return Promise.resolve({});
+  }
 
   return new Promise((resolve, reject) => {
     const chunks = [];
     let totalBytes = 0;
+    let settled = false;
+    const finish = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(arg);
+    };
+    const timer = setTimeout(() => {
+      finish(
+        reject,
+        new PaymentHttpError(408, 'REQUEST_TIMEOUT', 'Waktu pembacaan body request habis.'),
+      );
+    }, REQUEST_BODY_READ_TIMEOUT_MS);
 
     req.on('data', (chunk) => {
       totalBytes += chunk.length;
       if (totalBytes > MAX_JSON_BODY_BYTES) {
-        reject(new PaymentHttpError(413, 'INVALID_INPUT', 'Ukuran payload melebihi batas.'));
+        finish(reject, new PaymentHttpError(413, 'INVALID_INPUT', 'Ukuran payload melebihi batas.'));
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
       if (chunks.length === 0) {
-        resolve({});
+        finish(resolve, {});
         return;
       }
       try {
         const raw = Buffer.concat(chunks).toString('utf8');
-        resolve(raw.trim() ? JSON.parse(raw) : {});
+        finish(resolve, raw.trim() ? JSON.parse(raw) : {});
       } catch {
-        reject(new PaymentHttpError(400, 'INVALID_INPUT', 'Format JSON tidak valid.'));
+        finish(reject, new PaymentHttpError(400, 'INVALID_INPUT', 'Format JSON tidak valid.'));
       }
     });
     req.on('error', () => {
-      reject(new PaymentHttpError(400, 'INVALID_INPUT', 'Gagal membaca body request.'));
+      finish(reject, new PaymentHttpError(400, 'INVALID_INPUT', 'Gagal membaca body request.'));
     });
   });
 }
 
 function sendJson(res, statusCode, data, corsOrigin = '*') {
-  const payload = JSON.stringify(data);
   res.statusCode = statusCode;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Access-Control-Allow-Origin', corsOrigin);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  if (statusCode === 204) {
+    res.end('');
+    return;
+  }
+  const payload = JSON.stringify(data);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(payload);
 }
 

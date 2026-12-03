@@ -81,19 +81,26 @@ function scheduleBelongsToLaboratory(
 }
 
 function parseScheduleStart(schedule: PracticumSchedule): Date | null {
+  if (schedule.startAt) {
+    const rawStart = schedule.startAt as { toDate?: () => Date };
+    if (typeof rawStart.toDate === 'function') {
+      const converted = rawStart.toDate();
+      if (!Number.isNaN(converted.getTime())) return converted;
+    } else if (schedule.startAt instanceof Date && !Number.isNaN(schedule.startAt.getTime())) {
+      return schedule.startAt;
+    } else if (typeof schedule.startAt === 'string') {
+      const converted = new Date(schedule.startAt);
+      if (!Number.isNaN(converted.getTime())) return converted;
+    }
+  }
+
   const dateMatch = schedule.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const timeMatch = schedule.time.match(/^([01]\d|2[0-3]):([0-5]\d)/);
   if (!dateMatch || !timeMatch) return null;
 
   const [, year, month, day] = dateMatch;
   const [, hour, minute] = timeMatch;
-  const parsed = new Date(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-  );
+  const parsed = new Date(`${year}-${month}-${day}T${hour}:${minute}:00+07:00`);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -114,13 +121,23 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   const { schedules, loading: schedulesLoading, error: schedulesError } =
     useFirestoreSchedules(activeUser.id, activeRole);
   const {
-    laboratories,
+    laboratories: rawLaboratories,
     loading: laboratoriesLoading,
     error: laboratoriesError,
   } = useLaboratories();
 
+<<<<<<< HEAD
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [selectedLaboratoryId, setSelectedLaboratoryId] = useState<string | null>(null);
+=======
+  const laboratories = useMemo(
+    () => rawLaboratories.filter(lab => lab.active !== false),
+    [rawLaboratories],
+  );
+
+  const [selectedLaboratory, setSelectedLaboratory] =
+    useState<LaboratoryLocation | null>(null);
+>>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
   const [deviceLocation, setDeviceLocation] =
     useState<DeviceCoordinates | null>(null);
   const [locationError, setLocationError] =
@@ -188,7 +205,16 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
         if (!b.start) return -1;
         return a.start.getTime() - b.start.getTime();
       })
+<<<<<<< HEAD
       .filter(item => item.start && item.start.getTime() >= nowMs - 3 * 60 * 60 * 1000);
+=======
+      .filter(
+        item =>
+          item.schedule.status === 'DIBUKA' ||
+          (item.start && item.start.getTime() >= now.getTime() - 3 * 60 * 60 * 1000),
+      );
+  }, [schedules, selectedLaboratory]);
+>>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
 
     const active = upcoming.find(item => item.schedule.status === 'DIBUKA');
     const next = upcoming.find(
