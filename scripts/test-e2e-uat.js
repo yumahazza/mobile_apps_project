@@ -1,4 +1,4 @@
-z/* global __dirname */
+/* global __dirname */
 /**
  * Pengujian Integrasi & End-to-End (UAT) Sprint 2
  * Mengkompilasi dan mengeksekusi kode TypeScript produksi (src/services/*, src/tests/*)
@@ -566,7 +566,7 @@ async function main() {
         email: 'asisten@univ.ac.id',
         role: 'assistant',
         department: 'Lab Komputer',
-        courseIds: [courseIdMobile],
+        courseIds: ['pemrograman-mobile', 'basis-data', 'rekayasa-perangkat-lunak'],
       },
     );
     await sim.firestoreModule.setDoc(
@@ -576,79 +576,8 @@ async function main() {
         name: 'Asisten Lain',
         email: 'asisten2@univ.ac.id',
         role: 'assistant',
-        courseIds: [courseIdMobile],
-      },
-    );
-    await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'users', aslabUid),
-      {
-        uid: aslabUid,
-        name: 'Aslab Yuma',
-        email: 'aslab@univ.ac.id',
-        role: 'aslab',
-        courseIds: [courseIdMobile],
-      },
-    );
-
-    // Seed kebijakan presensi global & master data Sprint 4 (course, classes, laboratories)
-    await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'app_settings', 'attendance_policy'),
-      {
-        globalGracePeriodMinutes: 15,
-        globalFineAmountIdr: 15000,
-        updatedBy: aslabUid,
-      },
-    );
-    await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'courses', courseIdMobile),
-      {
-        id: courseIdMobile,
-        name: 'Pemrograman Mobile',
-        active: true,
-      },
-    );
-    for (const cls of [
-      { id: classIdA, classCode: 'KLS-A', name: 'Kelas A' },
-      { id: classIdB, classCode: 'KLS-B', name: 'Kelas B' },
-      { id: classIdC, classCode: 'KLS-C', name: 'Kelas C' },
-    ]) {
-      await sim.firestoreModule.setDoc(
-        sim.firestoreModule.doc(mockDb, 'classes', cls.id),
-        {
-          ...cls,
-          courseId: courseIdMobile,
-          active: true,
-        },
-      );
-    }
-    await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'laboratories', defaultLabId),
-      {
-        id: defaultLabId,
-        courseId: courseIdMobile,
-        laboratoryCode: 'LAB-1',
-        name: 'Lab Komputer 1',
-        building: 'Gedung Ilmu Komputer',
-        floor: '2',
-        latitude: -7.770615,
-        longitude: 110.377812,
-        radius: 50,
-        active: true,
-      },
-    );
-    await sim.firestoreModule.setDoc(
-      sim.firestoreModule.doc(mockDb, 'laboratories', defaultLab2Id),
-      {
-        id: defaultLab2Id,
-        courseId: courseIdMobile,
-        laboratoryCode: 'LAB-2',
-        name: 'Lab Komputer 2',
-        building: 'Gedung Ilmu Komputer',
-        floor: '2',
-        latitude: -7.770615,
-        longitude: 110.377812,
-        radius: 50,
-        active: true,
+        department: 'Lab Komputer',
+        courseIds: ['pemrograman-mobile'],
       },
     );
 
@@ -902,9 +831,6 @@ async function main() {
         }),
       'tidak terdaftar',
     );
-    } finally {
-      global.fetch = originalFetch;
-    }
 
     // --- Skenario 4: Fritz (Pengajuan Izin, AI + Fallback, Approval 1x, Sinkronisasi Rekap) ---
     await authService.signInWithEmail('budi@univ.ac.id', 'secret123');

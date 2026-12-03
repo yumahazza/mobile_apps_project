@@ -126,18 +126,14 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
     error: laboratoriesError,
   } = useLaboratories();
 
-<<<<<<< HEAD
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [selectedLaboratoryId, setSelectedLaboratoryId] = useState<string | null>(null);
-=======
   const laboratories = useMemo(
     () => rawLaboratories.filter(lab => lab.active !== false),
     [rawLaboratories],
   );
 
-  const [selectedLaboratory, setSelectedLaboratory] =
-    useState<LaboratoryLocation | null>(null);
->>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
+  const [selectedLaboratoryId, setSelectedLaboratoryId] =
+    useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [deviceLocation, setDeviceLocation] =
     useState<DeviceCoordinates | null>(null);
   const [locationError, setLocationError] =
@@ -205,16 +201,11 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
         if (!b.start) return -1;
         return a.start.getTime() - b.start.getTime();
       })
-<<<<<<< HEAD
-      .filter(item => item.start && item.start.getTime() >= nowMs - 3 * 60 * 60 * 1000);
-=======
       .filter(
         item =>
           item.schedule.status === 'DIBUKA' ||
-          (item.start && item.start.getTime() >= now.getTime() - 3 * 60 * 60 * 1000),
+          (item.start && item.start.getTime() >= nowMs - 3 * 60 * 60 * 1000),
       );
-  }, [schedules, selectedLaboratory]);
->>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
 
     const active = upcoming.find(item => item.schedule.status === 'DIBUKA');
     const next = upcoming.find(

@@ -1,13 +1,8 @@
-<<<<<<< HEAD
 /**
  * Yuma — FineDetailScreen (Sprint 4 — S4-Y03)
  * Rincian tagihan denda, aksi checkout Midtrans Snap Sandbox, dan pengecekan status pembayaran.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-=======
-/** Yuma — Detail tagihan dan checkout Midtrans Sandbox (Sprint 4: S4-Y03). */
-import React, { useEffect, useRef, useState } from 'react';
->>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
 import {
   ActivityIndicator,
   AppState,
@@ -64,8 +59,6 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const fineId = String(navigation.params?.fineId ?? '').trim();
-<<<<<<< HEAD
-
   const {
     fine,
     loading: fineLoading,
@@ -78,6 +71,7 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
   } = useStudentPayments(activeUser.id);
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [feedback, setFeedback] = useState<FeedbackBannerState | null>(null);
 
   const idempotencyKeyRef = useRef<{ fineId: string; key: string } | null>(null);
@@ -160,48 +154,6 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
         void handleCheckPaymentStatus(paymentIdToSync, true);
       }
     });
-=======
-  const [fine, setFine] = useState<FineRecordContract | null>(null);
-  const [loading, setLoading] = useState(Boolean(fineId));
-  const [error, setError] = useState<string | null>(
-    fineId ? null : 'ID tagihan tidak tersedia.',);
-  const [paying, setPaying] = useState(false);
-  const payingRef = useRef(false);
-  const mountedRef = useRef(true);
-  const [message, setMessage] = useState('');
-  const [latestPaymentStatus, setLatestPaymentStatus] = useState<PaymentStatus | null>(null);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      payingRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!fineId) return undefined;
-
-    let unsubscribe = () => {};
-
-    const timer = setTimeout(() => {
-      setLoading(true);
-
-      unsubscribe = subscribeToFine(
-        fineId,
-        activeUser.id,
-        (item) => {
-          setFine(item);
-          setLoading(false);
-          if (item) setError(null);
-        },
-        (reason) => {
-          setError(reason);
-          setLoading(false);
-        },
-      );
-    }, 0);
->>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
 
     return () => {
       subscription.remove();
@@ -209,12 +161,12 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
   }, [handleCheckPaymentStatus]);
 
   const handlePayPress = useCallback(async () => {
-    if (!fine || submitting) return;
+    if (!fine || submitting || submittingRef.current) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setFeedback(null);
 
-<<<<<<< HEAD
     try {
       const existingPendingUrl =
         actionState?.mode === 'continue_pending'
@@ -258,51 +210,8 @@ export const FineDetailScreen: React.FC<FineDetailScreenProps> = ({
             : 'Tidak dapat memproses pembayaran saat ini.',
       });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
-=======
-  const handlePay = async () => {
-    if (!fine || fine.status !== 'unpaid' || paying || payingRef.current) return;
-    payingRef.current = true;
-    setPaying(true);
-    setMessage('Menyiapkan transaksi Sandbox yang aman...');
-    try {
-      const created = await createPaymentTransaction(
-        fine.id,
-        `mobile-${fine.id}-${Date.now()}`,
-      );
-      if (!created.redirectUrl) throw new Error('URL pembayaran tidak diterima dari server.');
-      await WebBrowser.openBrowserAsync(created.redirectUrl);
-      if (!mountedRef.current) return;
-      setMessage('Halaman pembayaran dibuka/ditutup. Status sedang diperiksa oleh server...');
-      try {
-        const latest = await getPaymentStatus(created.paymentId, true);
-        if (!mountedRef.current) return;
-        setLatestPaymentStatus(latest.status);
-        setMessage(
-          latest.status === 'success'
-            ? 'Pembayaran berhasil diverifikasi. Tagihan sudah lunas.'
-            : latest.status === 'failed'
-              ? 'Transaksi gagal. Tagihan tetap belum dibayar dan dapat dicoba kembali.'
-              : 'Pembayaran masih menunggu verifikasi. Selesaikan di halaman Midtrans Sandbox atau perbarui status beberapa saat lagi.',
-        );
-      } catch (statusErr) {
-        if (!mountedRef.current) return;
-        setMessage(
-          statusErr instanceof Error
-            ? `Sesi pembayaran telah dibuat, namun pemeriksaan status tertunda: ${statusErr.message}`
-            : 'Sesi pembayaran telah dibuat. Periksa kembali status pembayaran beberapa saat lagi.',
-        );
-      }
-    } catch (e) {
-      if (mountedRef.current) {
-        setMessage(e instanceof Error ? e.message : 'Pembayaran gagal diproses.');
-      }
-    } finally {
-      payingRef.current = false;
-      if (mountedRef.current) {
-        setPaying(false);
-      }
->>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
     }
   }, [
     actionState,

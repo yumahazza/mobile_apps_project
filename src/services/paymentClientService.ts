@@ -113,22 +113,12 @@ async function requestPaymentApi<T>(
   }
 
   const token = await user.getIdToken();
-<<<<<<< HEAD
-  const response = await fetch(`${baseUrl}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(init.headers ?? {}),
-    },
-  });
-=======
   const controller = new AbortController();
   const timeoutHandle = setTimeout(() => controller.abort(), PAYMENT_REQUEST_TIMEOUT_MS);
 
   let response: Response;
   try {
-    response = await fetch(`${PAYMENTS_API_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -149,7 +139,6 @@ async function requestPaymentApi<T>(
   } finally {
     clearTimeout(timeoutHandle);
   }
->>>>>>> a52c0cc82fd07484f9e4625f67133d7bbb5f8f68
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {
