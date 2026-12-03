@@ -45,15 +45,6 @@ interface Props {
   navigation: NavigationProp;
 }
 
-const rupiah = (value?: number) =>
-  typeof value === 'number' && Number.isFinite(value)
-    ? new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-      }).format(value)
-    : '-';
-
 const formatDateTime = (iso?: string | null) => {
   if (!iso) return '';
   const parsed = new Date(iso);
@@ -574,7 +565,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                   color={APP_COLORS.primary}
                 />
                 <Text style={styles.labMetaText}>
-                  Toleransi {selectedLab.gracePeriodMinutes ?? '-'} mnt
+                  Grace period diatur secara global oleh Aslab
                 </Text>
               </View>
               <View style={styles.labMetaPill}>
@@ -584,7 +575,7 @@ export const LaboratoryMembersScreen: React.FC<Props> = ({ navigation }) => {
                   color={APP_COLORS.primary}
                 />
                 <Text style={styles.labMetaText}>
-                  Denda {rupiah(selectedLab.fineAmount)}
+                  Denda global
                 </Text>
               </View>
             </View>

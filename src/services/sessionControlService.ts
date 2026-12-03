@@ -1,7 +1,7 @@
 
 /**
  * Lintang â€” Session Control Service
- * Sprint 4: Snapshot kebijakan laboratorium saat sesi dibuka.
+ * Sprint 4: Snapshot kebijakan presensi global dan lokasi laboratorium saat sesi dibuka.
  *
  * Transisi:
  * BELUM_DIBUKA -> DIBUKA -> SELESAI
@@ -36,11 +36,11 @@ import { resolveSessionAssistantUid } from '@/services/sessionControlCore';
 
 const SCHEDULES_COLLECTION = 'schedules';
 const LABORATORIES_COLLECTION = 'laboratories';
+const APP_SETTINGS_COLLECTION = 'app_settings';
+const ATTENDANCE_POLICY_DOC_ID = 'attendance_policy';
 
-// Batas maksimal grace period harus konsisten dengan backend.
 const MAX_GRACE_PERIOD = 180;
-const MIN_FINE_AMOUNT = 10_000;
-const MAX_FINE_AMOUNT = 50_000;
+const MIN_FINE_AMOUNT = 1;
 const MIN_RADIUS_METERS = 5;
 const MAX_RADIUS_METERS = 5_000;
 
@@ -272,6 +272,16 @@ export async function changePracticumSessionStatus(
       const laboratoryData =
         laboratorySnap.data() as Record<string, unknown>;
 
+      const attendancePolicyRef = doc(
+        db,
+        APP_SETTINGS_COLLECTION,
+        ATTENDANCE_POLICY_DOC_ID,
+      );
+      const attendancePolicySnap = await transaction.get(attendancePolicyRef);
+      const attendancePolicyData = attendancePolicySnap.exists()
+        ? attendancePolicySnap.data() as Record<string, unknown>
+        : {};
+
       if (laboratoryData.active === false) {
         throw new Error(
           'Laboratorium sudah diarsipkan dan tidak dapat digunakan untuk sesi baru.',
@@ -293,11 +303,11 @@ export async function changePracticumSessionStatus(
       const radius = Number(laboratoryData.radius);
 
       const gracePeriodMinutes = Number(
-        laboratoryData.gracePeriodMinutes,
+        attendancePolicyData.globalGracePeriodMinutes,
       );
 
       const fineAmount = Number(
-        laboratoryData.fineAmount,
+        attendancePolicyData.globalFineAmountIdr,
       );
 
       const latitude = Number(
@@ -327,13 +337,23 @@ export async function changePracticumSessionStatus(
         gracePeriodMinutes < 0 ||
         gracePeriodMinutes > MAX_GRACE_PERIOD ||
         fineAmount < MIN_FINE_AMOUNT ||
-        fineAmount > MAX_FINE_AMOUNT ||
-        !Number.isInteger(gracePeriodMinutes) ||
-        !Number.isInteger(fineAmount)
+        !Number.isSafeInteger(gracePeriodMinutes) ||
+        !Number.isSafeInteger(fineAmount)
       ) {
         throw new Error(
-          `Konfigurasi kebijakan laboratorium tidak valid. Grace period harus 0-${MAX_GRACE_PERIOD} menit.`,
+          `Konfigurasi sesi tidak valid. Aslab harus menyimpan grace period global (0–${MAX_GRACE_PERIOD} menit) dan denda global berupa bilangan bulat positif terlebih dahulu.`,
         );
+      }
+
+      // Jadwal baru wajib terhubung ke master kelas yang berada pada course yang sama.
+      const classId = String(scheduleData.classId ?? '').trim();
+      if (!classId) {
+        throw new Error('Jadwal belum terhubung ke master kelas. Perbarui jadwal melalui pilihan kelas resmi.');
+      }
+      const classRef = doc(db, 'classes', classId);
+      const classSnap = await transaction.get(classRef);
+      if (!classSnap.exists() || classSnap.data()?.courseId !== courseId) {
+        throw new Error('Master kelas tidak ditemukan atau tidak sesuai dengan mata praktikum laboratorium.');
       }
 
       // Jika jadwal memiliki courseId, pastikan cocok dengan lab.
@@ -397,7 +417,7 @@ export async function changePracticumSessionStatus(
       success: true,
       message:
         targetStatus === 'DIBUKA'
-          ? 'Sesi berhasil dibuka. Snapshot kebijakan laboratorium dan waktu mulai telah disimpan.'
+          ? 'Sesi berhasil dibuka. Snapshot grace period global, denda global, lokasi laboratorium, dan waktu mulai telah disimpan.'
           : 'Sesi berhasil diselesaikan. Presensi telah dinonaktifkan.',
       previousStatus: currentStatus,
       newStatus: targetStatus,
@@ -444,11 +464,15 @@ export function subscribeToSingleSchedule(
 
       const raw =
         snapshot.data() as Record<string, unknown>;
-
+      
       onData({
         id: snapshot.id,
         courseName: String(raw.courseName ?? ''),
         className: String(raw.className ?? ''),
+        classId:
+          typeof raw.classId === 'string'
+            ? raw.classId
+            : '',
         room: String(raw.room ?? ''),
         laboratoryId:
           typeof raw.laboratoryId === 'string'
@@ -465,17 +489,13 @@ export function subscribeToSingleSchedule(
           'BELUM_DIBUKA',
         assistantId: String(raw.assistantId ?? ''),
         assistantName: String(raw.assistantName ?? ''),
-        enrolledStudents: Array.isArray(
-          raw.enrolledStudents,
-        )
+        enrolledStudents: Array.isArray(raw.enrolledStudents)
           ? raw.enrolledStudents.filter(
               (uid): uid is string =>
                 typeof uid === 'string',
             )
           : [],
-        totalStudents: Number(
-          raw.totalStudents ?? 0,
-        ),
+        totalStudents: Number(raw.totalStudents ?? 0),
         seriesId:
           typeof raw.seriesId === 'string'
             ? raw.seriesId
@@ -491,6 +511,7 @@ export function subscribeToSingleSchedule(
         createdAt: raw.createdAt,
         updatedAt: raw.updatedAt,
       });
+
     },
     (error) => {
       onError(

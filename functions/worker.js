@@ -28,6 +28,8 @@ const {
 const {
   handleAslabDashboardHttpRequest,
 } = require('./aslabDashboardHandlers');
+const { handleAslabAdminHttpRequest } = require('./aslabAdminHandlers');
+const { submitAttendanceHandler } = require('./attendanceHandlers');
 
 
 function loadDotEnvIfPresent(envFilePath) {
@@ -378,13 +380,17 @@ const server = http.createServer(async (req, res) => {
   // Routing Membership & Aslab Dashboard API
   if (
     pathname.includes('/memberships') ||
+    pathname.endsWith('/attendanceApi') ||
     pathname.endsWith('/aslab/dashboard') ||
-    pathname.endsWith('/aslab/laboratories')
+    pathname.endsWith('/aslab/laboratories') ||
+    pathname.endsWith('/aslab/fine-policy') || pathname.endsWith('/aslab/attendance-policy') ||
+    pathname.endsWith('/courses') ||
+    /\/courses\/[^/]+$/.test(pathname)
   ) {
     const corsOrigin = process.env.CORS_ALLOWED_ORIGINS || '*';
     const corsHeaders = {
       'Access-Control-Allow-Origin': corsOrigin,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     };
 
@@ -417,7 +423,7 @@ const server = http.createServer(async (req, res) => {
 
     try {
       // Parse JSON hanya untuk Membership API.
-      if (req.method === 'POST') {
+      if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
         const chunks = [];
         let totalSize = 0;
 
@@ -458,11 +464,25 @@ const server = http.createServer(async (req, res) => {
         logger: console,
       };
 
-      if (
+      if (req.method === 'OPTIONS') {
+        membershipResponse.status(204).send('');
+      } else if (pathname.endsWith('/attendanceApi') && req.method === 'POST') {
+        await submitAttendanceHandler(req, membershipResponse);
+      } else if (
         pathname.endsWith('/aslab/dashboard') ||
         pathname.endsWith('/aslab/laboratories')
       ) {
         await handleAslabDashboardHttpRequest(
+          req,
+          membershipResponse,
+          sharedDeps,
+        );
+      } else if (
+        pathname.endsWith('/aslab/fine-policy') || pathname.endsWith('/aslab/attendance-policy') ||
+        pathname.endsWith('/courses') ||
+        /\/courses\/[^/]+$/.test(pathname)
+      ) {
+        await handleAslabAdminHttpRequest(
           req,
           membershipResponse,
           sharedDeps,
@@ -495,7 +515,7 @@ const server = http.createServer(async (req, res) => {
 
   server.listen(port, () => {
     console.log(
-      `[Backend] Endpoint pembayaran aktif di port ${port} (/payments/create, /payments/webhook, /payments/:paymentId)`,
+      `[Backend] Endpoint lokal aktif di port ${port} (/attendanceApi, /membershipsApi/*, /payments/*)`,
     );
   });
 

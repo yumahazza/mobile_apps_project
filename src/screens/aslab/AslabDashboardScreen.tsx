@@ -84,16 +84,13 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
     [activeUser.courseIds],
   );
   const paramCourseId = String(navigation.params?.courseId ?? '').trim();
-  const [manualCourseId, setManualCourseId] = useState<string>(paramCourseId);
+  const [manualCourseId, setManualCourseId] = useState<string>(paramCourseId || 'all');
 
   const courseId = useMemo(() => {
-    if (manualCourseId && (availableCourseIds.length === 0 || availableCourseIds.includes(manualCourseId))) {
-      return manualCourseId;
-    }
-    if (paramCourseId && (availableCourseIds.length === 0 || availableCourseIds.includes(paramCourseId))) {
-      return paramCourseId;
-    }
-    return availableCourseIds[0] ?? '';
+    if (manualCourseId === 'all') return 'all';
+    if (manualCourseId && availableCourseIds.includes(manualCourseId)) return manualCourseId;
+    if (paramCourseId && availableCourseIds.includes(paramCourseId)) return paramCourseId;
+    return 'all';
   }, [availableCourseIds, manualCourseId, paramCourseId]);
 
   const [period, setPeriod] = useState<Period>('week');
@@ -119,8 +116,11 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
   const periodRangeLabel = getPeriodRangeLabel(period, date);
 
   const navigateWithCourse = (screen: string) => {
+    const targetCourseId = courseId === 'all'
+      ? (screen === 'AslabFinance' ? 'all' : (availableCourseIds[0] ?? ''))
+      : courseId;
     navigation.navigate(screen, {
-      courseId,
+      courseId: targetCourseId,
       courses: availableCourseIds.map((id) => ({ id, name: id })),
     });
   };
@@ -130,23 +130,23 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
       <AppHeader
         title="Dashboard Aslab"
         subtitle={
-          courseId
-            ? `Cakupan ${courseId} · ${periodLabel}`
-            : 'Operasional laboratorium dan keuangan'
+          courseId === 'all'
+            ? `Semua praktikum · ${periodLabel}`
+            : `${courseId} · ${periodLabel}`
         }
         onBack={navigation.params?.canGoBack ? () => navigation.goBack() : undefined}
         rightAction={
           <View style={styles.headerActions}>
             <Pressable
               onPress={() => void refresh()}
-              disabled={refreshing || !courseId}
+              disabled={refreshing || availableCourseIds.length === 0}
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel="Perbarui dashboard"
               style={({ pressed }) => [
                 styles.refreshIconBtn,
                 pressed && styles.pressed,
-                (refreshing || !courseId) && styles.disabledBtn,
+                (refreshing || availableCourseIds.length === 0) && styles.disabledBtn,
               ]}>
               {refreshing ? (
                 <ActivityIndicator size="small" color={APP_COLORS.primary} />
@@ -198,13 +198,20 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         {/* Pemilih Cakupan Mata Kuliah (bila Aslab mengelola > 1 courseId) */}
-        {availableCourseIds.length > 1 ? (
+        {availableCourseIds.length > 0 ? (
           <View style={styles.courseScopeBlock}>
             <Text style={styles.courseScopeLabel}>Cakupan Mata Kuliah</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.courseChipRow}>
+              <Pressable
+                onPress={() => setManualCourseId('all')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: courseId === 'all' }}
+                style={({ pressed }) => [styles.courseChip, courseId === 'all' && styles.courseChipActive, pressed && courseId !== 'all' && styles.pressed]}>
+                <Text style={[styles.courseChipText, courseId === 'all' && styles.courseChipTextActive]}>Semua Praktikum</Text>
+              </Pressable>
               {availableCourseIds.map((id) => {
                 const active = id === courseId;
                 return (
@@ -236,7 +243,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.sectionHeader}>
           <Text style={styles.heading}>Pengelolaan Laboratorium</Text>
           <Text style={styles.countMeta}>
-            {courseId || 'Belum ada cakupan'}
+            {courseId === 'all' ? `${availableCourseIds.length} mata praktikum` : courseId}
           </Text>
         </View>
 
@@ -258,7 +265,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             <Text style={styles.quickNavTitle}>Kelola Lab</Text>
             <Text style={styles.quickNavSub} numberOfLines={2}>
-              Daftar lab, lokasi, radius & denda
+              Daftar laboratorium, lokasi & radius
             </Text>
           </Pressable>
 
@@ -324,6 +331,62 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
               Impor massal Praktikan & Asprak
             </Text>
           </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('CourseManagement')}
+            accessibilityRole="button"
+            accessibilityLabel="Master Mata Praktikum"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="library-outline" size={20} color={APP_COLORS.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Mata Praktikum</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Tambah dan kelola master course
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('ClassManagement')}
+            accessibilityRole="button"
+            accessibilityLabel="Master Kelas"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="school-outline" size={20} color={APP_COLORS.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Master Kelas</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Kelola kelas untuk setiap mata praktikum
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('AslabFinance')}
+            accessibilityRole="button"
+            accessibilityLabel="Riwayat Keuangan"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="wallet-outline" size={20} color={APP_COLORS.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Riwayat Keuangan</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Detail tagihan dan transaksi semua praktikum
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigateWithCourse('GlobalFinePolicy')}
+            accessibilityRole="button"
+            accessibilityLabel="Kebijakan Presensi Global"
+            style={({ pressed }) => [styles.quickNavCard, pressed && styles.pressed]}>
+            <View style={styles.quickNavIconBox}>
+              <Ionicons name="cash-outline" size={20} color={APP_COLORS.primary} />
+            </View>
+            <Text style={styles.quickNavTitle}>Kebijakan Presensi</Text>
+            <Text style={styles.quickNavSub} numberOfLines={2}>
+              Grace period dan denda global
+            </Text>
+          </Pressable>
         </View>
 
         {/* Segmented Period Selector */}
@@ -355,11 +418,11 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
           })}
         </View>
 
-        {!courseId ? (
+        {availableCourseIds.length === 0 ? (
           <EmptyState
             icon="layers-outline"
             title="Cakupan Mata Kuliah Kosong"
-            description="Akun Aslab Anda belum terhubung ke courseId. Hubungi admin untuk menetapkan courseIds atau periksa profil Anda."
+            description="Akun Aslab belum memiliki cakupan mata praktikum. Pengelola project perlu menetapkan courseIds pada profil Aslab melalui Firebase."
             actionTitle="Buka Profil"
             onActionPress={() => navigateWithCourse('Profile')}
           />
@@ -388,7 +451,7 @@ export const AslabDashboardScreen: React.FC<Props> = ({ navigation }) => {
                     color={APP_COLORS.white}
                   />
                   <Text style={styles.heroScopeText}>
-                    {courseId || 'Cakupan Aslab'} · {periodLabel}
+                    {courseId === 'all' ? 'Semua Praktikum' : courseId} · {periodLabel}
                   </Text>
                 </View>
                 <Text style={styles.heroDateText}>

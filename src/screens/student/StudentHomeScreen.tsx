@@ -227,6 +227,20 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         <StatusBar style="dark" />
         <View style={styles.loadingScreen}>
           {renderTopBar()}
+          <Pressable
+            onPress={() => navigation.navigate('FineList')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.paymentShortcut, pressed && styles.pressed]}
+          >
+            <View style={styles.paymentShortcutIcon}>
+              <Ionicons name="wallet-outline" size={19} color={APP_COLORS.primary} />
+            </View>
+            <View style={styles.paymentShortcutText}>
+              <Text style={styles.paymentShortcutTitle}>Tagihan & Pembayaran</Text>
+              <Text style={styles.paymentShortcutSub}>Lihat denda dan riwayat transaksi</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={APP_COLORS.textMuted} />
+          </Pressable>
           <View style={styles.centeredState}>
             <EmptyState
               icon="calendar-outline"
@@ -259,6 +273,22 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         {renderTopBar()}
+
+        <Pressable
+          onPress={() => navigation.navigate('FineList')}
+          accessibilityRole="button"
+          accessibilityLabel="Buka tagihan dan pembayaran"
+          style={({ pressed }) => [styles.paymentShortcut, pressed && styles.pressed]}
+        >
+          <View style={styles.paymentShortcutIcon}>
+            <Ionicons name="wallet-outline" size={19} color={APP_COLORS.primary} />
+          </View>
+          <View style={styles.paymentShortcutText}>
+            <Text style={styles.paymentShortcutTitle}>Tagihan & Pembayaran</Text>
+            <Text style={styles.paymentShortcutSub}>Lihat denda dan riwayat transaksi</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={APP_COLORS.textMuted} />
+        </Pressable>
 
         {/* Seksi 1: Jadwal Hari Ini */}
         <View style={styles.sectionHeader}>
@@ -667,6 +697,39 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: APP_COLORS.background,
+  },
+  paymentShortcut: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    backgroundColor: APP_COLORS.white,
+    borderWidth: 1,
+    borderColor: APP_COLORS.border,
+    borderRadius: APP_RADIUS.md,
+    paddingHorizontal: APP_SPACING.md,
+    paddingVertical: 10,
+    marginBottom: APP_SPACING.md,
+  },
+  paymentShortcutIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: APP_COLORS.softBlue,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paymentShortcutText: { flex: 1 },
+  paymentShortcutTitle: {
+    fontFamily: APP_FONTS.bold,
+    color: APP_COLORS.inkPrimary,
+    fontSize: 13,
+  },
+  paymentShortcutSub: {
+    fontFamily: APP_FONTS.regular,
+    color: APP_COLORS.textSecondary,
+    fontSize: 10,
+    marginTop: 3,
   },
   loadingScreen: {
     flex: 1,

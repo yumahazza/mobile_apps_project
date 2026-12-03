@@ -3,7 +3,7 @@
  * Birela — Firestore schedule and participant service.
  * Shared contract:
  * schedules/{scheduleId}
- *   courseName, className, room, laboratoryId, courseId, date, time, startAt, status,
+ *   courseName, className, classId, room, laboratoryId, courseId, date, time, startAt, status,
  *   assistantId, assistantName, enrolledStudents[], totalStudents,
  *   createdAt, updatedAt
  *
@@ -36,6 +36,8 @@ import { computeWeeklySessionDates } from '@/utils/scheduleDateUtils';
 const SCHEDULES_COLLECTION = 'schedules';
 const USERS_COLLECTION = 'users';
 const LABORATORIES_COLLECTION = 'laboratories';
+const COURSES_COLLECTION = 'courses';
+const CLASSES_COLLECTION = 'classes';
 
 /**
  * Resolve course scope from the selected laboratory.
@@ -45,8 +47,9 @@ const LABORATORIES_COLLECTION = 'laboratories';
 async function resolveScheduleCourseId(
   db: ReturnType<typeof getFirestoreDb>,
   laboratoryId: string | null,
-): Promise<string | null> {
-  if (!laboratoryId) return null;
+  selectedCourseId: string,
+): Promise<string> {
+  if (!laboratoryId) throw new Error('Laboratorium wajib dipilih.');
 
   const laboratorySnap = await getDoc(
     doc(db, LABORATORIES_COLLECTION, laboratoryId),
@@ -60,7 +63,31 @@ async function resolveScheduleCourseId(
   const courseId =
     typeof raw.courseId === 'string' ? raw.courseId.trim() : '';
 
-  return courseId || null;
+  if (!courseId || courseId !== selectedCourseId.trim()) {
+    throw new Error('Mata praktikum tidak sesuai dengan laboratorium yang dipilih.');
+  }
+
+  const courseSnap = await getDoc(doc(db, COURSES_COLLECTION, courseId));
+  if (!courseSnap.exists() || courseSnap.data()?.active === false) {
+    throw new Error('Master mata praktikum tidak ditemukan atau sedang nonaktif.');
+  }
+  return courseId;
+}
+
+async function resolveScheduleClass(
+  db: ReturnType<typeof getFirestoreDb>,
+  classId: string,
+  courseId: string,
+): Promise<{ id: string; name: string }> {
+  const cleanClassId = String(classId ?? '').trim();
+  if (!cleanClassId) throw new Error('Kelas wajib dipilih dari master kelas.');
+  const classSnap = await getDoc(doc(db, CLASSES_COLLECTION, cleanClassId));
+  if (!classSnap.exists()) throw new Error('Master kelas yang dipilih tidak ditemukan.');
+  const data = classSnap.data() as Record<string, unknown>;
+  if (data.active === false || String(data.courseId ?? '') !== courseId) {
+    throw new Error('Kelas tidak aktif atau tidak sesuai dengan mata praktikum yang dipilih.');
+  }
+  return { id: classSnap.id, name: String(data.name ?? '').trim() };
 }
 
 /**
@@ -97,6 +124,7 @@ export interface PracticumSchedule {
   id: string;
   courseName: string;
   className: string;
+  classId: string;
   room: string;
   laboratoryId?: string | null;
   courseId?: string | null;
@@ -116,8 +144,10 @@ export interface PracticumSchedule {
 }
 
 export interface ScheduleInput {
+  courseId: string;
   courseName: string;
   className: string;
+  classId: string;
   room: string;
   laboratoryId?: string | null;
   date: string;
@@ -158,6 +188,7 @@ function mapSchedule(
     id,
     courseName: String(raw.courseName ?? ''),
     className: String(raw.className ?? ''),
+    classId: typeof raw.classId === 'string' ? raw.classId : '',
     room: String(raw.room ?? ''),
     laboratoryId: rawLabId || null,
     courseId:
@@ -205,8 +236,14 @@ export function validateScheduleInput(
   const trimmedDate = input.date.trim();
   const trimmedTime = input.time.trim();
 
+  if (!input.laboratoryId?.trim()) {
+    return 'Laboratorium wajib dipilih agar jadwal terhubung dengan kebijakan presensi dan denda.';
+  }
+
   const required: [string, string][] = [
+    ['Mata praktikum', input.courseId],
     ['Nama mata praktikum', input.courseName],
+    ['Master kelas', input.classId],
     ['Nama kelas', input.className],
     ['Ruangan', input.room],
     ['Tanggal', trimmedDate],
@@ -368,7 +405,8 @@ export async function createPracticumScheduleSeries(
 
   const enrolledStudents = [...new Set(input.enrolledStudents)];
   const laboratoryId = input.laboratoryId?.trim() || null;
-  const courseId = await resolveScheduleCourseId(db, laboratoryId);
+  const courseId = await resolveScheduleCourseId(db, laboratoryId, input.courseId);
+  const selectedClass = await resolveScheduleClass(db, input.classId, courseId);
 
   const seriesId = `series_${Date.now()}_${Math.random()
     .toString(36)
@@ -389,7 +427,8 @@ export async function createPracticumScheduleSeries(
 
     batch.set(newDocRef, {
       courseName: input.courseName.trim(),
-      className: input.className.trim(),
+      className: selectedClass.name,
+      classId: selectedClass.id,
       room: input.room.trim(),
       laboratoryId,
       courseId,
@@ -451,13 +490,15 @@ export async function createPracticumSchedule(
 
   const enrolledStudents = [...new Set(input.enrolledStudents)];
   const laboratoryId = input.laboratoryId?.trim() || null;
-  const courseId = await resolveScheduleCourseId(db, laboratoryId);
+  const courseId = await resolveScheduleCourseId(db, laboratoryId, input.courseId);
+  const selectedClass = await resolveScheduleClass(db, input.classId, courseId);
 
   const created = await addDoc(
     collection(db, SCHEDULES_COLLECTION),
     {
       courseName: input.courseName.trim(),
-      className: input.className.trim(),
+      className: selectedClass.name,
+      classId: selectedClass.id,
       room: input.room.trim(),
       laboratoryId,
       courseId,
@@ -512,13 +553,15 @@ export async function updatePracticumSchedule(
 
   const enrolledStudents = [...new Set(input.enrolledStudents)];
   const laboratoryId = input.laboratoryId?.trim() || null;
-  const courseId = await resolveScheduleCourseId(db, laboratoryId);
+  const courseId = await resolveScheduleCourseId(db, laboratoryId, input.courseId);
+  const selectedClass = await resolveScheduleClass(db, input.classId, courseId);
 
   await updateDoc(
     doc(db, SCHEDULES_COLLECTION, scheduleId),
     {
       courseName: input.courseName.trim(),
-      className: input.className.trim(),
+      className: selectedClass.name,
+      classId: selectedClass.id,
       room: input.room.trim(),
       laboratoryId,
       courseId,

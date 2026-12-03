@@ -131,6 +131,15 @@ export interface GetPaymentStatusResponse {
   paidAt: string | null;
 }
 
+/** Safe history item returned by GET /payments/history for the authenticated student. */
+export interface StudentPaymentHistoryItem extends GetPaymentStatusResponse {
+  courseName?: string;
+  className?: string;
+  laboratoryName?: string;
+  sessionDate?: string;
+  sessionTime?: string;
+}
+
 /**
  * Format standar error JSON dari endpoint pembayaran (`/payments/*`).
  */

@@ -16,26 +16,6 @@
   ],
   "react-native": {
     "messaging_auto_init_enabled": true,
-    "messaging_android_notification_channel_id": "practicum_updates",
-    "android_bypass_emulator_url_remap": true
-  },
-  "emulators": {
-    "auth": {
-      "host": "0.0.0.0",
-      "port": 9099
-    },
-    "functions": {
-      "host": "0.0.0.0",
-      "port": 5001
-    },
-    "firestore": {
-      "host": "0.0.0.0",
-      "port": 8080
-    },
-    "ui": {
-      "enabled": true,
-      "port": 4000
-    },
-    "singleProjectMode": true
+    "messaging_android_notification_channel_id": "practicum_updates"
   }
 }

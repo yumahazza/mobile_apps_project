@@ -541,7 +541,7 @@ async function createPaymentTransaction({ uid, callerName, callerEmail, fineId, 
       }
 
       const amount = Number(fine.amount);
-      if (!Number.isInteger(amount) || amount <= 0) {
+      if (!Number.isSafeInteger(amount) || amount <= 0) {
         throw new PaymentHttpError(
           409,
           'INVALID_FINE_STATE',
@@ -1009,6 +1009,51 @@ async function getPaymentStatus({ uid, role, courseIds = [], paymentId, refresh 
 }
 
 /**
+ * `GET /payments/history` (`S4-Y04`)
+ * Mengembalikan riwayat attempt pembayaran milik Praktikan yang terautentikasi.
+ * Koleksi payments tetap tertutup dari client; endpoint ini hanya mengirim field aman.
+ */
+async function listStudentPaymentHistory({ uid }, deps) {
+  const normalizedUid = normalizeText(uid);
+  if (!normalizedUid) {
+    throw new PaymentHttpError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+  }
+
+  const snapshot = await deps.db
+    .collection('payments')
+    .where('studentId', '==', normalizedUid)
+    .limit(100)
+    .get();
+
+  const items = await Promise.all(snapshot.docs.map(async (paymentSnap) => {
+    const paymentData = paymentSnap.data() || {};
+    const fineId = normalizeText(paymentData.fineId);
+    const fineSnap = fineId
+      ? await deps.db.collection('fines').doc(fineId).get()
+      : null;
+    const fineData = fineSnap && fineSnap.exists ? (fineSnap.data() || {}) : {};
+    const fineStatus = normalizeText(fineData.status) || 'unpaid';
+    const safePayment = sanitizePaymentResponse(paymentSnap.id, paymentData, fineStatus);
+    return {
+      ...safePayment,
+      courseName: normalizeText(paymentData.courseName || fineData.courseName),
+      className: normalizeText(paymentData.className || fineData.className),
+      laboratoryName: normalizeText(paymentData.laboratoryName || fineData.laboratoryName),
+      sessionDate: normalizeText(paymentData.sessionDate || fineData.sessionDate),
+      sessionTime: normalizeText(paymentData.sessionTime || fineData.sessionTime),
+    };
+  }));
+
+  items.sort((a, b) => {
+    const aTime = Date.parse(a.createdAt || '') || 0;
+    const bTime = Date.parse(b.createdAt || '') || 0;
+    return bTime - aTime;
+  });
+
+  return { payments: items };
+}
+
+/**
  * Helper agregasi keuangan terverifikasi untuk Dashboard Aslab milik Sela (`S4-S05` & `S4-F05`):
  * - Pemasukan (`paidTotal`) dihitung tepat SATU KALI per dokumen `fine` berstatus `'paid'` (`paidPaymentId != null`).
  * - Retry payment attempt tidak pernah dijumlahkan ganda.
@@ -1041,7 +1086,7 @@ function summarizeVerifiedCourseFinance(fines, options = {}) {
 
     seenFineIds.add(fineId);
     const amount = Number(fine.amount);
-    if (!Number.isInteger(amount) || amount <= 0) continue;
+    if (!Number.isSafeInteger(amount) || amount <= 0) continue;
 
     const createdMs = timestampToMillis(fine.createdAt);
     const paidMs = timestampToMillis(fine.paidAt);
@@ -1135,6 +1180,7 @@ function sendJson(res, statusCode, data, corsOrigin = '*') {
  * - `POST /payments/create`
  * - `POST /payments/webhook`
  * - `GET  /payments/:paymentId`
+ * - `GET  /payments/history` (owner-only Praktikan)
  * - `GET  /payments/finance-summary?courseId=...` (scoped Aslab)
  */
 async function handlePaymentHttpRequest(req, res, deps) {
@@ -1169,6 +1215,20 @@ async function handlePaymentHttpRequest(req, res, deps) {
     if (req.method === 'POST' && pathname.endsWith('/payments/webhook')) {
       const body = await readJsonBody(req);
       const result = await handleMidtransWebhook(body, deps);
+      sendJson(res, 200, result, corsOrigin);
+      return;
+    }
+
+    if (req.method === 'GET' && pathname.endsWith('/payments/history')) {
+      const caller = await verifyBearerRequest(req, deps);
+      if (caller.role !== 'student') {
+        throw new PaymentHttpError(
+          403,
+          'FORBIDDEN',
+          'Riwayat pembayaran pribadi hanya tersedia untuk akun Praktikan.',
+        );
+      }
+      const result = await listStudentPaymentHistory({ uid: caller.uid }, deps);
       sendJson(res, 200, result, corsOrigin);
       return;
     }
@@ -1278,6 +1338,7 @@ module.exports = {
   createPaymentTransaction,
   handleMidtransWebhook,
   getPaymentStatus,
+  listStudentPaymentHistory,
   summarizeVerifiedCourseFinance,
   handlePaymentHttpRequest,
 };

@@ -244,25 +244,28 @@ export async function runLintangTests(): Promise<{
     `Actual: distance=${sc2.distanceMeters}m, within=${sc2.isWithinRadius}`,
   );
 
-  // Scenario 3: Mahasiswa tepat di batas radius laboratorium (boundary condition)
-  // Buat kasus persis di batas jarak == radius
+  // Scenario 3: Mahasiswa berada tepat di lokasi laboratorium
   const boundaryDist = calculateHaversineDistance(
     sampleLab.latitude,
     sampleLab.longitude,
     sampleLab.latitude,
     sampleLab.longitude,
   );
+
   const sc3 = validateAttendanceRadius(
     sampleLab.latitude,
     sampleLab.longitude,
     sampleLab.latitude,
     sampleLab.longitude,
-    0.1, // radius sangat kecil namun distance = 0 <= 0.1
+    0.1,
     10,
   );
+
   assert(
-    'Scenario 3: Mahasiswa tepat di batas radius laboratorium (boundary distance <= radius)',
-    sc3.isWithinRadius === true && sc3.distanceMeters === 0,
+    'Scenario 3: Mahasiswa tepat di lokasi laboratorium',
+    sc3.isWithinRadius === true &&
+      sc3.distanceMeters === boundaryDist &&
+      boundaryDist <= 0.1,
     `Actual: distance=${sc3.distanceMeters}m, radius=0.1m`,
   );
 

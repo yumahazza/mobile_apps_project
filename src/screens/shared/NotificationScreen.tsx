@@ -241,6 +241,7 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
               paymentId: entry.paymentId,
             },
             activeRole,
+            { availableScreens: ['FineList', 'FineDetail', 'PaymentHistory'] },
           );
 
           if (target.params?.scheduleId) {

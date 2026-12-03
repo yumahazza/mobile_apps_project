@@ -61,8 +61,14 @@ assert('Schedule opening stores policy snapshot and startAt',
   session.includes('updateData.policySnapshot = policySnapshot') && session.includes('updateData.startAt = policySnapshot.startAt'));
 assert('Rules restrict schedule opening to the assigned assistant',
   /resource\.data\.assistantId == request\.auth\.uid[\s\S]{0,1800}request\.resource\.data\.status == 'DIBUKA'/.test(rules));
-assert('Rules require a valid immutable laboratory policy snapshot',
-  rules.includes('validPolicySnapshotForSchedule(request.resource.data)'));
+assert('Rules require a valid immutable snapshot with global grace and fine policy',
+  rules.includes('validPolicySnapshotForSchedule(request.resource.data)') && rules.includes('globalGracePeriodMinutes') && rules.includes('globalFineAmountIdr'));
+assert('Session service reads grace period from global app_settings, not per-laboratory field',
+  session.includes('attendancePolicyData.globalGracePeriodMinutes') && !session.includes('laboratoryData.gracePeriodMinutes'));
+assert('Session opening validates the selected master class against the course',
+  session.includes("doc(db, 'classes', classId)") && session.includes('classSnap.data()?.courseId !== courseId'));
+assert('Fine amount is validated as positive integer without Rp10k–Rp50k cap',
+  attendance.includes('fineAmount < MIN_FINE_AMOUNT') && !attendance.includes('MAX_FINE_AMOUNT'));
 assert('Fine reads are restricted to the owning student',
   /match \/fines\/\{fineId\}[\s\S]*?resource\.data\.studentId == request\.auth\.uid/.test(rules));
 assert('Client cannot write fine documents',

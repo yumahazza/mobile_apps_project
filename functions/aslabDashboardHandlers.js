@@ -167,96 +167,33 @@ function isTimestampWithinPeriod(value, range) {
 /**
  * Verifikasi Firebase ID Token dan scope Aslab.
  */
-async function verifyAslabAccess(req, courseId, deps) {
+async function verifyAslabIdentity(req, deps) {
   const { auth, db } = deps;
-
-  const header = normalizeText(
-    req.headers?.authorization ||
-    req.headers?.Authorization,
-  );
-
-  if (!/^Bearer\s+/i.test(header)) {
-    throw new DashboardError(
-      401,
-      'UNAUTHENTICATED',
-      'Firebase ID Token diperlukan.',
-    );
-  }
-
+  const header = normalizeText(req.headers?.authorization || req.headers?.Authorization);
+  if (!/^Bearer\s+/i.test(header)) throw new DashboardError(401, 'UNAUTHENTICATED', 'Firebase ID Token diperlukan.');
   const token = header.replace(/^Bearer\s+/i, '').trim();
-
-  if (!token) {
-    throw new DashboardError(
-      401,
-      'UNAUTHENTICATED',
-      'Token autentikasi kosong.',
-    );
-  }
-
+  if (!token) throw new DashboardError(401, 'UNAUTHENTICATED', 'Token autentikasi kosong.');
   let decoded;
-
-  try {
-    decoded = await auth.verifyIdToken(token);
-  } catch {
-    throw new DashboardError(
-      401,
-      'INVALID_TOKEN',
-      'Token Firebase tidak valid atau kedaluwarsa.',
-    );
-  }
-
+  try { decoded = await auth.verifyIdToken(token); }
+  catch { throw new DashboardError(401, 'INVALID_TOKEN', 'Token Firebase tidak valid atau kedaluwarsa.'); }
   const uid = normalizeText(decoded.uid);
-
-  if (!uid) {
-    throw new DashboardError(
-      401,
-      'INVALID_UID',
-      'UID pengguna tidak ditemukan.',
-    );
-  }
-
-  const userSnap = await db
-    .collection(USERS_COLLECTION)
-    .doc(uid)
-    .get();
-
-  if (!userSnap.exists) {
-    throw new DashboardError(
-      403,
-      'USER_NOT_FOUND',
-      'Profil pengguna tidak ditemukan.',
-    );
-  }
-
+  if (!uid) throw new DashboardError(401, 'INVALID_UID', 'UID pengguna tidak ditemukan.');
+  const userSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
+  if (!userSnap.exists) throw new DashboardError(403, 'USER_NOT_FOUND', 'Profil pengguna tidak ditemukan.');
   const user = userSnap.data() || {};
-
-  if (user.role !== 'aslab') {
-    throw new DashboardError(
-      403,
-      'FORBIDDEN_ROLE',
-      'Endpoint ini hanya dapat diakses oleh Aslab.',
-    );
-  }
-
+  if (user.role !== 'aslab') throw new DashboardError(403, 'FORBIDDEN_ROLE', 'Endpoint ini hanya dapat diakses oleh Aslab.');
   const courseIds = Array.isArray(user.courseIds)
-    ? user.courseIds.filter(
-        (item) => typeof item === 'string',
-      )
+    ? [...new Set(user.courseIds.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim()))]
     : [];
+  return { uid, role: user.role, courseIds };
+}
 
-  if (!courseIds.includes(courseId)) {
-    throw new DashboardError(
-      403,
-      'COURSE_ACCESS_DENIED',
-      'Anda tidak memiliki akses ke mata kuliah tersebut.',
-    );
+async function verifyAslabAccess(req, courseId, deps) {
+  const identity = await verifyAslabIdentity(req, deps);
+  if (!identity.courseIds.includes(courseId)) {
+    throw new DashboardError(403, 'COURSE_ACCESS_DENIED', 'Anda tidak memiliki akses ke mata praktikum tersebut.');
   }
-
-  return {
-    uid,
-    role: user.role,
-    courseIds,
-  };
+  return identity;
 }
 
 /**
@@ -291,8 +228,6 @@ function mapLaboratory(document) {
     updatedAt: timestampToIso(data.updatedAt) || '',
     courseId: normalizeText(data.courseId),
     laboratoryCode: normalizeText(data.laboratoryCode),
-    gracePeriodMinutes: Number(data.gracePeriodMinutes ?? 0),
-    fineAmount: Number(data.fineAmount ?? 0),
     active: data.active !== false,
     updatedBy: normalizeText(data.updatedBy),
   };
@@ -420,6 +355,24 @@ async function getActiveStudentCount(
   return studentUids.size;
 }
 
+async function getUniqueActiveStudentCountForLaboratories(laboratories, deps) {
+  const labIds = [...new Set(laboratories.map((lab) => lab.id).filter(Boolean))];
+  if (labIds.length === 0) return 0;
+  const uniqueUids = new Set();
+  for (let index = 0; index < labIds.length; index += 30) {
+    const chunk = labIds.slice(index, index + 30);
+    const snapshot = await deps.db.collection(MEMBERSHIP_COLLECTION)
+      .where('laboratoryId', 'in', chunk).get();
+    snapshot.docs.forEach((document) => {
+      const membership = document.data() || {};
+      if (membership.status === 'active' && membership.memberRole === 'student' && typeof membership.memberUid === 'string') {
+        uniqueUids.add(membership.memberUid);
+      }
+    });
+  }
+  return uniqueUids.size;
+}
+
 /**
  * Menghasilkan ringkasan keuangan berdasarkan fines.
  */
@@ -447,7 +400,7 @@ async function getFinanceSummary(
 
     const amount = Number(fine.amount);
 
-    if (!Number.isInteger(amount) || amount <= 0) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       return;
     }
 
@@ -580,123 +533,59 @@ async function listScopedLaboratoriesHandler(req, res, deps) {
 /**
  * GET /aslab/dashboard?courseId=...&period=week&date=YYYY-MM-DD
  */
-async function getAslabDashboardHandler(req, res, deps) {
-  const parsedUrl = new URL(req.url || '/', 'http://localhost');
-
-  const courseId = normalizeText(
-    parsedUrl.searchParams.get('courseId'),
-  );
-
-  const period = normalizeText(
-    parsedUrl.searchParams.get('period'),
-  );
-
-  const date = normalizeText(
-    parsedUrl.searchParams.get('date'),
-  );
-
-  if (!courseId) {
-    throw new DashboardError(
-      400,
-      'INVALID_COURSE',
-      'Parameter courseId wajib diisi.',
-    );
-  }
-
-  await verifyAslabAccess(req, courseId, deps);
-
-  const range = getPeriodRange(period, date);
-
-  const laboratories = await getScopedLaboratories(
-    courseId,
-    deps,
-  );
-
-  const laboratoryById = new Map(
-    laboratories.map((lab) => [lab.id, lab]),
-  );
-
-  const laboratoryByName = new Map(
-    laboratories.map((lab) => [
-      normalizeName(lab.name),
-      lab,
-    ]),
-  );
-
-  const activeLaboratoryIds = new Set(
-    laboratories.map((lab) => lab.id),
-  );
-
-  const schedules = await getSchedulesForLaboratories(
-    laboratories,
-    deps,
-  );
-
+async function buildCourseDashboard(courseId, range, deps) {
+  const laboratories = await getScopedLaboratories(courseId, deps);
+  const laboratoryById = new Map(laboratories.map((lab) => [lab.id, lab]));
+  const laboratoryByName = new Map(laboratories.map((lab) => [normalizeName(lab.name), lab]));
+  const activeLaboratoryIds = new Set(laboratories.map((lab) => lab.id));
+  const schedules = await getSchedulesForLaboratories(laboratories, deps);
   const sessions = schedules
     .filter((schedule) => {
-      const laboratory = findScheduleLaboratory(
-        schedule,
-        laboratoryById,
-        laboratoryByName,
-      );
-
-      return (
-        laboratory &&
-        isWithinPeriod(schedule.date, range)
-      );
+      const lab = findScheduleLaboratory(schedule, laboratoryById, laboratoryByName);
+      return Boolean(lab) && isWithinPeriod(schedule.date, range);
     })
-    .map((schedule) => {
-      const laboratory = findScheduleLaboratory(
-        schedule,
-        laboratoryById,
-        laboratoryByName,
-      );
+    .map((schedule) => mapDashboardSession(schedule, findScheduleLaboratory(schedule, laboratoryById, laboratoryByName)))
+    .sort((a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id));
+  const scheduleById = new Map(schedules.map((schedule) => [schedule.id, schedule]));
+  const finance = await getFinanceSummary(courseId, range, laboratoryById, scheduleById, deps);
+  return { laboratories, activeLaboratoryIds, schedules, sessions, finance };
+}
 
-      return mapDashboardSession(schedule, laboratory);
-    })
-    .sort((a, b) => {
-      return (
-        a.startAt.localeCompare(b.startAt) ||
-        a.id.localeCompare(b.id)
-      );
-    });
-
-  const activeSessions = sessions.filter(
-    (session) => session.status === 'DIBUKA',
-  ).length;
-
-  const upcomingSessions = sessions.filter(
-    (session) => session.status === 'BELUM_DIBUKA',
-  ).length;
-
-  const completedSessions = sessions.filter(
-    (session) => session.status === 'SELESAI',
-  ).length;
-
-  const totalActiveStudents = await getActiveStudentCount(
-    courseId,
-    activeLaboratoryIds,
-    deps,
-  );
-
-  const scheduleById = new Map(
-    schedules.map((schedule) => [schedule.id, schedule]),
-  );
-
-  const finance = await getFinanceSummary(
-    courseId,
-    range,
-    laboratoryById,
-    scheduleById,
-    deps,
-  );
-
+async function getAslabDashboardHandler(req, res, deps) {
+  const parsedUrl = new URL(req.url || '/', 'http://localhost');
+  const requestedCourseId = normalizeText(parsedUrl.searchParams.get('courseId')) || 'all';
+  const period = normalizeText(parsedUrl.searchParams.get('period'));
+  const date = normalizeText(parsedUrl.searchParams.get('date'));
+  const identity = await verifyAslabIdentity(req, deps);
+  const courseIds = requestedCourseId === 'all'
+    ? identity.courseIds
+    : identity.courseIds.includes(requestedCourseId) ? [requestedCourseId] : [];
+  if (courseIds.length === 0 && requestedCourseId !== 'all') {
+    throw new DashboardError(403, 'COURSE_ACCESS_DENIED', 'Anda tidak memiliki akses ke mata praktikum tersebut.');
+  }
+  const range = getPeriodRange(period, date);
+  const perCourse = await Promise.all(courseIds.map((courseId) => buildCourseDashboard(courseId, range, deps)));
+  const laboratories = perCourse.flatMap((item) => item.laboratories);
+  const sessions = perCourse.flatMap((item) => item.sessions).sort((a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id));
+  const payments = perCourse.flatMap((item) => item.finance.payments).sort((a, b) => Date.parse(b.paidAt || b.createdAt || '') - Date.parse(a.paidAt || a.createdAt || '')).slice(0, 100);
+  const finance = perCourse.reduce((total, item) => ({
+    paidTotal: total.paidTotal + item.finance.paidTotal,
+    outstandingTotal: total.outstandingTotal + item.finance.outstandingTotal,
+    paidCount: total.paidCount + item.finance.paidCount,
+    unpaidCount: total.unpaidCount + item.finance.unpaidCount,
+  }), { paidTotal: 0, outstandingTotal: 0, paidCount: 0, unpaidCount: 0 });
+  finance.payments = payments;
+  const totalActiveStudents = requestedCourseId === 'all'
+    ? await getUniqueActiveStudentCountForLaboratories(laboratories.filter((lab) => lab.active !== false), deps)
+    : await getActiveStudentCount(courseIds[0], new Set(laboratories.map((lab) => lab.id)), deps);
   return res.status(200).json({
+    courseScope: requestedCourseId,
+    courseCount: courseIds.length,
     totalLaboratories: laboratories.length,
     totalActiveStudents,
-    activeSessions,
-    upcomingSessions,
-    completedSessions,
+    activeSessions: sessions.filter((session) => session.status === 'DIBUKA').length,
+    upcomingSessions: sessions.filter((session) => session.status === 'BELUM_DIBUKA').length,
+    completedSessions: sessions.filter((session) => session.status === 'SELESAI').length,
     sessions,
     finance,
   });

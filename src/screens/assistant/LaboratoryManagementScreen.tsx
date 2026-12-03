@@ -1,13 +1,11 @@
 /**
  * Yuma — LaboratoryManagementScreen (Sprint 3 & Sprint 4)
- * Pengelolaan data lokasi laboratorium, koordinat GPS, radius, serta kebijakan presensi/denda.
- * - Role `assistant`: CRUD lokasi laboratorium Sprint 3.
+ * Pengelolaan lokasi laboratorium, koordinat GPS, dan radius. Grace period serta denda diatur global.
  * - Role `aslab`: CRUD Master Laboratorium ter-scope `courseId`, arsip, dan restore Sprint 4.
  */
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -26,30 +24,21 @@ import { useLaboratories } from '@/hooks/useLaboratories';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useDeviceLocation } from '@/hooks/useDeviceLocation';
 import {
-  createLaboratory,
   createScopedLaboratory,
   DEFAULT_LABORATORY_RADIUS_METERS,
-  DEFAULT_SUGGESTED_FINE_AMOUNT_IDR,
-  DEFAULT_SUGGESTED_GRACE_MINUTES,
-  deleteLaboratory,
   findSchedulesReferencingLaboratory,
   normalizeLaboratoryCode,
   parseCoordinateInput,
-  parseFineAmountInput,
-  parseGracePeriodInput,
   parseRadiusInput,
   removeOrArchiveScopedLaboratory,
   restoreArchivedLaboratory,
-  updateLaboratory,
   updateScopedLaboratory,
-  validateLaboratoryInput,
   validateSprint4LaboratoryCreateInput,
   validateSprint4LaboratoryUpdateInput,
 } from '@/services/laboratoryService';
 import { confirmAction, showMessage } from '@/services/dialogService';
 import type { Laboratory } from '@/types/laboratory';
 import { AppHeader } from '@/components/AppHeader';
-import { BottomNavigation } from '@/components/BottomNavigation';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { CustomButton } from '@/components/CustomButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -74,23 +63,11 @@ interface LaboratoryFormState {
   latitude: string;
   longitude: string;
   radius: string;
-  gracePeriodMinutes: string;
-  fineAmount: string;
 }
 
 type LabStatusFilter = 'active' | 'archived' | 'all';
 
 const RADIUS_PRESETS = [25, 50, 100, 150];
-const FINE_PRESETS = [10000, 15000, 25000, 50000];
-
-const rupiah = (value?: number) =>
-  typeof value === 'number' && Number.isFinite(value)
-    ? new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-      }).format(value)
-    : '-';
 
 const createEmptyForm = (): LaboratoryFormState => ({
   laboratoryCode: '',
@@ -100,20 +77,14 @@ const createEmptyForm = (): LaboratoryFormState => ({
   latitude: '',
   longitude: '',
   radius: String(DEFAULT_LABORATORY_RADIUS_METERS),
-  gracePeriodMinutes: String(DEFAULT_SUGGESTED_GRACE_MINUTES),
-  fineAmount: String(DEFAULT_SUGGESTED_FINE_AMOUNT_IDR),
 });
 
 export const LaboratoryManagementScreen: React.FC<
   LaboratoryManagementScreenProps
 > = ({ navigation }) => {
   const { activeUser, activeRole } = useApp();
-  const isAssistant = activeRole === 'assistant';
   const isAslab = activeRole === 'aslab';
-  const canAccess = isAssistant || isAslab;
-
-  const activeNavTab =
-    navigation.params?.fromTab === 'Profile' ? 'Profile' : 'ScheduleList';
+  const canAccess = isAslab;
 
   const availableCourseIds = useMemo(
     () => (Array.isArray(activeUser.courseIds) ? activeUser.courseIds.filter(Boolean) : []),
@@ -205,7 +176,7 @@ export const LaboratoryManagementScreen: React.FC<
           <EmptyState
             icon="lock-closed-outline"
             title="Akses Terbatas"
-            description="Pengelolaan data laboratorium hanya tersedia untuk role Aslab atau Asisten Praktikum."
+            description="Pengelolaan master laboratorium hanya tersedia untuk role Aslab."
             actionTitle="Kembali"
             onActionPress={() => navigation.goBack()}
           />
@@ -248,10 +219,6 @@ export const LaboratoryManagementScreen: React.FC<
       latitude: String(lab.latitude),
       longitude: String(lab.longitude),
       radius: String(lab.radius),
-      gracePeriodMinutes: String(
-        lab.gracePeriodMinutes ?? DEFAULT_SUGGESTED_GRACE_MINUTES,
-      ),
-      fineAmount: String(lab.fineAmount ?? DEFAULT_SUGGESTED_FINE_AMOUNT_IDR),
     });
     setFormError(null);
     setGpsAccuracy(null);
@@ -298,18 +265,6 @@ export const LaboratoryManagementScreen: React.FC<
     }
 
     if (isAslab) {
-      const parsedGrace = parseGracePeriodInput(form.gracePeriodMinutes);
-      const parsedFine = parseFineAmountInput(form.fineAmount);
-
-      if (parsedGrace === null) {
-        setFormError('Toleransi keterlambatan harus berupa bilangan bulat menit.');
-        return;
-      }
-      if (parsedFine === null) {
-        setFormError('Nominal denda harus berupa bilangan bulat Rupiah.');
-        return;
-      }
-
       const basePayload = {
         name: form.name.trim(),
         building: form.building.trim(),
@@ -317,8 +272,6 @@ export const LaboratoryManagementScreen: React.FC<
         latitude: parsedLat,
         longitude: parsedLng,
         radius: parsedRadius,
-        gracePeriodMinutes: parsedGrace,
-        fineAmount: parsedFine,
       };
 
       const caller = {
@@ -387,103 +340,39 @@ export const LaboratoryManagementScreen: React.FC<
       return;
     }
 
-    // Alur Sprint 3 milik role Assistant (tidak diubah)
-    const payload = {
-      name: form.name.trim(),
-      building: form.building.trim(),
-      floor: form.floor.trim(),
-      latitude: parsedLat,
-      longitude: parsedLng,
-      radius: parsedRadius,
-    };
+    setFormError('Pengelolaan master laboratorium hanya tersedia untuk Aslab.');
 
-    const validationError = validateLaboratoryInput(payload);
-    if (validationError) {
-      setFormError(validationError);
-      return;
-    }
-
-    setSaving(true);
-    setFormError(null);
-    try {
-      const caller = { uid: activeUser.id, role: activeRole };
-      if (editingLab) {
-        await updateLaboratory(editingLab.id, payload, caller);
-        setModalVisible(false);
-        Alert.alert(
-          'Berhasil',
-          `Data laboratorium "${payload.name}" berhasil diperbarui.`,
-        );
-      } else {
-        await createLaboratory(payload, caller);
-        setModalVisible(false);
-        Alert.alert(
-          'Berhasil',
-          `Laboratorium "${payload.name}" berhasil ditambahkan.`,
-        );
-      }
-    } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal menyimpan data laboratorium.',
-      );
-    } finally {
-      setSaving(false);
-    }
   };
 
   const handleRequestDelete = (lab: Laboratory) => {
     if (!isAslab) {
-      const usage = findSchedulesReferencingLaboratory(lab, schedules);
-      if (usage.openSchedules.length > 0) {
-        const activeCourse = usage.openSchedules[0];
-        Alert.alert(
-          'Laboratorium Sedang Digunakan',
-          `Laboratorium "${lab.name}" tidak dapat dihapus karena sedang dipakai oleh sesi berstatus DIBUKA (${activeCourse.courseName} · ${activeCourse.className}). Tutup sesi terlebih dahulu.`,
-        );
-        return;
-      }
+      showMessage('Akses Terbatas', 'Hanya Aslab yang dapat mengarsipkan laboratorium.');
+      return;
     }
     setDeleteTarget(lab);
   };
 
   const executeDelete = async () => {
-    if (!deleteTarget || deleting) return;
+    if (!deleteTarget || deleting || !isAslab) return;
     setDeleting(true);
     try {
-      if (isAslab) {
-        const result = await removeOrArchiveScopedLaboratory(deleteTarget.id, {
-          uid: activeUser.id,
-          role: activeRole,
-          courseIds: availableCourseIds,
-        });
-        const targetName = deleteTarget.name;
-        setDeleteTarget(null);
-        showMessage(
-          result.mode === 'archived' ? 'Laboratorium Diarsipkan' : 'Laboratorium Dihapus',
-          result.mode === 'archived'
-            ? `"${targetName}" diarsipkan (${result.referencedSchedulesCount} jadwal terkait tetap terjaga).`
-            : `"${targetName}" dihapus permanen karena belum pernah dipakai jadwal.`,
-        );
-      } else {
-        await deleteLaboratory(deleteTarget.id, {
-          uid: activeUser.id,
-          role: activeRole,
-        });
-        setDeleteTarget(null);
-      }
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Terjadi kesalahan saat menghapus laboratorium.';
+      const result = await removeOrArchiveScopedLaboratory(deleteTarget.id, {
+        uid: activeUser.id,
+        role: activeRole,
+        courseIds: availableCourseIds,
+      });
+      const targetName = deleteTarget.name;
       setDeleteTarget(null);
-      if (isAslab) {
-        showMessage('Gagal Menghapus / Mengarsipkan', msg);
-      } else {
-        Alert.alert('Gagal Menghapus', msg);
-      }
+      showMessage(
+        result.mode === 'archived' ? 'Laboratorium Diarsipkan' : 'Laboratorium Dihapus',
+        result.mode === 'archived'
+          ? `"${targetName}" diarsipkan (${result.referencedSchedulesCount} jadwal terkait tetap terjaga).`
+          : `"${targetName}" dihapus permanen karena belum pernah dipakai jadwal.`,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Terjadi kesalahan saat menghapus laboratorium.';
+      setDeleteTarget(null);
+      showMessage('Gagal Menghapus / Mengarsipkan', msg);
     } finally {
       setDeleting(false);
     }
@@ -585,8 +474,7 @@ export const LaboratoryManagementScreen: React.FC<
               color={APP_COLORS.textSecondary}
             />
             <Text style={styles.coordsText} numberOfLines={1}>
-              Toleransi {item.gracePeriodMinutes ?? 0} menit · Denda{' '}
-              {rupiah(item.fineAmount)}
+              Grace period global · Denda global
             </Text>
           </View>
         ) : null}
@@ -1060,64 +948,9 @@ export const LaboratoryManagementScreen: React.FC<
                 </Text>
               </View>
 
-              {/* Kebijakan Toleransi & Denda khusus Aslab (Sprint 4) */}
-              {isAslab ? (
-                <>
-                  <LabFormField
-                    label="Toleransi Keterlambatan (menit) *"
-                    value={form.gracePeriodMinutes}
-                    onChangeText={(value) =>
-                      updateField('gracePeriodMinutes', value)
-                    }
-                    placeholder="Contoh: 10 (0 - 180)"
-                    keyboardType="numeric"
-                    editable={!saving}
-                  />
-
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>
-                      Nominal Denda Keterlambatan (IDR) *
-                    </Text>
-                    <View style={styles.presetRow}>
-                      {FINE_PRESETS.map((preset) => {
-                        const active = form.fineAmount.trim() === String(preset);
-                        return (
-                          <Pressable
-                            key={preset}
-                            onPress={() =>
-                              updateField('fineAmount', String(preset))
-                            }
-                            disabled={saving}
-                            style={[
-                              styles.presetChip,
-                              active && styles.presetChipActive,
-                            ]}>
-                            <Text
-                              style={[
-                                styles.presetChipText,
-                                active && styles.presetChipTextActive,
-                              ]}>
-                              {rupiah(preset)}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    <TextInput
-                      value={form.fineAmount}
-                      onChangeText={(value) => updateField('fineAmount', value)}
-                      placeholder="10000 - 50000"
-                      placeholderTextColor={APP_COLORS.neutral400}
-                      keyboardType="numeric"
-                      editable={!saving}
-                      style={styles.input}
-                    />
-                    <Text style={styles.helperText}>
-                      Rentang denda tetap: Rp10.000 – Rp50.000 (berlaku untuk sesi baru).
-                    </Text>
-                  </View>
-                </>
-              ) : null}
+              <Text style={styles.helperText}>
+                Grace period dan nominal denda diatur satu kali melalui menu Kebijakan Presensi Global dan berlaku untuk seluruh praktikum.
+              </Text>
 
               {formError && (
                 <View style={styles.formErrorBox}>
@@ -1175,13 +1008,6 @@ export const LaboratoryManagementScreen: React.FC<
         }}
       />
 
-      {isAssistant ? (
-        <BottomNavigation
-          role={activeRole}
-          activeTab={activeNavTab}
-          onTabChange={(tabKey) => navigation.navigate(tabKey)}
-        />
-      ) : null}
     </SafeAreaView>
   );
 };

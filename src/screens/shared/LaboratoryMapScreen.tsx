@@ -17,13 +17,6 @@ import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useLaboratories } from '@/hooks/useLaboratories';
 import type { LaboratoryLocation } from '@/services/laboratoryMapService';
 import {
-  DEFAULT_LABORATORY_RADIUS_METERS,
-  MIN_LABORATORY_RADIUS_METERS,
-  updateLaboratory,
-} from '@/services/laboratoryService';
-import { showMessage } from '@/services/dialogService';
-import type { PickedCoordinate } from '@/components/laboratory-map/LaboratoryOSMMap.types';
-import {
   getCurrentMapLocation,
   watchMapLocation,
 } from '@/services/mapLocationAdapter';
@@ -129,13 +122,9 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   const [deviceFocusToken, setDeviceFocusToken] = useState(0);
   const [watchKey, setWatchKey] = useState(0);
   const [fitAllToken, setFitAllToken] = useState(0);
-  const [pickMode, setPickMode] = useState(false);
-  const [pickedLocation, setPickedLocation] = useState<PickedCoordinate | null>(null);
-  const [savingPosition, setSavingPosition] = useState(false);
 
   // Pemantauan lokasi berkelanjutan; dibersihkan otomatis saat layar ditutup.
   useEffect(() => {
-    setLocationLoading(true);
     const stop = watchMapLocation(
       coordinates => {
         setDeviceLocation(coordinates);
@@ -166,15 +155,22 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   }, [locationError]);
 
   useEffect(() => {
-    if (!selectedLaboratory && laboratories.length > 0) {
-      setSelectedLaboratory(laboratories[0]);
-    }
-    if (
-      selectedLaboratory &&
-      !laboratories.some(item => item.id === selectedLaboratory.id)
-    ) {
-      setSelectedLaboratory(laboratories[0] ?? null);
-    }
+    const timer = setTimeout(() => {
+      if (!selectedLaboratory && laboratories.length > 0) {
+        setSelectedLaboratory(laboratories[0]);
+      }
+
+      if (
+        selectedLaboratory &&
+        !laboratories.some(
+          (item) => item.id === selectedLaboratory.id,
+        )
+      ) {
+        setSelectedLaboratory(laboratories[0] ?? null);
+      }
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, [laboratories, selectedLaboratory]);
 
   const selectedSchedules = useMemo(() => {
@@ -183,10 +179,17 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
     const now = new Date();
     return (schedules as MapSchedule[])
       .filter(schedule => scheduleBelongsToLaboratory(schedule, selectedLaboratory))
-      .map(schedule => ({
-        schedule,
-        start: parseScheduleStart(schedule),
-      }))
+      .map(schedule => {
+        const start = parseScheduleStart(schedule);
+
+        return {
+          schedule,
+          start,
+          isFuture: Boolean(
+            start && start.getTime() >= now.getTime(),
+          ),
+        };
+      })
       .sort((a, b) => {
         if (!a.start) return 1;
         if (!b.start) return -1;
@@ -201,7 +204,7 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
   const nextActivity = selectedSchedules.find(
     item =>
       item.schedule.status === 'BELUM_DIBUKA' &&
-      Boolean(item.start && item.start.getTime() >= Date.now()) &&
+      item.isFuture &&
       (!currentActivity || item.schedule.id !== currentActivity.schedule.id),
   );
 
@@ -257,7 +260,6 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
     }
   }, [deviceLocation, selectedLaboratory]);
 
-  const isAssistant = activeRole === 'assistant';
 
   const distanceByLab = useMemo(() => {
     const result: Record<string, number> = {};
@@ -271,47 +273,6 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
     }
     return result;
   }, [deviceLocation, laboratories]);
-
-  const startPickMode = () => {
-    setPickedLocation(null);
-    setPickMode(true);
-  };
-
-  const cancelPickMode = () => {
-    setPickMode(false);
-    setPickedLocation(null);
-  };
-
-  const savePickedPosition = async () => {
-    if (!selectedLaboratory || !pickedLocation) return;
-    setSavingPosition(true);
-    try {
-      await updateLaboratory(
-        selectedLaboratory.id,
-        {
-          name: selectedLaboratory.name,
-          building: selectedLaboratory.building || '-',
-          floor: selectedLaboratory.floor || '-',
-          latitude: Number(pickedLocation.latitude.toFixed(6)),
-          longitude: Number(pickedLocation.longitude.toFixed(6)),
-          radius:
-            selectedLaboratory.radius >= MIN_LABORATORY_RADIUS_METERS
-              ? selectedLaboratory.radius
-              : DEFAULT_LABORATORY_RADIUS_METERS,
-        },
-        { uid: activeUser.id, role: activeRole },
-      );
-      cancelPickMode();
-      showMessage('Berhasil', `Posisi "${selectedLaboratory.name}" diperbarui.`);
-    } catch (error) {
-      showMessage(
-        'Gagal menyimpan',
-        error instanceof Error ? error.message : 'Posisi laboratorium gagal disimpan.',
-      );
-    } finally {
-      setSavingPosition(false);
-    }
-  };
 
   const locationHintText = locationError
     ? locationError.message
@@ -375,7 +336,6 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
               <Pressable
                 key={lab.id}
                 accessibilityRole="button"
-                disabled={pickMode}
                 onPress={() => handleSelectLaboratory(lab)}
                 style={[styles.chip, active && styles.chipActive]}>
                 <View style={[styles.chipDot, active && styles.chipDotActive]} />
@@ -397,9 +357,9 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
           initialCenter={mapCenter}
           deviceFocusToken={deviceFocusToken}
           fitAllToken={fitAllToken}
-          pickMode={pickMode}
-          pickedLocation={pickedLocation}
-          onPickLocation={setPickedLocation}
+          pickMode={false}
+          pickedLocation={null}
+          onPickLocation={() => undefined}
           onSelectLaboratory={handleSelectLaboratory}
         />
         <View style={styles.mapLegend}>
@@ -416,13 +376,6 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
             <Text style={styles.legendText}>Lokasi Anda</Text>
           </View>
         </View>
-        {pickMode ? (
-          <View style={styles.pickBanner}>
-            <Text style={styles.pickBannerText}>
-              Ketuk peta tepat di lokasi {selectedLaboratory?.name ?? 'laboratorium'}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
       <View style={styles.infoPanel}>
@@ -486,44 +439,6 @@ export const LaboratoryMapScreen: React.FC<LaboratoryMapScreenProps> = ({
           <Text style={styles.locationHint}>
             Koordinat lab: {selectedLaboratory.latitude.toFixed(6)}, {selectedLaboratory.longitude.toFixed(6)}
           </Text>
-        ) : null}
-        {isAssistant && selectedLaboratory ? (
-          pickMode ? (
-            <View style={styles.pickActions}>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!deviceLocation}
-                onPress={() => {
-                  if (deviceLocation) {
-                    setPickedLocation({
-                      latitude: deviceLocation.latitude,
-                      longitude: deviceLocation.longitude,
-                    });
-                  }
-                }}
-                style={[styles.settingsButton, !deviceLocation && styles.buttonDisabled]}>
-                <Text style={styles.settingsButtonText}>Pakai lokasi saya</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!pickedLocation || savingPosition}
-                onPress={() => {
-                  void savePickedPosition();
-                }}
-                style={[styles.saveButton, (!pickedLocation || savingPosition) && styles.buttonDisabled]}>
-                <Text style={styles.saveButtonText}>
-                  {savingPosition ? 'Menyimpan...' : 'Simpan posisi'}
-                </Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={cancelPickMode} style={styles.settingsButton}>
-                <Text style={styles.settingsButtonText}>Batal</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={startPickMode} style={styles.settingsButton}>
-              <Text style={styles.settingsButtonText}>Atur posisi lab ini di peta</Text>
-            </Pressable>
-          )
         ) : null}
         <Text style={[styles.locationHint, locationError && styles.locationHintError]}>
           <Ionicons

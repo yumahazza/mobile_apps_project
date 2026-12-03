@@ -1034,8 +1034,6 @@ async function listScopedLaboratoriesHandler(req, res, deps) {
         updatedAt: dashboardToIso(data.updatedAt) || '',
         courseId: data.courseId,
         laboratoryCode: data.laboratoryCode,
-        gracePeriodMinutes: data.gracePeriodMinutes,
-        fineAmount: data.fineAmount,
         active: data.active !== false,
         updatedBy: data.updatedBy,
       };

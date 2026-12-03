@@ -72,46 +72,29 @@ service cloud.firestore {
     }
 
     function validScheduleLaboratoryLink(data) {
-      return (
-        (!('laboratoryId' in data) || data.laboratoryId == null)
-        && (!('courseId' in data) || data.courseId == null)
-      ) || (
-        data.laboratoryId is string
-        && exists(
-          /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-        )
-        && (
-          !('active' in get(
-            /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-          ).data)
-          || get(
-            /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-          ).data.active == true
-        )
-        && (
-          (
-            'courseId' in get(
-              /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-            ).data
-            && get(
-              /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-            ).data.courseId is string
-            && data.courseId == get(
-              /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-            ).data.courseId
-          )
-          || (
-            !('courseId' in get(
-              /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-            ).data)
-            && (!('courseId' in data) || data.courseId == null)
-          )
-        )
-      );
+      return data.laboratoryId is string
+        && data.courseId is string
+        && exists(/databases/$(database)/documents/laboratories/$(data.laboratoryId))
+        && get(/databases/$(database)/documents/laboratories/$(data.laboratoryId)).data.active == true
+        && get(/databases/$(database)/documents/laboratories/$(data.laboratoryId)).data.courseId == data.courseId
+        && exists(/databases/$(database)/documents/courses/$(data.courseId))
+        && get(/databases/$(database)/documents/courses/$(data.courseId)).data.active == true;
     }
 
-    // Snapshot hanya boleh dibuat saat sesi dibuka dan seluruh nilainya
-    // harus sama dengan master laboratorium yang menjadi sumber kebijakan.
+    function validScheduleClassLink(data) {
+      return data.classId is string
+        && data.classId.size() > 0
+        && exists(/databases/$(database)/documents/classes/$(data.classId))
+        && get(/databases/$(database)/documents/classes/$(data.classId)).data.courseId == data.courseId;
+    }
+
+    function validActiveScheduleClassLink(data) {
+      return validScheduleClassLink(data)
+        && get(/databases/$(database)/documents/classes/$(data.classId)).data.active == true;
+    }
+
+    // Snapshot hanya boleh dibuat saat sesi dibuka. Lokasi/radius berasal dari master lab,
+    // sedangkan grace period dan denda berasal dari kebijakan global Aslab.
     function validPolicySnapshotForSchedule(data) {
       return data.laboratoryId is string
         && exists(
@@ -143,6 +126,7 @@ service cloud.firestore {
           'longitude',
           'startAt'
         ])
+        && validScheduleClassLink(data)
         && data.policySnapshot.laboratoryId == data.laboratoryId
         && data.policySnapshot.courseId == get(
           /databases/$(database)/documents/laboratories/$(data.laboratoryId)
@@ -156,12 +140,15 @@ service cloud.firestore {
         && data.policySnapshot.radius == get(
           /databases/$(database)/documents/laboratories/$(data.laboratoryId)
         ).data.radius
+        && exists(
+          /databases/$(database)/documents/app_settings/attendance_policy
+        )
         && data.policySnapshot.gracePeriodMinutes == get(
-          /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-        ).data.gracePeriodMinutes
+          /databases/$(database)/documents/app_settings/attendance_policy
+        ).data.globalGracePeriodMinutes
         && data.policySnapshot.fineAmount == get(
-          /databases/$(database)/documents/laboratories/$(data.laboratoryId)
-        ).data.fineAmount
+          /databases/$(database)/documents/app_settings/attendance_policy
+        ).data.globalFineAmountIdr
         && data.policySnapshot.latitude == get(
           /databases/$(database)/documents/laboratories/$(data.laboratoryId)
         ).data.latitude
@@ -184,8 +171,7 @@ service cloud.firestore {
         && data.policySnapshot.gracePeriodMinutes >= 0
         && data.policySnapshot.gracePeriodMinutes <= 180
         && data.policySnapshot.fineAmount is int
-        && data.policySnapshot.fineAmount >= 10000
-        && data.policySnapshot.fineAmount <= 50000
+        && data.policySnapshot.fineAmount > 0
         && data.policySnapshot.latitude is number
         && data.policySnapshot.latitude >= -90
         && data.policySnapshot.latitude <= 90
@@ -316,7 +302,62 @@ service cloud.firestore {
     }
 
     // =====================================================
-    // 5. LABORATORIES
+    // 5. MASTER COURSES & GLOBAL ATTENDANCE POLICY
+    // =====================================================
+
+    // Course catalog dapat dibaca pengguna terautentikasi untuk dropdown jadwal.
+    // Seluruh mutasi dilakukan melalui backend Aslab yang memverifikasi role/scope.
+    match /courses/{courseId} {
+      allow get, list: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    // Master kelas dibuat oleh Aslab dan dipilih saat Asprak membuat jadwal.
+    // Kelas terikat pada satu course; courseId tidak boleh diubah melalui client.
+    match /classes/{classId} {
+      allow get, list: if signedIn();
+      allow create: if isAslab()
+        && aslabHasCourse(request.resource.data.courseId)
+        && exists(/databases/$(database)/documents/courses/$(request.resource.data.courseId))
+        && get(/databases/$(database)/documents/courses/$(request.resource.data.courseId)).data.active == true
+        && request.resource.data.keys().hasAll(['id', 'courseId', 'classCode', 'name', 'active', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.id == classId
+        && request.resource.data.courseId is string
+        && request.resource.data.classCode is string
+        && request.resource.data.classCode.size() >= 1
+        && request.resource.data.classCode.size() <= 30
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.active == true
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAslab()
+        && aslabHasCourse(resource.data.courseId)
+        && request.resource.data.courseId == resource.data.courseId
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'active', 'updatedBy', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.active is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Satu grace period dan nominal denda berlaku global untuk semua course/lab.
+    // Client hanya boleh membaca; penulisan dilakukan backend Aslab.
+    match /app_settings/{settingId} {
+      allow get: if signedIn() && settingId == 'attendance_policy';
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // =====================================================
+    // 6. LABORATORIES
     // =====================================================
 
     function validOptionalLaboratoryId(data) {
@@ -368,12 +409,6 @@ service cloud.firestore {
         && data.laboratoryCode.size() <= 20
         && data.laboratoryCode.matches('^[A-Z0-9-]{2,20}$')
         && data.laboratoryCode.matches('.*[A-Z0-9].*')
-        && data.gracePeriodMinutes is int
-        && data.gracePeriodMinutes >= 0
-        && data.gracePeriodMinutes <= 180
-        && data.fineAmount is int
-        && data.fineAmount >= 10000
-        && data.fineAmount <= 50000
         && data.active is bool
         && data.updatedBy is string
         && data.createdAt is timestamp
@@ -381,146 +416,51 @@ service cloud.firestore {
     }
 
     match /laboratories/{laboratoryId} {
-
-      // Pembacaan tetap kompatibel dengan fitur lama.
+      // Semua role terautentikasi boleh membaca lokasi untuk jadwal, GPS, dan Maps.
       allow read: if signedIn();
 
-      // CREATE:
-      // 1. Assistant: skema lama Sprint 3.
-      // 2. Aslab: skema lengkap Sprint 4 dengan course scope.
-
-      allow create: if (
-
-        // Assistant legacy.
-        isAssistant()
-        && request.resource.data.keys().hasAll([
-          'id',
-          'name',
-          'building',
-          'floor',
-          'latitude',
-          'longitude',
-          'radius',
-          'createdAt',
-          'updatedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'id',
-          'name',
-          'building',
-          'floor',
-          'latitude',
-          'longitude',
-          'radius',
-          'createdAt',
-          'updatedAt'
-        ])
-        && request.resource.data.id == laboratoryId
-        && validLaboratoryFields(request.resource.data)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
-
-      ) || (
-
-        // Aslab Sprint 4.
-        isAslab()
+      // Master laboratorium dan kebijakan presensi hanya dapat dibuat Aslab
+      // pada courseIds yang tercatat di profil users/{uid}.
+      allow create: if isAslab()
         && aslabHasCourse(request.resource.data.courseId)
+        && exists(/databases/$(database)/documents/courses/$(request.resource.data.courseId))
+        && get(/databases/$(database)/documents/courses/$(request.resource.data.courseId)).data.active == true
         && request.resource.data.keys().hasAll([
-          'id',
-          'courseId',
-          'laboratoryCode',
-          'name',
-          'building',
-          'floor',
-          'latitude',
-          'longitude',
-          'radius',
-          'gracePeriodMinutes',
-          'fineAmount',
-          'active',
-          'updatedBy',
-          'createdAt',
-          'updatedAt'
+          'id', 'courseId', 'laboratoryCode', 'name', 'building', 'floor',
+          'latitude', 'longitude', 'radius',
+          'active', 'updatedBy', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'id',
-          'courseId',
-          'laboratoryCode',
-          'name',
-          'building',
-          'floor',
-          'latitude',
-          'longitude',
-          'radius',
-          'gracePeriodMinutes',
-          'fineAmount',
-          'active',
-          'updatedBy',
-          'createdAt',
-          'updatedAt'
+          'id', 'courseId', 'laboratoryCode', 'name', 'building', 'floor',
+          'latitude', 'longitude', 'radius',
+          'active', 'updatedBy', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.id == laboratoryId
         && validSprint4LaboratoryFields(request.resource.data)
         && request.resource.data.active == true
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedAt == request.time;
 
-      );
-
-      // UPDATE:
-      // Assistant tetap menggunakan skema Sprint 3.
-      // Aslab hanya dapat mengubah laboratorium pada course miliknya.
-
-      allow update: if (
-
-        // Assistant legacy.
-        isAssistant()
-        && !('courseId' in resource.data)
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly([
-            'name',
-            'building',
-            'floor',
-            'latitude',
-            'longitude',
-            'radius',
-            'updatedAt'
-          ])
-        && validLaboratoryFields(request.resource.data)
-        && request.resource.data.updatedAt == request.time
-
-      ) || (
-
-        // Aslab Sprint 4.
-        isAslab()
+      // Aslab hanya dapat mengubah lab pada course miliknya. Kode dan course
+      // bersifat immutable; penghapusan dilakukan dengan active=false (arsip).
+      allow update: if isAslab()
         && aslabHasCourse(resource.data.courseId)
+        && exists(/databases/$(database)/documents/courses/$(resource.data.courseId))
+        && get(/databases/$(database)/documents/courses/$(resource.data.courseId)).data.active == true
         && request.resource.data.courseId == resource.data.courseId
         && request.resource.data.laboratoryCode == resource.data.laboratoryCode
         && request.resource.data.id == resource.data.id
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly([
-            'name',
-            'building',
-            'floor',
-            'latitude',
-            'longitude',
-            'radius',
-            'gracePeriodMinutes',
-            'fineAmount',
-            'active',
-            'updatedBy',
-            'updatedAt'
-          ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'building', 'floor', 'latitude', 'longitude', 'radius',
+          'active', 'updatedBy', 'updatedAt'
+        ])
         && validSprint4LaboratoryFields(request.resource.data)
         && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedAt == request.time;
 
-      );
-
-      // Hard delete tetap hanya untuk Assistant legacy.
-      // Aslab menggunakan mekanisme archive (active = false).
-      allow delete: if isAssistant() && !('courseId' in resource.data);
+      // Hard delete dinonaktifkan. Dokumen yang memiliki riwayat harus diarsipkan.
+      allow delete: if false;
     }
 
     // =====================================================
@@ -549,6 +489,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'courseName',
           'className',
+          'classId',
           'room',
           'laboratoryId',
           'courseId',
@@ -569,6 +510,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'courseName',
           'className',
+          'classId',
           'room',
           'laboratoryId',
           'courseId',
@@ -604,8 +546,8 @@ service cloud.firestore {
         && request.resource.data.totalSessions is int
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && validOptionalLaboratoryId(request.resource.data)
-        && validScheduleLaboratoryLink(request.resource.data);
+        && validScheduleLaboratoryLink(request.resource.data)
+        && validActiveScheduleClassLink(request.resource.data);
 
       // Pengubahan detail jadwal tidak boleh sekaligus mengubah status sesi.
       allow update: if isAssistant()
@@ -616,6 +558,7 @@ service cloud.firestore {
           .affectedKeys().hasOnly([
             'courseName',
             'className',
+            'classId',
             'room',
             'laboratoryId',
             'courseId',
@@ -631,11 +574,11 @@ service cloud.firestore {
         && request.resource.data.totalStudents
           == request.resource.data.enrolledStudents.size()
         && request.resource.data.updatedAt == request.time
-        && validOptionalLaboratoryId(request.resource.data)
-        && validScheduleLaboratoryLink(request.resource.data);
+        && validScheduleLaboratoryLink(request.resource.data)
+        && validActiveScheduleClassLink(request.resource.data);
 
       // Pembukaan sesi hanya boleh menyimpan snapshot yang identik
-      // dengan kebijakan master laboratorium pada saat sesi dibuka.
+      // dengan kebijakan global dan lokasi master pada saat sesi dibuka.
       allow update: if isAssistant()
         && resource.data.assistantId == request.auth.uid
         && resource.data.status == 'BELUM_DIBUKA'
@@ -678,7 +621,7 @@ service cloud.firestore {
     }
 
     // =====================================================
-    // 7. ATTENDANCES
+    // 8. ATTENDANCES
     // =====================================================
 
     match /attendances/{attendanceId} {
@@ -932,7 +875,7 @@ service cloud.firestore {
     }
 
     // =====================================================
-    // 11. NOTIFICATIONS
+    // 12. NOTIFICATIONS
     // =====================================================
 
     function validNotificationReadUpdate() {

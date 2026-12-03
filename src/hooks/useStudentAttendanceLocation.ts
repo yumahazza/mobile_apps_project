@@ -138,18 +138,14 @@ export function useStudentAttendanceLocation({
 
   // Pemeriksaan otomatis ketika jadwal dan laboratorium berubah.
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const delay = schedule && laboratories.length === 0 ? 500 : 0;
 
-    if (schedule && laboratories.length === 0) {
-      timer = setTimeout(() => {
-        void checkLocation();
-      }, 500);
-    } else {
+    const timer = setTimeout(() => {
       void checkLocation();
-    }
+    }, delay);
 
     return () => {
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
       requestIdRef.current += 1;
     };
   }, [checkLocation, schedule, laboratories.length]);

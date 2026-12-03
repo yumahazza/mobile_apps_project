@@ -77,6 +77,8 @@ export async function transferLaboratoryMember(input: MembershipTransferInput): 
 }
 
 export interface AslabDashboardData {
+  courseScope?: string;
+  courseCount?: number;
   totalLaboratories: number;
   totalActiveStudents: number;
   activeSessions: number;

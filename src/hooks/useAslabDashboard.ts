@@ -61,9 +61,12 @@ export function useAslabDashboard(
   }, [courseId, period, date]);
 
   useEffect(() => {
-    void refresh();
+    const timer = setTimeout(() => {
+      void refresh();
+    }, 0);
 
     return () => {
+      clearTimeout(timer);
       requestIdRef.current += 1;
     };
   }, [refresh]);

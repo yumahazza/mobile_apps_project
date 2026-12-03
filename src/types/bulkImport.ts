@@ -161,7 +161,7 @@ export type CsvParseResult<Row extends Record<string, string>> =
 /**
  * Schema baris CSV untuk Bulk Insert Master Laboratorium (S4-Y02).
  * Header wajib:
- * `laboratoryCode,name,building,floor,latitude,longitude,radius,gracePeriodMinutes,fineAmount`
+ * `laboratoryCode,name,building,floor,latitude,longitude,radius`
  */
 export interface LaboratoryBulkRow extends Record<string, string> {
   laboratoryCode: string;
@@ -171,8 +171,6 @@ export interface LaboratoryBulkRow extends Record<string, string> {
   latitude: string;
   longitude: string;
   radius: string;
-  gracePeriodMinutes: string;
-  fineAmount: string;
 }
 
 /**
@@ -189,7 +187,5 @@ export interface ValidatedLaboratoryBulkPayload {
   latitude: number;
   longitude: number;
   radius: number;
-  gracePeriodMinutes: number;
-  fineAmount: number;
   active: boolean;
 }

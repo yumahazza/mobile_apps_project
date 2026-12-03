@@ -12,6 +12,9 @@ import { ProfileScreen } from '@/screens/shared/ProfileScreen';
 import { NotificationScreen } from '@/screens/shared/NotificationScreen';
 import { LaboratoryMapScreen } from '@/screens/shared/LaboratoryMapScreen';
 import { StudentAttendanceScreen } from '@/screens/student/StudentAttendanceScreen';
+import { FineListScreen } from '@/screens/student/FineListScreen';
+import { FineDetailScreen } from '@/screens/student/FineDetailScreen';
+import { PaymentHistoryScreen } from '@/screens/student/PaymentHistoryScreen';
 import { NavigationProp, StudentScreenName } from '@/navigation/navigationTypes';
 
 interface ScreenEntry {
@@ -36,6 +39,7 @@ export const StudentStack: React.FC = () => {
       const target = resolveNotificationNavigation(
         pendingNotificationPayload,
         'student',
+        { availableScreens: ['FineList', 'FineDetail', 'PaymentHistory'] },
       );
       if (target.params?.scheduleId) {
         setActiveScheduleId(target.params.scheduleId);
@@ -124,6 +128,15 @@ export const StudentStack: React.FC = () => {
       )}
       {currentScreen === 'StudentAttendance' && (
         <StudentAttendanceScreen navigation={navigation} />
+      )}
+      {currentScreen === 'FineList' && (
+        <FineListScreen navigation={navigation} />
+      )}
+      {currentScreen === 'FineDetail' && (
+        <FineDetailScreen navigation={navigation} />
+      )}
+      {currentScreen === 'PaymentHistory' && (
+        <PaymentHistoryScreen navigation={navigation} />
       )}
     </View>
   );

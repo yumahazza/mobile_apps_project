@@ -1,3 +1,21 @@
+const fs = require('fs');
+const ts = require('typescript');
+
+// Node does not load .ts modules directly. Compile the production module through
+// the TypeScript compiler API so these scripts work on supported Node 20/22.
+require.extensions['.ts'] = (module, filename) => {
+  const source = fs.readFileSync(filename, 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+      esModuleInterop: true,
+    },
+    fileName: filename,
+  });
+  module._compile(compiled.outputText, filename);
+};
+
 /**
  * Yuma — Script Pengujian Otomatis Bulk Import & Validasi Master Lab (Sprint 4 — S4-Y02)
  *
@@ -7,14 +25,14 @@
  *    pemisah titik-koma Excel (`;`), deteksi header hilang/duplikat, kutip rusak, batas >200 baris,
  *    serta peringatan koma desimal tanpa kutip
  * 3. Validator & batas nilai Master Laboratorium (kode A-Z/0-9/-, koordinat, radius 5-5000m,
- *    grace period 0-180 menit integer, denda Rp10.000-Rp50.000 integer, duplikat CSV & existing course)
+ *    radius 5-5000m, duplikat CSV & existing course; grace dan denda tidak masuk template lab karena global)
  * 4. Siklus hidup preview draft: baris kosong/invalid terkunci dari accept, edit memperbaiki baris &
  *    menyelesaikan duplikat lintas baris, tolak manual (deny), kegagalan commit sebagian, dan retry idempotent
  * 5. Kompatibilitas 3 skema independen (Laboratorium Yuma, Praktikan Sela, Asprak Sela)
  */
 
 async function main() {
-  const core = await import('../src/services/bulkImportCore.ts');
+  const core = require('../src/services/bulkImportCore.ts');
 
   const {
     LABORATORY_BULK_HEADERS,
@@ -59,7 +77,7 @@ async function main() {
   }
 
   // 1. Template Laboratorium round-trip
-  run('Template laboratorium memiliki 9 header wajib & lolos validasi penuh', () => {
+  run('Template laboratorium memiliki 7 header wajib & lolos validasi penuh', () => {
     const csv = buildLaboratoryTemplateCsvContent();
     const parsed = parseCsvContent(csv, {
       requiredHeaders: LABORATORY_BULK_HEADERS,
@@ -82,8 +100,8 @@ async function main() {
   // 2. UTF-8 BOM, quoted newline, escaped quotes
   run('Parser menangani UTF-8 BOM, koma dalam kutip, kutip ganda, dan newline dalam kutip', () => {
     const trickyCsv =
-      '\uFEFFlaboratoryCode,name,building,floor,latitude,longitude,radius,gracePeriodMinutes,fineAmount\r\n' +
-      'lab-ai-01,"Lab ""AI"" & Robotika","Gedung Riset,\nSayap Timur",4,-7.7705,110.3779,60,10,25000\r\n\r\n';
+      '\uFEFFlaboratoryCode,name,building,floor,latitude,longitude,radius\r\n' +
+      'lab-ai-01,"Lab ""AI"" & Robotika","Gedung Riset,\nSayap Timur",4,-7.7705,110.3779,60\r\n\r\n';
 
     const parsed = parseCsvContent(trickyCsv, {
       requiredHeaders: LABORATORY_BULK_HEADERS,
@@ -104,8 +122,8 @@ async function main() {
   // 3. Semicolon delimiter (Indonesian Excel CSV)
   run('Parser mendukung pemisah titik-koma (;) dan desimal koma dari Excel Indonesia', () => {
     const excelSemiCsv = [
-      'laboratoryCode;name;building;floor;latitude;longitude;radius;gracePeriodMinutes;fineAmount',
-      'LAB-EXCEL-1;Lab Basis Data;Gedung D;1;-7,771234;110,378901;45;0;10000',
+      'laboratoryCode;name;building;floor;latitude;longitude;radius',
+      'LAB-EXCEL-1;Lab Basis Data;Gedung D;1;-7,771234;110,378901;45',
     ].join('\r\n');
 
     const parsed = parseCsvContent(excelSemiCsv, {
@@ -121,8 +139,7 @@ async function main() {
     );
     assert(payload !== null, 'Payload dengan desimal koma pada CSV titik-koma harus valid');
     assert(payload.latitude === -7.771234, `Unexpected latitude ${payload.latitude}`);
-    assert(payload.gracePeriodMinutes === 0, 'Grace period 0 menit harus diizinkan');
-    assert(payload.fineAmount === 10000, 'Denda batas bawah Rp10.000 harus diizinkan');
+    assert(!Object.hasOwn(payload, 'gracePeriodMinutes'), 'Payload lab tidak menyimpan grace period per laboratorium');
   });
 
   // 4. Penolakan file tidak sesuai: kosong, header salah, kutip rusak, > 200 baris
@@ -143,18 +160,18 @@ async function main() {
     assert(
       !wrongHeaderRes.ok &&
         wrongHeaderRes.code === 'MISSING_HEADERS' &&
-        wrongHeaderRes.missingHeaders.includes('fineAmount'),
+        wrongHeaderRes.missingHeaders.includes('radius'),
       'File salah template harus ditolak dengan MISSING_HEADERS',
     );
 
     const dupHeaderRes = parseCsvContent(
-      'laboratoryCode,laboratoryCode,name,building,floor,latitude,longitude,radius,gracePeriodMinutes,fineAmount\r\nA,B,C,D,1,0,0,10,5,15000',
+      'laboratoryCode,laboratoryCode,name,building,floor,latitude,longitude,radius\r\nA,B,C,D,1,0,0,10',
       { requiredHeaders: LABORATORY_BULK_HEADERS },
     );
     assert(!dupHeaderRes.ok && dupHeaderRes.code === 'MALFORMED_CSV', 'Header ganda harus ditolak');
 
     const brokenQuoteRes = parseCsvContent(
-      `${LABORATORY_BULK_HEADERS.join(',')}\r\nLAB-01,"Nama tidak ditutup,Gedung,1,-7.7,110.3,50,10,15000`,
+      `${LABORATORY_BULK_HEADERS.join(',')}\r\nLAB-01,"Nama tidak ditutup,Gedung,1,-7.7,110.3,50`,
       { requiredHeaders: LABORATORY_BULK_HEADERS },
     );
     assert(
@@ -163,7 +180,7 @@ async function main() {
     );
 
     const overLimitRows = Array.from({ length: MAX_BULK_IMPORT_ROWS + 1 }, (_, idx) =>
-      `LAB-${idx + 1},Lab ${idx + 1},Gedung A,1,-7.77,110.37,50,10,15000`,
+      `LAB-${idx + 1},Lab ${idx + 1},Gedung A,1,-7.77,110.37,50`,
     );
     const overLimitCsv = [LABORATORY_BULK_HEADERS.join(','), ...overLimitRows].join('\r\n');
     const overLimitRes = parseCsvContent(overLimitCsv, {
@@ -179,7 +196,7 @@ async function main() {
   run('Validator menandai baris yang memiliki kolom berlebih akibat koma desimal tanpa kutip', () => {
     const shiftedCsv = [
       LABORATORY_BULK_HEADERS.join(','),
-      'LAB-SHIFT,Lab Geser,Gedung A,2,-7,770615,110,377812,50,10,15000',
+      'LAB-SHIFT,Lab Geser,Gedung A,2,-7,770615,110,377812,50,10',
     ].join('\r\n');
 
     const parsed = parseCsvContent(shiftedCsv, {
@@ -195,8 +212,8 @@ async function main() {
     );
   });
 
-  // 6. Batas validasi field laboratorium sesuai kesepakatan Yuma
-  run('Validator menegakkan batas kode lab, radius (5-5000), grace (0-180), dan denda (Rp10rb-50rb)', () => {
+  // 6. Batas validasi field laboratorium sesuai skema global
+  run('Validator menegakkan kode lab dan radius (5-5000); grace period tidak menjadi kolom laboratorium', () => {
     const validator = createLaboratoryBulkRowValidator({
       existingCodesInCourse: ['LAB-EXISTING'],
     });
@@ -209,11 +226,9 @@ async function main() {
       latitude: '-7.7706',
       longitude: '110.3778',
       radius: '50',
-      gracePeriodMinutes: '15',
-      fineAmount: '50000',
     };
 
-    assert(validator(baseRow, 0, [baseRow]).valid, 'Batas atas denda Rp50.000 harus valid');
+    assert(validator(baseRow, 0, [baseRow]).valid, 'Baris laboratorium valid harus lolos');
 
     const existingConflict = validator(
       { ...baseRow, laboratoryCode: 'lab-existing' },
@@ -225,33 +240,7 @@ async function main() {
       'Kode yang sudah terdaftar di mata kuliah harus ditolak (create-only)',
     );
 
-    const fineTooLow = validator(
-      { ...baseRow, fineAmount: '5000' },
-      0,
-      [{ ...baseRow, fineAmount: '5000' }],
-    );
-    assert(!fineTooLow.valid && Boolean(fineTooLow.fieldErrors.fineAmount), 'Denda < Rp10.000 harus ditolak');
-
-    const fineTooHigh = validator(
-      { ...baseRow, fineAmount: '50001' },
-      0,
-      [{ ...baseRow, fineAmount: '50001' }],
-    );
-    assert(!fineTooHigh.valid && Boolean(fineTooHigh.fieldErrors.fineAmount), 'Denda > Rp50.000 harus ditolak');
-
-    const graceFloat = validator(
-      { ...baseRow, gracePeriodMinutes: '10.5' },
-      0,
-      [{ ...baseRow, gracePeriodMinutes: '10.5' }],
-    );
-    assert(!graceFloat.valid && Boolean(graceFloat.fieldErrors.gracePeriodMinutes), 'Grace desimal harus ditolak');
-
-    const graceOver = validator(
-      { ...baseRow, gracePeriodMinutes: '181' },
-      0,
-      [{ ...baseRow, gracePeriodMinutes: '181' }],
-    );
-    assert(!graceOver.valid, 'Grace > 180 menit harus ditolak');
+    assert(!LABORATORY_BULK_HEADERS.includes('gracePeriodMinutes'), 'Grace period harus dikonfigurasi global, bukan per lab');
 
     const badCode = validator(
       { ...baseRow, laboratoryCode: '---' },
@@ -268,14 +257,14 @@ async function main() {
     const mixedCsv = [
       LABORATORY_BULK_HEADERS.join(','),
       // Baris 1: Valid
-      'LAB-01,Lab Satu,Gedung A,1,-7.77,110.37,50,10,15000',
+      'LAB-01,Lab Satu,Gedung A,1,-7.77,110.37,50',
       // Baris 2: Valid tapi akan ditolak manual (deny) oleh Aslab
-      'LAB-02,Lab Dua,Gedung A,2,-7.77,110.37,50,10,20000',
+      'LAB-02,Lab Dua,Gedung A,2,-7.77,110.37,50',
       // Baris 3 & 4: Duplikat kode LAB-DUP
-      'LAB-DUP,Lab Duplikat A,Gedung B,1,-7.78,110.38,40,5,15000',
-      'LAB-DUP,Lab Duplikat B,Gedung B,2,-7.78,110.38,40,5,15000',
+      'LAB-DUP,Lab Duplikat A,Gedung B,1,-7.78,110.38,40',
+      'LAB-DUP,Lab Duplikat B,Gedung B,2,-7.78,110.38,40',
       // Baris 5: Seluruh kolom kosong (`,,,,,,,,`)
-      ',,,,,,,,',
+      ',,,,,,,',
     ].join('\r\n');
 
     const parsed = parseCsvContent(mixedCsv, {
@@ -324,8 +313,6 @@ async function main() {
         latitude: '-7.79',
         longitude: '110.39',
         radius: '30',
-        gracePeriodMinutes: '10',
-        fineAmount: '25000',
       },
       validator,
     );

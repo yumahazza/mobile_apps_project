@@ -23,6 +23,10 @@ import {
 
 import { LaboratoryMembersScreen } from '@/screens/aslab/LaboratoryMembersScreen';
 import { MemberImportScreen } from '@/screens/aslab/MemberImportScreen';
+import { CourseManagementScreen } from '@/screens/aslab/CourseManagementScreen';
+import { ClassManagementScreen } from '@/screens/aslab/ClassManagementScreen';
+import { AslabFinanceScreen } from '@/screens/aslab/AslabFinanceScreen';
+import { GlobalFinePolicyScreen } from '@/screens/aslab/GlobalFinePolicyScreen';
 
 import { LaboratoryManagementScreen } from '@/screens/assistant/LaboratoryManagementScreen';
 
@@ -51,6 +55,9 @@ const VALID_ASLAB_SCREENS = new Set<AslabScreenName>([
   'LaboratoryImport',
   'LaboratoryMembers',
   'MemberImport',
+  'CourseManagement',
+  'ClassManagement',
+  'GlobalFinePolicy',
   'AslabFinance',
   'Profile',
   'Notifications',
@@ -82,6 +89,11 @@ function getAslabTab(
     case 'MemberImport':
       return 'LaboratoryMembers';
 
+    case 'CourseManagement':
+    case 'ClassManagement':
+    case 'GlobalFinePolicy':
+      return 'AslabDashboard';
+
     case 'Profile':
       return 'Profile';
 
@@ -104,13 +116,8 @@ function normalizeAslabScreen(screen: string): AslabScreenName {
 }
 
 // ROOT SCREEN
-function createRootEntry(courseId: string): ScreenEntry {
-  return {
-    screen: 'AslabDashboard',
-    params: {
-      courseId,
-    },
-  };
+function createRootEntry(_courseId: string): ScreenEntry {
+  return { screen: 'AslabDashboard', params: { courseId: 'all' } };
 }
 
 export const AslabStack: React.FC<Props> = ({ courseIds }) => {
@@ -281,11 +288,9 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
     currentEntry.params?.courseId ?? '',
   );
 
-  const resolvedCourseId = scopedCourseIds.includes(
-    entryCourseId,
-  )
-    ? entryCourseId
-    : defaultCourseId;
+  const resolvedCourseId = ['AslabDashboard', 'AslabFinance'].includes(currentScreen) && entryCourseId === 'all'
+    ? 'all'
+    : scopedCourseIds.includes(entryCourseId) ? entryCourseId : defaultCourseId;
 
   const resolvedParams = {
     ...(currentEntry.params ?? {}),
@@ -308,7 +313,7 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
         courseId:
           typeof params?.courseId === 'string'
             ? params.courseId
-            : resolvedParams.courseId,
+            : ['AslabDashboard', 'AslabFinance'].includes(targetScreen) ? 'all' : resolvedParams.courseId,
         ...params,
       };
 
@@ -431,6 +436,26 @@ export const AslabStack: React.FC<Props> = ({ courseIds }) => {
         <MemberImportScreen
           navigation={navigation}
         />
+      )}
+
+      {/* MASTER MATA PRAKTIKUM */}
+      {currentScreen === 'CourseManagement' && (
+        <CourseManagementScreen navigation={navigation} />
+      )}
+
+      {/* RIWAYAT KEUANGAN */}
+      {currentScreen === 'AslabFinance' && (
+        <AslabFinanceScreen navigation={navigation} />
+      )}
+
+      {/* MASTER KELAS */}
+      {currentScreen === 'ClassManagement' && (
+        <ClassManagementScreen navigation={navigation} />
+      )}
+
+      {/* KEBIJAKAN PRESENSI GLOBAL */}
+      {currentScreen === 'GlobalFinePolicy' && (
+        <GlobalFinePolicyScreen navigation={navigation} />
       )}
 
       {/* PROFIL */}

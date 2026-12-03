@@ -6,8 +6,7 @@ const db = () => admin.firestore();
 
 const MAX_GPS_ACCURACY = 150;
 const MAX_GRACE_PERIOD = 180;
-const MIN_FINE_AMOUNT = 10_000;
-const MAX_FINE_AMOUNT = 50_000;
+const MIN_FINE_AMOUNT = 1;
 const MIN_LAB_RADIUS_METERS = 5;
 const MAX_LAB_RADIUS_METERS = 5_000;
 
@@ -389,13 +388,12 @@ async function submitAttendanceHandler(req, res) {
           grace < 0 ||
           grace > MAX_GRACE_PERIOD ||
           !Number.isSafeInteger(fineAmount) ||
-          fineAmount < MIN_FINE_AMOUNT ||
-          fineAmount > MAX_FINE_AMOUNT
+          fineAmount < MIN_FINE_AMOUNT
         ) {
           throw new AttendanceError(
             500,
             'INVALID_POLICY',
-            'Kebijakan presensi tidak valid. Periksa startAt, gracePeriodMinutes, dan fineAmount.',
+            'Kebijakan presensi tidak valid. Periksa startAt, gracePeriodMinutes global, dan fineAmount global.',
           );
         }
 
@@ -561,6 +559,7 @@ async function submitAttendanceHandler(req, res) {
           nim,
           laboratoryId,
           courseId: schedule.courseId || null,
+          classId: schedule.classId || null,
 
           status: 'Hadir',
 
@@ -617,6 +616,7 @@ async function submitAttendanceHandler(req, res) {
               '',
 
             courseId: schedule.courseId || null,
+            classId: schedule.classId || null,
             courseName: schedule.courseName || '',
             className: schedule.className || '',
 

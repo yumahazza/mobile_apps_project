@@ -31,6 +31,9 @@ export type AslabScreenName =
   | 'LaboratoryImport'
   | 'LaboratoryMembers'
   | 'MemberImport'
+  | 'CourseManagement'
+  | 'ClassManagement'
+  | 'GlobalFinePolicy'
   | 'AslabFinance'
   | 'Profile'
   | 'Notifications';
@@ -48,7 +51,6 @@ export type AssistantScreenName =
   | 'AttendanceDetail'
   | 'AttendanceStats'
   | 'LeaveApproval'
-  | 'LaboratoryManagement'
   | 'Notifications'
   | 'LaboratoryMap';
 
@@ -64,7 +66,10 @@ export type StudentScreenName =
   | 'AttendanceDetail'
   | 'Notifications'
   | 'LaboratoryMap'
-  | 'StudentAttendance';
+  | 'StudentAttendance'
+  | 'FineList'
+  | 'FineDetail'
+  | 'PaymentHistory';
 
 // ALL APP ROUTES
 
