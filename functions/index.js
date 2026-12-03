@@ -1,13 +1,10 @@
 /**
- * ============================================================================
- * [ALUR NOTIFIKASI 5A/6 — Cloud Functions v2 Security Boundary (Server)]
- * ============================================================================
- * Mengapa pengiriman FCM dilakukan di Cloud Functions (bukan langsung dari aplikasi HP React Native)?
- * -> Agar kredensial rahasia Firebase Admin SDK (`Service Account`) aman di server dan tidak pernah
- *    masuk ke bundle APK/IPA yang dapat didekompilasi pihak luar.
- * -> Catatan Demo Paket Spark (Non-Blaze): Logika trigger yang persis sama juga dijalankan secara
- *    real-time oleh `functions/worker.js` (`node functions/worker.js`).
- * -> Detail pengiriman database + multicast FCM ada di: `functions/notificationTriggers.js` (baris ~359).
+ * Fritz — Firebase Cloud Functions v2 untuk Payment Gateway Midtrans Sandbox & Push Notification (Sprint 3 & 4)
+ *
+ * Ekspor fungsi server-side tepercaya (tanpa menyimpan kredensial server di aplikasi client):
+ * - Sprint 3: `onScheduleUpdated`, `onLeaveRequestUpdated`
+ * - Sprint 4: `paymentsApi` (`/payments/create`, `/payments/:paymentId`, `/payments/webhook`, `/payments/finance-summary`),
+ *             `onFineCreated`, `onPaymentUpdated`
  */
 
 const {

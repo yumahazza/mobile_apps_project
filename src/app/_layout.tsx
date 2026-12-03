@@ -16,13 +16,6 @@ import { AppProvider } from '@/context/AppContext';
 import { registerBackgroundPushHandler } from '@/services/pushNotificationService';
 
 SplashScreen.preventAutoHideAsync();
-
-/**
- * [ALUR NOTIFIKASI 1/6 — Bootstrap Background Handler]
- * Dipanggil di luar komponen React (sebelum UI di-mount) agar saat aplikasi tertutup/background,
- * Android Headless JS tetap bisa menangkap pesan FCM tanpa memicu crash pada komponen UI.
- * -> Alur berikutnya: buka `src/context/AppContext.tsx` (baris ~353, saat user Login & Logout).
- */
 registerBackgroundPushHandler();
 
 export default function RootLayout() {

@@ -358,18 +358,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     };
   }, []);
 
-  /**
-   * [ALUR NOTIFIKASI 2/6 — Integrasi Login & Siklus Hidup FCM]
-   * Begitu user berhasil Login (`isAuthenticated && activeUser.id`), efek ini otomatis:
-   * 1. Meminta izin notifikasi & mengambil FCM Token perangkat, lalu menyimpannya ke Firestore.
-   * 2. Memasang listener pesan saat aplikasi dibuka (`onForegroundMessage` -> tampilkan banner atas).
-   * 3. Memasang listener klik notifikasi (`onNotificationOpened` -> simpan ke `pendingNotificationPayload`
-   *    agar `StudentStack` / `AssistantStack` mengarahkan user ke layar tujuan).
-   * -> Detail cara kerja di dalamnya: buka `src/services/pushNotificationService.ts`.
-   */
+  // Sinkronisasi izin notifikasi, token FCM, dan listener foreground/background untuk akun aktif
   useEffect(() => {
     if (!isAuthenticated || !activeUser.id) {
-      // Jika belum login, pastikan sesi listener notifikasi sebelumnya dimatikan
       pushSessionRef.current?.unsubscribe();
       pushSessionRef.current = null;
       return undefined;
@@ -377,17 +368,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 
     const session = setupUserPushNotifications(activeUser.id, {
       onStateChange: (nextState) => {
-        // Menyimpan status izin & sinkronisasi token untuk dipantau oleh NotificationScreen
         setPushRegistration(nextState);
       },
       onForegroundMessage: (payload) => {
-        // Menyimpan notifikasi terbaru saat aplikasi aktif untuk ditampilkan sebagai banner di AppNavigator
         if (bannerDeduplicatorRef.current.shouldProcess(payload)) {
           setLatestForegroundNotification(payload);
         }
       },
       onNotificationOpened: (payload) => {
-        // Menyimpan payload notifikasi yang diketuk user untuk memicu deep-linking ke layar terkait
         setPendingNotificationPayload(payload);
       },
     });
@@ -395,7 +383,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     pushSessionRef.current = session;
 
     return () => {
-      // Cleanup: lepas seluruh listener FCM saat user berganti akun atau komponen di-unmount
       session.unsubscribe();
       if (pushSessionRef.current === session) {
         pushSessionRef.current = null;
@@ -496,13 +483,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     setPendingNotificationPayload(null);
   };
 
-  /**
-   * [KEAMANAN & PRIVASI — Logout Cleanup Token FCM]
-   * Saat pengguna Logout:
-   * 1. Mencabut (`removeUserFcmToken` / `arrayRemove`) token HP ini dari dokumen `users/{uid}`
-   *    agar notifikasi akun lama tidak bocor jika HP dipakai login oleh akun lain.
-   * 2. Mematikan seluruh listener FCM (`unsubscribe`) dan membersihkan state banner/navigasi.
-   */
+  // Logout from Firebase
   const logout = async (): Promise<void> => {
     setAuthError(null);
 

@@ -1,15 +1,3 @@
-/**
- * ============================================================================
- * [ALUR NOTIFIKASI 6B/6 — Halaman Pusat Notifikasi (`NotificationScreen`)]
- * ============================================================================
- * Menghubungkan Service Layer notifikasi dengan antarmuka pengguna (UI):
- * 1. Membaca riwayat real-time dari `useUserNotifications` -> menampilkan kartu belum dibaca (`unread: !entry.readAt`).
- * 2. Saat kartu diketuk (`onPress` di baris ~193):
- *    - Menandai sudah dibaca via `markNotificationAsRead(entry.id)`.
- *    - Mengarahkan pengguna ke halaman tujuan via `resolveNotificationNavigation(...)`.
- * 3. Graceful Fallback UI (baris ~450): Menampilkan banner peringatan + tombol "Buka Pengaturan"
- *    dan "Coba Lagi" apabila izin notifikasi perangkat ditolak atau berjalan tanpa native FCM.
- */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -190,9 +178,7 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
   const notifications = useMemo<NotificationItem[]>(() => {
     const items: NotificationItem[] = [];
 
-    // 1. Riwayat push notification otomatis dari koleksi `notifications` Firestore:
-    //    - `unread: !entry.readAt` memberi warna latar biru muda & titik indikator belum dibaca.
-    //    - Saat diklik: isi `readAt` ke Firestore (`markNotificationAsRead`) lalu lompat ke layar terkait.
+    // 1. Riwayat push notification otomatis dari koleksi `notifications` Firestore
     storedNotifications.forEach((entry) => {
       const styleMeta = getPushNotificationStyle(entry.type);
       items.push({

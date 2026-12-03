@@ -1,13 +1,8 @@
 /**
- * ============================================================================
- * [ALUR NOTIFIKASI 6A/6 — Service Riwayat Koleksi `notifications` (Client)]
- * ============================================================================
- * Menjadikan Cloud Firestore sebagai Single Source of Truth untuk daftar notifikasi:
- * 1. [CRUD - READ REAL-TIME]: `subscribeToUserNotifications` menggunakan `onSnapshot`
- *    dengan filter kepemilikan `where('recipientUid', '==', normalizedUid)` (dijaga juga oleh `firestore.rules`).
- * 2. [CRUD - UPDATE STATUS BACA]: `markNotificationAsRead` mengisi field `readAt` memakai `serverTimestamp()`
- *    saat pengguna mengetuk kartu notifikasi yang belum dibaca.
- * -> Tampilan UI dari service ini: buka `src/screens/shared/NotificationScreen.tsx` (Alur 6B/6).
+ * Fritz — Notification History Firestore Service (Sprint 3)
+ *
+ * Membaca riwayat notifikasi pengguna dari koleksi `notifications` di Cloud Firestore
+ * (`recipientUid == activeUser.id`) dan menandai notifikasi sebagai telah dibaca (`readAt`).
  */
 
 import {
@@ -100,11 +95,8 @@ export function mapFirestoreNotification(
 }
 
 /**
- * [CRUD: READ REAL-TIME — Koleksi `notifications`]
- * Berlangganan daftar notifikasi milik akun yang sedang login secara langsung (`onSnapshot`).
- * - Catatan teknis: Filter `where('recipientUid', '==', normalizedUid)` dijalankan di server Firestore,
- *   sedangkan pengurutan waktu terbaru (`sort`) dilakukan di memori client memakai `toMillis(rawCreatedAt)`
- *   agar aplikasi tidak bergantung pada pembuatan Composite Index manual di Firebase Console.
+ * Berlangganan riwayat notifikasi milik pengguna secara real-time.
+ * Sorting dilakukan di sisi client agar tidak membutuhkan composite index Firestore.
  */
 export function subscribeToUserNotifications(
   uid: string,
@@ -152,10 +144,7 @@ export function subscribeToUserNotifications(
 }
 
 /**
- * [CRUD: UPDATE — Tandai Notifikasi Sudah Dibaca (`readAt`)]
- * Mengisi field `readAt: serverTimestamp()` pada `notifications/{notificationId}`.
- * - Keamanan di `firestore.rules`: Client dikunci hanya boleh meng-update 1 field `readAt` saja
- *   (tidak bisa memalsukan `create` atau `delete`, dan wajib dari `readAt == null` -> idempotent).
+ * Menandai satu dokumen notifikasi sebagai sudah dibaca oleh penerimanya.
  */
 export async function markNotificationAsRead(
   notificationId: string,

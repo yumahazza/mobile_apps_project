@@ -1,9 +1,11 @@
 /**
- * Leave Request & Assistant Approval Service
- * - Koleksi `leave_requests` dengan Composite ID `${scheduleId}_${studentId}` (cegah pengajuan ganda)
- * - Validasi input (`validateLeaveReason`: 5-500 karakter) & transaksi atomik (`runTransaction`)
- * - Create (`submitLeaveRequest`): status awal wajib `'MENUNGGU'`; Update (`reviewLeaveRequest`): sinkron `'Izin'` ke `attendances` jika `'DITERIMA'`
- * - Read real-time (`onSnapshot`); Delete dinonaktifkan di `firestore.rules` untuk menjaga riwayat
+ * Fritz — Leave Request & Assistant Approval Service (Sprint 2)
+ *
+ * Mengelola pengajuan izin ketidakhadiran praktikan secara real-time di Cloud Firestore:
+ * - Koleksi: leave_requests
+ * - Document ID: ${scheduleId}_${studentId} (mencegah pengajuan izin ganda pada sesi yang sama)
+ * - Status awal selalu 'MENUNGGU' (AI hanya mengklasifikasi alasan, keputusan 100% di tangan Asisten)
+ * - Ketika Asisten menyetujui ('DITERIMA'), otomatis menyinkronkan status 'Izin' ke koleksi `attendances`
  */
 
 import {
@@ -98,7 +100,7 @@ export interface ReviewLeaveRequestResponse {
 }
 
 /**
- * [VALIDASI INPUT]: Alasan wajib diisi, minimal 5 karakter dan maksimal 500 karakter.
+ * Validasi alasan izin sebelum dikirim ke Firestore.
  */
 export function validateLeaveReason(reason: string): string | null {
   const trimmed = (reason || '').trim();
@@ -170,11 +172,13 @@ export function mapFirestoreLeaveRequest(
 }
 
 /**
- * [CRUD: CREATE — Pengajuan Izin Praktikan]
- * 1. Validasi alasan (`validateLeaveReason`) & jalankan klasifikasi AI (`classifyLeaveReason`, punya fallback aman).
- * 2. Pakai `runTransaction` + Composite ID `${scheduleId}_${studentId}` agar atomik & anti-dobel:
- *    - Cek sesi belum 'SELESAI', praktikan terdaftar di `enrolledStudents`, belum `Hadir`, dan belum pernah izin.
- *    - Simpan ke `leave_requests` dengan status awal wajib `'MENUNGGU'` (AI tidak pernah auto-ACC/auto-tolak).
+ * PENGAJUAN IZIN OLEH PRAKTIKAN (Kebutuhan #9 & #10)
+ * 1. Memvalidasi input alasan izin & UID mahasiswa
+ * 2. Menjalankan klasifikasi AI pada alasan izin (dengan fallback otomatis jika AI gagal/timeout)
+ * 3. Menggunakan Firestore Transaction pada `leave_requests/${scheduleId}_${studentId}`:
+ *    - Mencegah pengajuan izin ganda pada sesi yang sama
+ *    - Mencegah pengajuan izin jika mahasiswa sudah tercatat Hadir
+ *    - Menyimpan dokumen dengan status awal 'MENUNGGU'
  */
 export async function submitLeaveRequest(
   input: SubmitLeaveRequestInput,
@@ -348,11 +352,10 @@ export async function submitLeaveRequest(
 }
 
 /**
- * [CRUD: UPDATE — Approval Manual Asisten & Sinkronisasi Presensi]
- * Memakai `runTransaction` agar pembaruan izin & presensi berjalan atomik:
- * 1. Validasi hanya asisten pengampu jadwal (`ownerAssistantId`) & status masih `'MENUNGGU'` (keputusan 1 kali).
- * 2. Update `leave_requests`: ubah `status` ('DITERIMA' | 'DITOLAK'), catat `reviewedBy` & `reviewedAt: serverTimestamp()`.
- * 3. Jika 'DITERIMA', otomatis buat dokumen di `attendances/${scheduleId}_${studentId}` dengan `status: 'Izin'`.
+ * PEMERIKSAAN & KEPUTUSAN IZIN OLEH ASISTEN (Kebutuhan #11)
+ * - Mengubah status pengajuan izin menjadi 'DITERIMA' atau 'DITOLAK'
+ * - Jika 'DITERIMA', menyinkronkan dokumen kehadiran ke koleksi `attendances/${scheduleId}_${studentId}`
+ *   dengan status: 'Izin' agar rekap presensi asisten & riwayat praktikan otomatis ter-update.
  */
 export async function reviewLeaveRequest(
   input: ReviewLeaveRequestInput,
@@ -545,7 +548,7 @@ export function subscribeToStudentLeaveForSchedule(
 }
 
 /**
- * [CRUD: READ REAL-TIME] Berlangganan seluruh pengajuan izin milik seorang praktikan (`onSnapshot`).
+ * Berlangganan seluruh daftar pengajuan izin milik seorang praktikan secara real-time.
  */
 export function subscribeToStudentLeaveRequests(
   studentId: string,
@@ -618,8 +621,7 @@ export function subscribeToStudentLeaveRequests(
 }
 
 /**
- * [CRUD: READ REAL-TIME] Berlangganan daftar pengajuan izin pada satu sesi untuk Asisten (`onSnapshot`),
- * diurutkan `MENUNGGU` paling atas lalu berdasarkan waktu terbaru.
+ * Berlangganan seluruh pengajuan izin pada satu sesi praktikum secara real-time (untuk Asisten).
  */
 export function subscribeToScheduleLeaveRequests(
   scheduleId: string,

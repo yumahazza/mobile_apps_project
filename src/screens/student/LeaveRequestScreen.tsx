@@ -1,6 +1,6 @@
 /**
- * LeaveRequestScreen (Sisi Praktikan)
- * Alur: Pilih sesi -> isi alasan -> `handleSubmit` cek `validateLeaveReason` & panggil `submitLeaveRequest` -> pantau status real-time (`MENUNGGU` / `DITERIMA` / `DITOLAK`).
+ * LeaveRequestScreen
+ * Form pengajuan izin & pemantauan status izin praktikan yang sinkron dengan sesi terpilih.
  */
 import React, { useMemo, useState } from 'react';
 import {
@@ -94,7 +94,6 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
     return leaveRequests.filter((item) => item.scheduleId === currentSchedule.id);
   }, [historyFilter, leaveRequests, currentSchedule]);
 
-  // Validasi form -> panggil `submitLeaveRequest` (AI klasifikasi + transaksi Firestore `leave_requests`)
   const handleSubmit = async () => {
     if (!currentSchedule) {
       Alert.alert('Validasi', 'Pilih sesi praktikum terlebih dahulu.');
