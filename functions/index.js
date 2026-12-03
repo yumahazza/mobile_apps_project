@@ -17,6 +17,7 @@ const { onRequest } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
+const { FieldValue } = require('firebase-admin/firestore');
 const {
   evaluateSessionOpenedTrigger,
   evaluateScheduleUpdatedTrigger,
@@ -46,7 +47,7 @@ function getDeliveryDeps() {
   return {
     db: admin.firestore(),
     messaging: admin.messaging(),
-    fieldValue: admin.firestore.FieldValue,
+    fieldValue: FieldValue,
     logger,
   };
 }

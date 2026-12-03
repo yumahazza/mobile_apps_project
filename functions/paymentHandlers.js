@@ -883,7 +883,9 @@ async function createPaymentTransaction({ uid, callerName, callerEmail, fineId, 
         (error && error.code) || 'GATEWAY_ERROR',
         isTimeout
           ? 'Koneksi ke Midtrans Sandbox mengalami timeout. Silakan tekan ulang untuk memeriksa status transaksi yang sama.'
-          : 'Gagal membuat sesi pembayaran di Midtrans Sandbox. Silakan coba lagi.',
+          : error instanceof GatewayError && error.message
+            ? error.message
+            : 'Gagal membuat sesi pembayaran di Midtrans Sandbox. Silakan coba lagi.',
       );
     }
   }
