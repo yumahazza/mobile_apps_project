@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,22 +10,28 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+
 import { useApp } from '@/context/AppContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
 import { useStudentAttendanceHistory } from '@/hooks/useStudentAttendanceHistory';
 import { useUserNotifications } from '@/hooks/useUserNotifications';
+
 import { subscribeToScheduleLeaveRequests } from '@/services/leaveRequestService';
 import { markNotificationAsRead } from '@/services/notificationHistoryService';
 import { resolveNotificationNavigation } from '@/services/notificationTriggerRules';
 import { openAppNotificationSettings } from '@/services/pushNotificationService';
+
 import type { LeaveRequestItem } from '@/types/leaveRequest';
 import type { NotificationType } from '@/types/notification';
+
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
+
 import { NavigationProp } from '@/navigation/navigationTypes';
+
 import {
   APP_COLORS,
   APP_FONTS,
@@ -48,6 +55,7 @@ interface NotificationItem {
   onPress: () => void;
 }
 
+// STYLE PUSH NOTIFICATION
 function getPushNotificationStyle(type: NotificationType): {
   iconName: keyof typeof Ionicons.glyphMap;
   iconBgColor: string;
@@ -60,42 +68,49 @@ function getPushNotificationStyle(type: NotificationType): {
         iconBgColor: APP_COLORS.openedSoft,
         iconColor: APP_COLORS.opened,
       };
+
     case 'SCHEDULE_UPDATED':
       return {
         iconName: 'calendar-outline',
         iconBgColor: APP_COLORS.softBlue,
         iconColor: APP_COLORS.primary,
       };
+
     case 'LEAVE_APPROVED':
       return {
         iconName: 'checkmark-circle-outline',
         iconBgColor: APP_COLORS.openedSoft,
         iconColor: APP_COLORS.opened,
       };
+
     case 'LEAVE_REJECTED':
       return {
         iconName: 'close-circle-outline',
         iconBgColor: APP_COLORS.dangerSoft,
         iconColor: APP_COLORS.dangerText,
       };
+
     case 'FINE_CREATED':
       return {
         iconName: 'receipt-outline',
         iconBgColor: APP_COLORS.notOpenedSoft,
         iconColor: APP_COLORS.notOpened,
       };
+
     case 'PAYMENT_SUCCESS':
       return {
         iconName: 'card-outline',
         iconBgColor: APP_COLORS.openedSoft,
         iconColor: APP_COLORS.opened,
       };
+
     case 'PAYMENT_FAILED':
       return {
         iconName: 'alert-circle-outline',
         iconBgColor: APP_COLORS.dangerSoft,
         iconColor: APP_COLORS.dangerText,
       };
+
     case 'PAYMENT_ACTION_REQUIRED':
       return {
         iconName: 'time-outline',
@@ -117,35 +132,51 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
     refreshPushRegistration,
   } = useApp();
 
+  // PEMISAHAN ROLE
+  const isStudent = activeRole === 'student';
+  const isAssistant = activeRole === 'assistant';
+  const isAslab = activeRole === 'aslab';
+
+  // NOTIFIKASI FIRESTORE
   const {
     notifications: storedNotifications,
     unreadCount,
     loading: storedNotifLoading,
-  } = useUserNotifications(isAuthenticated ? activeUser.id : undefined);
+  } = useUserNotifications(
+    isAuthenticated ? activeUser.id : undefined,
+  );
 
+  // JADWAL
   const {
     schedules,
     loading: schedulesLoading,
     error: schedulesError,
   } = useFirestoreSchedules(activeUser.id, activeRole);
 
-  const isStudent = activeRole === 'student';
-
+  // PENGAJUAN IZIN PRAKTIKAN
   const {
     leaveRequests: studentLeaves,
     loading: studentLeavesLoading,
-  } = useStudentLeaveRequests(isStudent ? activeUser.id : undefined);
+  } = useStudentLeaveRequests(
+    isStudent ? activeUser.id : undefined,
+  );
 
+  // RIWAYAT PRESENSI PRAKTIKAN
   const {
     historyRecords,
     loading: historyLoading,
-  } = useStudentAttendanceHistory(isStudent ? activeUser.id : undefined);
+  } = useStudentAttendanceHistory(
+    isStudent ? activeUser.id : undefined,
+  );
 
-  const [assistantLeavesBySchedule, setAssistantLeavesBySchedule] = useState<
-    Record<string, LeaveRequestItem[]>
-  >({});
+  // PENGAJUAN IZIN BERDASARKAN SESI ASPRAK
+  const [
+    assistantLeavesBySchedule,
+    setAssistantLeavesBySchedule,
+  ] = useState<Record<string, LeaveRequestItem[]>>({});
 
-  const scheduleIdsKey = !isStudent
+  // HANYA ASPRAK YANG MEMASANG LISTENER PENGAJUAN IZIN
+  const scheduleIdsKey = isAssistant
     ? schedules.map((schedule) => schedule.id).join('|')
     : '';
 
@@ -154,7 +185,10 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
       return undefined;
     }
 
-    const scheduleIds = scheduleIdsKey.split('|').filter(Boolean);
+    const scheduleIds = scheduleIdsKey
+      .split('|')
+      .filter(Boolean);
+
     const unsubscribes = scheduleIds.map((scheduleId) =>
       subscribeToScheduleLeaveRequests(
         scheduleId,
@@ -175,12 +209,14 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
     };
   }, [scheduleIdsKey]);
 
+  // MEMBANGUN DAFTAR NOTIFIKASI BERDASARKAN ROLE
   const notifications = useMemo<NotificationItem[]>(() => {
     const items: NotificationItem[] = [];
 
-    // 1. Riwayat push notification otomatis dari koleksi `notifications` Firestore
+    // 1. NOTIFIKASI PUSH DARI FIRESTORE
     storedNotifications.forEach((entry) => {
       const styleMeta = getPushNotificationStyle(entry.type);
+
       items.push({
         id: `push-${entry.id}`,
         iconName: styleMeta.iconName,
@@ -190,10 +226,12 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
         message: entry.body,
         meta: entry.createdAt,
         unread: !entry.readAt,
+
         onPress: () => {
           if (!entry.readAt) {
             void markNotificationAsRead(entry.id);
           }
+
           const target = resolveNotificationNavigation(
             {
               type: entry.type,
@@ -203,20 +241,29 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
               paymentId: entry.paymentId,
             },
             activeRole,
+            { availableScreens: ['FineList', 'FineDetail', 'PaymentHistory'] },
           );
+
           if (target.params?.scheduleId) {
             setActiveScheduleId(target.params.scheduleId);
           }
+
           if (target.screen !== 'Notifications') {
-            navigation.navigate(target.screen, target.params);
+            navigation.navigate(
+              target.screen,
+              target.params,
+            );
           }
         },
       });
     });
 
-    if (!isStudent) {
+    // 2. NOTIFIKASI KHUSUS ASPRAK
+    if (isAssistant) {
       schedules.forEach((schedule) => {
-        const leaves = assistantLeavesBySchedule[schedule.id] ?? [];
+        const leaves =
+          assistantLeavesBySchedule[schedule.id] ?? [];
+
         leaves
           .filter((req) => req.status === 'MENUNGGU')
           .forEach((req) => {
@@ -228,9 +275,14 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
               title: 'Pengajuan Izin Menunggu',
               message: `${req.studentName} · ${schedule.courseName} (${schedule.className})`,
               meta: req.createdAt,
+
               onPress: () => {
                 setActiveScheduleId(schedule.id);
-                navigation.navigate('LeaveApproval', { scheduleId: schedule.id });
+
+                navigation.navigate(
+                  'LeaveApproval',
+                  { scheduleId: schedule.id },
+                );
               },
             });
           });
@@ -247,9 +299,14 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
             title: 'Sesi Sedang Dibuka',
             message: `${s.courseName} (${s.className}) · ${s.room}`,
             meta: `${s.date} · ${s.time}`,
+
             onPress: () => {
               setActiveScheduleId(s.id);
-              navigation.navigate('SessionControl', { scheduleId: s.id });
+
+              navigation.navigate(
+                'SessionControl',
+                { scheduleId: s.id },
+              );
             },
           });
         });
@@ -265,9 +322,14 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
             title: 'Jadwal Menunggu Dibuka',
             message: `${s.courseName} (${s.className}) · ${s.room}`,
             meta: `${s.date} · ${s.time}`,
+
             onPress: () => {
               setActiveScheduleId(s.id);
-              navigation.navigate('SessionControl', { scheduleId: s.id });
+
+              navigation.navigate(
+                'SessionControl',
+                { scheduleId: s.id },
+              );
             },
           });
         });
@@ -284,9 +346,14 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
             title: 'Rekap & Ulasan Tersedia',
             message: `${s.courseName} (${s.className})`,
             meta: `${s.date} · ${s.time}`,
+
             onPress: () => {
               setActiveScheduleId(s.id);
-              navigation.navigate('SessionRecap', { scheduleId: s.id });
+
+              navigation.navigate(
+                'SessionRecap',
+                { scheduleId: s.id },
+              );
             },
           });
         });
@@ -294,10 +361,28 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
       return items;
     }
 
-    const attendedScheduleIds = new Set(historyRecords.map((r) => r.scheduleId));
+    // 3. ASLAB HANYA MENERIMA NOTIFIKASI PUSH
+    // ASLAB TIDAK MENGGUNAKAN NOTIFIKASI OPERASIONAL ASPRAK
+    if (isAslab) {
+      return items;
+    }
 
+    // 4. NOTIFIKASI KHUSUS PRAKTIKAN
+    if (!isStudent) {
+      return items;
+    }
+
+    const attendedScheduleIds = new Set(
+      historyRecords.map((r) => r.scheduleId),
+    );
+
+    // PRESENSI DIBUKA
     schedules
-      .filter((s) => s.status === 'DIBUKA' && !attendedScheduleIds.has(s.id))
+      .filter(
+        (s) =>
+          s.status === 'DIBUKA' &&
+          !attendedScheduleIds.has(s.id),
+      )
       .forEach((s) => {
         items.push({
           id: `stu-open-${s.id}`,
@@ -307,52 +392,79 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
           title: 'Presensi Dibuka',
           message: `${s.courseName} (${s.className}) · ${s.room}`,
           meta: `${s.date} · ${s.time}`,
+
           onPress: () => {
             setActiveScheduleId(s.id);
-            navigation.navigate('SessionDetail', { scheduleId: s.id });
+
+            navigation.navigate(
+              'SessionDetail',
+              { scheduleId: s.id },
+            );
           },
         });
       });
 
+    // STATUS PENGAJUAN IZIN
     studentLeaves.forEach((req) => {
-      const matchedSchedule = schedules.find((s) => s.id === req.scheduleId);
+      const matchedSchedule = schedules.find(
+        (s) => s.id === req.scheduleId,
+      );
+
       const courseLabel =
-        matchedSchedule?.courseName || req.courseName || 'Praktikum';
-      const classLabel = matchedSchedule?.className || req.className || '';
+        matchedSchedule?.courseName ||
+        req.courseName ||
+        'Praktikum';
+
+      const classLabel =
+        matchedSchedule?.className ||
+        req.className ||
+        '';
+
       const isApproved = req.status === 'DITERIMA';
       const isRejected = req.status === 'DITOLAK';
 
       items.push({
         id: `stu-leave-${req.id}`,
+
         iconName: isApproved
           ? 'checkmark-circle-outline'
           : isRejected
-          ? 'close-circle-outline'
-          : 'time-outline',
+            ? 'close-circle-outline'
+            : 'time-outline',
+
         iconBgColor: isApproved
           ? APP_COLORS.openedSoft
           : isRejected
-          ? APP_COLORS.dangerSoft
-          : APP_COLORS.notOpenedSoft,
+            ? APP_COLORS.dangerSoft
+            : APP_COLORS.notOpenedSoft,
+
         iconColor: isApproved
           ? APP_COLORS.opened
           : isRejected
-          ? APP_COLORS.dangerText
-          : APP_COLORS.notOpened,
+            ? APP_COLORS.dangerText
+            : APP_COLORS.notOpened,
+
         title: isApproved
           ? 'Izin Diterima'
           : isRejected
-          ? 'Izin Ditolak'
-          : 'Izin Menunggu Review',
+            ? 'Izin Ditolak'
+            : 'Izin Menunggu Review',
+
         message: `${courseLabel}${classLabel ? ` · ${classLabel}` : ''}`,
         meta: req.reviewedAt || req.createdAt,
+
         onPress: () => {
           setActiveScheduleId(req.scheduleId);
-          navigation.navigate('LeaveRequest', { scheduleId: req.scheduleId });
+
+          navigation.navigate(
+            'LeaveRequest',
+            { scheduleId: req.scheduleId },
+          );
         },
       });
     });
 
+    // SESI SELESAI
     schedules
       .filter((s) => s.status === 'SELESAI')
       .slice(0, 5)
@@ -365,35 +477,63 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
           title: 'Sesi Selesai · Kirim Ulasan',
           message: `${s.courseName} (${s.className})`,
           meta: `${s.date} · ${s.time}`,
+
           onPress: () => {
             setActiveScheduleId(s.id);
-            navigation.navigate('SessionDetail', { scheduleId: s.id });
+
+            navigation.navigate(
+              'SessionDetail',
+              { scheduleId: s.id },
+            );
           },
         });
       });
 
+    // RIWAYAT PRESENSI
     historyRecords.slice(0, 5).forEach((rec) => {
-      const matchedSchedule = schedules.find((s) => s.id === rec.scheduleId);
+      const matchedSchedule = schedules.find(
+        (s) => s.id === rec.scheduleId,
+      );
+
       items.push({
         id: `stu-att-${rec.id}`,
+
         iconName:
-          rec.status === 'Izin' ? 'document-text-outline' : 'checkmark-circle-outline',
+          rec.status === 'Izin'
+            ? 'document-text-outline'
+            : 'checkmark-circle-outline',
+
         iconBgColor:
-          rec.status === 'Izin' ? APP_COLORS.notOpenedSoft : APP_COLORS.openedSoft,
+          rec.status === 'Izin'
+            ? APP_COLORS.notOpenedSoft
+            : APP_COLORS.openedSoft,
+
         iconColor:
-          rec.status === 'Izin' ? APP_COLORS.notOpened : APP_COLORS.opened,
+          rec.status === 'Izin'
+            ? APP_COLORS.notOpened
+            : APP_COLORS.opened,
+
         title: `Kehadiran: ${rec.status}`,
-        message: `${matchedSchedule?.courseName || 'Praktikum'} · ${rec.timestamp}`,
+
+        message: `${
+          matchedSchedule?.courseName || 'Praktikum'
+        } · ${rec.timestamp}`,
+
         meta: rec.date,
+
         onPress: () => {
-          navigation.navigate('AttendanceDetail', {
-            record: rec,
-            schedule: matchedSchedule,
-          });
+          navigation.navigate(
+            'AttendanceDetail',
+            {
+              record: rec,
+              schedule: matchedSchedule,
+            },
+          );
         },
       });
     });
 
+    // JADWAL TERDAFTAR
     schedules
       .filter((s) => s.status === 'BELUM_DIBUKA')
       .forEach((s) => {
@@ -405,9 +545,14 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
           title: 'Jadwal Terdaftar',
           message: `${s.courseName} (${s.className}) · ${s.room}`,
           meta: `${s.date} · ${s.time}`,
+
           onPress: () => {
             setActiveScheduleId(s.id);
-            navigation.navigate('SessionDetail', { scheduleId: s.id });
+
+            navigation.navigate(
+              'SessionDetail',
+              { scheduleId: s.id },
+            );
           },
         });
       });
@@ -416,6 +561,8 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
   }, [
     activeRole,
     isStudent,
+    isAssistant,
+    isAslab,
     storedNotifications,
     schedules,
     assistantLeavesBySchedule,
@@ -425,18 +572,27 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
     setActiveScheduleId,
   ]);
 
+  // LOADING SESUAI ROLE
   const isLoading =
     storedNotifLoading ||
-    schedulesLoading ||
-    (isStudent && (studentLeavesLoading || historyLoading));
+    ((isAssistant || isStudent) && schedulesLoading) ||
+    (isStudent &&
+      (studentLeavesLoading || historyLoading));
 
+  // PERINGATAN PUSH NOTIFICATION
   const showPushWarning =
     !pushRegistration.isRegistering &&
-    (pushRegistration.permissionStatus === 'denied' ||
-      Boolean(pushRegistration.error));
+    (
+      pushRegistration.permissionStatus === 'denied' ||
+      Boolean(pushRegistration.error)
+    );
 
+  // TAB ASLAB MENGIKUTI HALAMAN ASAL
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top', 'left', 'right']}
+    >
       <AppHeader
         title="Notifikasi"
         onBack={() => navigation.goBack()}
@@ -445,7 +601,8 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         {showPushWarning ? (
           <View style={styles.pushStatusBanner}>
             <View style={styles.pushStatusHeader}>
@@ -454,16 +611,19 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
                 size={18}
                 color={APP_COLORS.dangerText}
               />
+
               <Text style={styles.pushStatusTitle}>
                 {pushRegistration.permissionStatus === 'denied'
                   ? 'Izin Notifikasi Belum Aktif'
                   : 'Push Notification Belum Tersinkron'}
               </Text>
             </View>
+
             <Text style={styles.pushStatusDesc}>
               {pushRegistration.error ||
                 'Aktifkan izin notifikasi agar pemberitahuan pembukaan sesi, perubahan jadwal, dan keputusan izin dapat diterima.'}
             </Text>
+
             <View style={styles.pushStatusActions}>
               {pushRegistration.permissionStatus === 'denied' ? (
                 <Pressable
@@ -473,29 +633,41 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
                   style={({ pressed }) => [
                     styles.pushActionPrimary,
                     pressed && styles.pressed,
-                  ]}>
+                  ]}
+                >
                   <Text style={styles.pushActionPrimaryText}>
                     Buka Pengaturan
                   </Text>
                 </Pressable>
               ) : null}
+
               <Pressable
                 onPress={refreshPushRegistration}
                 style={({ pressed }) => [
                   styles.pushActionSecondary,
                   pressed && styles.pressed,
-                ]}>
-                <Text style={styles.pushActionSecondaryText}>Coba Lagi</Text>
+                ]}
+              >
+                <Text style={styles.pushActionSecondaryText}>
+                  Coba Lagi
+                </Text>
               </Pressable>
             </View>
           </View>
         ) : null}
+
         {isLoading ? (
           <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
-            <Text style={styles.stateText}>Memuat aktivitas...</Text>
+            <ActivityIndicator
+              size="large"
+              color={APP_COLORS.primary}
+            />
+
+            <Text style={styles.stateText}>
+              Memuat aktivitas...
+            </Text>
           </View>
-        ) : schedulesError ? (
+        ) : (isAssistant || isStudent) && schedulesError ? (
           <EmptyState
             icon="alert-circle-outline"
             title="Gagal Memuat Notifikasi"
@@ -516,31 +688,50 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
                 style={[
                   styles.notifCard,
                   item.unread && styles.notifCardUnread,
-                ]}>
+                ]}
+              >
                 <View style={styles.notifRow}>
                   <View
                     style={[
                       styles.iconBox,
-                      { backgroundColor: item.iconBgColor },
-                    ]}>
+                      {
+                        backgroundColor: item.iconBgColor,
+                      },
+                    ]}
+                  >
                     <Ionicons
                       name={item.iconName}
                       size={19}
                       color={item.iconColor}
                     />
                   </View>
+
                   <View style={styles.textContent}>
                     <View style={styles.titleRow}>
-                      <Text style={styles.notifTitle} numberOfLines={1}>
+                      <Text
+                        style={styles.notifTitle}
+                        numberOfLines={1}
+                      >
                         {item.title}
                       </Text>
-                      {item.unread ? <View style={styles.unreadDot} /> : null}
+
+                      {item.unread ? (
+                        <View style={styles.unreadDot} />
+                      ) : null}
                     </View>
-                    <Text style={styles.notifMessage} numberOfLines={2}>
+
+                    <Text
+                      style={styles.notifMessage}
+                      numberOfLines={2}
+                    >
                       {item.message}
                     </Text>
-                    <Text style={styles.notifTime}>{item.meta}</Text>
+
+                    <Text style={styles.notifTime}>
+                      {item.meta}
+                    </Text>
                   </View>
+
                   <Ionicons
                     name="chevron-forward"
                     size={16}
@@ -553,11 +744,21 @@ export const NotificationScreen: React.FC<NotificationScreenProps> = ({
         )}
       </ScrollView>
 
-      <BottomNavigation
-        role={activeRole}
-        activeTab={activeRole === 'assistant' ? 'AssistantHome' : 'StudentHome'}
-        onTabChange={(tabKey) => navigation.navigate(tabKey)}
-      />
+      {/* NAVBAR UNTUK ASPRAK DAN PRAKTIKAN */}
+      {/* ASLAB MENGGUNAKAN NAVBAR DARI ASLABSTACK */}
+      {!isAslab ? (
+        <BottomNavigation
+          role={activeRole}
+          activeTab={
+            isAssistant
+              ? 'AssistantHome'
+              : 'StudentHome'
+          }
+          onTabChange={(tabKey) =>
+            navigation.navigate(tabKey)
+          }
+        />
+      ) : null}
     </SafeAreaView>
   );
 };

@@ -1,26 +1,30 @@
-/* eslint-disable no-undef */
-// Service Worker untuk Firebase Cloud Messaging (Web Push)
+/* global importScripts, firebase, self */
+// Firebase Web Push service worker. Replace placeholders with your own Firebase
+// Web app configuration before deploying a web build. Never put a Midtrans key here.
 importScripts('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js');
 
-firebase.initializeApp({
-  apiKey: 'AIzaSyDYnqTKZApWwiU4iDPQAufUk_ko0YIxHEQ',
-  authDomain: 'ppk-praktikum-2a6ab.firebaseapp.com',
-  projectId: 'ppk-praktikum-2a6ab',
-  storageBucket: 'ppk-praktikum-2a6ab.firebasestorage.app',
-  messagingSenderId: '164607713769',
-  appId: '1:164607713769:android:ad2820d2fa053d5c9eab78',
-});
+const firebaseConfig = {
+  apiKey: 'REPLACE_WITH_FIREBASE_WEB_API_KEY',
+  authDomain: 'REPLACE_WITH_PROJECT.firebaseapp.com',
+  projectId: 'REPLACE_WITH_PROJECT_ID',
+  storageBucket: 'REPLACE_WITH_PROJECT.firebasestorage.app',
+  messagingSenderId: 'REPLACE_WITH_SENDER_ID',
+  appId: 'REPLACE_WITH_WEB_APP_ID',
+};
 
-const messaging = firebase.messaging();
-
-messaging.onBackgroundMessage((payload) => {
-  const notificationTitle = payload.notification?.title || payload.data?.title || 'Notifikasi Praktikum';
-  const notificationOptions = {
-    body: payload.notification?.body || payload.data?.body || 'Pembaruan baru terkait sesi praktikum Anda.',
-    icon: '/assets/images/icon.png',
-    data: payload.data,
-  };
-
-  self.registration.showNotification(notificationTitle, notificationOptions);
-});
+if (firebaseConfig.apiKey.startsWith('REPLACE_')) {
+  console.warn('[FCM] Firebase Web config belum diisi. Background web push belum aktif.');
+} else {
+  firebase.initializeApp(firebaseConfig);
+  const messaging = firebase.messaging();
+  messaging.onBackgroundMessage((payload) => {
+    const notificationTitle = payload.notification?.title || payload.data?.title || 'Notifikasi Praktikum';
+    const notificationOptions = {
+      body: payload.notification?.body || payload.data?.body || 'Pembaruan baru terkait sesi praktikum Anda.',
+      icon: '/assets/images/icon.png',
+      data: payload.data,
+    };
+    self.registration.showNotification(notificationTitle, notificationOptions);
+  });
+}

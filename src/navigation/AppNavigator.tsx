@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import {
   View,
@@ -12,14 +13,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '@/context/AppContext';
 import { AssistantStack } from '@/navigation/AssistantStack';
 import { StudentStack } from '@/navigation/StudentStack';
+import { AslabStack } from '@/navigation/AslabStack';
 import { AuthScreen } from '@/screens/shared/AuthScreen';
-import { APP_COLORS, APP_FONTS, APP_RADIUS } from '@/constants/theme';
+
+import {
+  APP_COLORS,
+  APP_FONTS,
+  APP_RADIUS,
+} from '@/constants/theme';
 
 export const AppNavigator: React.FC = () => {
   const {
     authLoading,
     isAuthenticated,
     activeRole,
+    activeUser,
     authError,
     firebaseUnavailable,
     logout,
@@ -56,8 +64,13 @@ export const AppNavigator: React.FC = () => {
         <View style={styles.content}>
           {authLoading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color={APP_COLORS.primary} />
-              <Text style={styles.loadingText}>Memeriksa akun...</Text>
+              <ActivityIndicator
+                size="large"
+                color={APP_COLORS.primary}
+              />
+              <Text style={styles.loadingText}>
+                Memeriksa akun...
+              </Text>
             </View>
           ) : authError && !isAuthenticated ? (
             <View style={styles.center}>
@@ -67,7 +80,9 @@ export const AppNavigator: React.FC = () => {
                   : 'Profil Gagal Dimuat'}
               </Text>
 
-              <Text style={styles.errorMessage}>{authError}</Text>
+              <Text style={styles.errorMessage}>
+                {authError}
+              </Text>
 
               <Text style={styles.errorHint}>
                 {firebaseUnavailable
@@ -76,7 +91,9 @@ export const AppNavigator: React.FC = () => {
               </Text>
 
               {!firebaseUnavailable && logoutError ? (
-                <Text style={styles.errorMessage}>{logoutError}</Text>
+                <Text style={styles.errorMessage}>
+                  {logoutError}
+                </Text>
               ) : null}
 
               {!firebaseUnavailable ? (
@@ -87,7 +104,8 @@ export const AppNavigator: React.FC = () => {
                     styles.errorButton,
                     pressed && styles.pressed,
                     loggingOut && styles.disabledButton,
-                  ]}>
+                  ]}
+                >
                   {loggingOut ? (
                     <ActivityIndicator color={APP_COLORS.white} />
                   ) : (
@@ -100,6 +118,10 @@ export const AppNavigator: React.FC = () => {
             </View>
           ) : !isAuthenticated ? (
             <AuthScreen />
+          ) : activeRole === 'aslab' ? (
+            <AslabStack
+              courseIds={activeUser.courseIds ?? []}
+            />
           ) : activeRole === 'assistant' ? (
             <AssistantStack />
           ) : (
@@ -107,18 +129,29 @@ export const AppNavigator: React.FC = () => {
           )}
 
           {isAuthenticated && latestForegroundNotification ? (
-            <View style={styles.pushBannerWrapper} pointerEvents="box-none">
+            <View
+              style={styles.pushBannerWrapper}
+              pointerEvents="box-none"
+            >
               <View style={styles.pushBanner}>
                 <Pressable
                   onPress={openForegroundNotification}
                   style={({ pressed }) => [
                     styles.pushBannerTextBox,
                     pressed && styles.pressed,
-                  ]}>
-                  <Text style={styles.pushBannerTitle} numberOfLines={1}>
+                  ]}
+                >
+                  <Text
+                    style={styles.pushBannerTitle}
+                    numberOfLines={1}
+                  >
                     {latestForegroundNotification.title}
                   </Text>
-                  <Text style={styles.pushBannerBody} numberOfLines={2}>
+
+                  <Text
+                    style={styles.pushBannerBody}
+                    numberOfLines={2}
+                  >
                     {latestForegroundNotification.body}
                   </Text>
                 </Pressable>
@@ -127,8 +160,11 @@ export const AppNavigator: React.FC = () => {
                   style={({ pressed }) => [
                     styles.pushBannerClose,
                     pressed && styles.pressed,
-                  ]}>
-                  <Text style={styles.pushBannerCloseText}>Tutup</Text>
+                  ]}
+                >
+                  <Text style={styles.pushBannerCloseText}>
+                    Tutup
+                  </Text>
                 </Pressable>
               </View>
             </View>

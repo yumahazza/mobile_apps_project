@@ -302,13 +302,23 @@ function runAllSprint3Tests() {
     }
   });
 
-  // Scenario 3: Mahasiswa tepat di batas radius laboratorium
-  test('Scenario 3: Student exactly on radius boundary', () => {
-    const res = validateAttendanceRadius(sampleLab.latitude, sampleLab.longitude, sampleLab.latitude, sampleLab.longitude, 0);
-    // distance is 0, if radius is 0 then distance <= radius (0 <= 0 is true, but radius <= 0 is invalid radius)
-    const resBoundary = validateAttendanceRadius(sampleLab.latitude, sampleLab.longitude, sampleLab.latitude, sampleLab.longitude, 50);
-    if (!resBoundary.isWithinRadius || resBoundary.distanceMeters !== 0) {
-      throw new Error(`Expected inside boundary, got distance=${resBoundary.distanceMeters}m`);
+// Scenario 3: Radius 0 meter ditolak sebagai INVALID_RADIUS
+  test('Scenario 3: Rejects zero attendance radius as INVALID_RADIUS', () => {
+    const res = validateAttendanceRadius(
+      sampleLab.latitude,
+      sampleLab.longitude,
+      sampleLab.latitude,
+      sampleLab.longitude,
+      0
+    );
+
+    if (
+      res.status !== 'INVALID_RADIUS' ||
+      res.isWithinRadius !== false
+    ) {
+      throw new Error(
+        `Expected INVALID_RADIUS, got ${res.status}`
+      );
     }
   });
 

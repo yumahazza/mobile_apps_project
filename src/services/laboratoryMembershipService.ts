@@ -1,4 +1,5 @@
 import { getSafeFirebaseAuth } from '@/services/firebaseClient';
+import { MEMBERSHIPS_API_URL } from '@/services/firebaseEndpoints';
 import type { Laboratory } from '@/types/laboratory';
 import type {
   LaboratoryMembership,
@@ -8,7 +9,7 @@ import type {
   MembershipTransferInput,
 } from '@/types/laboratoryMembership';
 
-const API_BASE_URL = String(process.env.EXPO_PUBLIC_API_BASE_URL ?? '').replace(/\/+$/, '');
+const API_BASE_URL = MEMBERSHIPS_API_URL;
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!API_BASE_URL) throw new Error('API BIRELA belum dikonfigurasi (EXPO_PUBLIC_API_BASE_URL).');
@@ -62,7 +63,7 @@ export async function assignLaboratoryMember(input: MembershipAssignInput): Prom
 }
 
 export async function importLaboratoryMembers(input: MembershipImportInput) {
-  return request<{ outcomes: Array<{ rowIndex: number; success: boolean; message?: string; membershipId?: string }> }>(
+  return request<{ outcomes: { rowIndex: number; success: boolean; message?: string; membershipId?: string }[] }>(
     '/memberships/import', { method: 'POST', body: JSON.stringify(input) },
   );
 }
@@ -76,26 +77,28 @@ export async function transferLaboratoryMember(input: MembershipTransferInput): 
 }
 
 export interface AslabDashboardData {
+  courseScope?: string;
+  courseCount?: number;
   totalLaboratories: number;
   totalActiveStudents: number;
   activeSessions: number;
   upcomingSessions: number;
   completedSessions: number;
-  sessions: Array<{
+  sessions: {
     id: string; courseName: string; className: string; laboratoryName: string;
     building?: string; floor?: string; startAt?: string; endAt?: string;
     status: 'DIBUKA' | 'BELUM_DIBUKA' | 'SELESAI';
-  }>;
+  }[];
   finance: {
     paidTotal: number;
     outstandingTotal: number;
     paidCount: number;
     unpaidCount: number;
-    payments: Array<{
+    payments: {
       id: string; studentName: string; nim?: string; laboratoryName: string;
       sessionName: string; amount: number; status: 'paid' | 'unpaid' | 'waived';
       createdAt?: string; paidAt?: string;
-    }>;
+    }[];
   };
 }
 

@@ -13,13 +13,13 @@ import React, {
   useEffect,
   ReactNode,
 } from 'react';
-
 import { Platform } from 'react-native';
 
 import {
-  getAuth,
   onAuthStateChanged,
 } from '@react-native-firebase/auth';
+
+import { getFirebaseAuth } from '@/services/firebaseClient';
 
 import {
   getUserProfile,
@@ -260,7 +260,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
       if (!isMounted) return;
 
       try {
-        const auth = getAuth();
+        const auth = getFirebaseAuth();
         const authUnsubscribe = onAuthStateChanged(
           auth,
           async (firebaseUser) => {

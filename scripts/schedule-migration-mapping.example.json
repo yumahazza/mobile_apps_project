@@ -1,0 +1,10 @@
+{
+  "mappings": [
+    {
+      "scheduleId": "ID_JADWAL_LAMA_1",
+      "courseId": "data-mining",
+      "laboratoryId": "data-mining_LAB-KOM-01",
+      "classId": "data-mining_A"
+    }
+  ]
+}

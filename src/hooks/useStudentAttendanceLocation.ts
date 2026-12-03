@@ -1,10 +1,5 @@
-/**
- * Lintang — Hook Validasi Lokasi & Kelayakan Presensi Mahasiswa (Sprint 3)
- *
- * Mengintegrasikan pengambilan lokasi GPS, penentuan laboratorium, perhitungan
- * jarak Haversine, dan validasi radius presensi untuk StudentAttendanceScreen.
- */
-import { useCallback, useEffect, useState } from 'react';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LaboratoryLocation } from '@/services/laboratoryMapService';
 import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import {
@@ -42,71 +37,123 @@ export function useStudentAttendanceLocation({
   isEnrolled,
   hasAttendanceRecord,
 }: UseStudentAttendanceLocationProps): UseStudentAttendanceLocationState {
-  const [checking, setChecking] = useState<boolean>(true);
+  const [checking, setChecking] = useState(true);
+
   const [deviceLocationResult, setDeviceLocationResult] =
     useState<DeviceLocationResult | null>(null);
+
   const [labMatchResult, setLabMatchResult] =
     useState<LaboratoryMatchResult | null>(null);
+
   const [radiusValidation, setRadiusValidation] =
     useState<RadiusValidationResult | null>(null);
-  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+
+  const [lastCheckedAt, setLastCheckedAt] =
+    useState<Date | null>(null);
+
+  const requestIdRef = useRef(0);
 
   const checkLocation = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+
     if (!schedule) {
       setChecking(false);
+      setDeviceLocationResult(null);
+      setLabMatchResult(null);
+      setRadiusValidation(null);
+      setLastCheckedAt(null);
       return;
     }
 
     setChecking(true);
 
-    // 1. Cocokkan laboratorium dengan jadwal secara fail-closed
-    const match = matchScheduleToLaboratory(
-      {
-        room: schedule.room,
-        laboratoryId: (schedule as unknown as { laboratoryId?: string }).laboratoryId,
-      },
-      laboratories,
-    );
-    setLabMatchResult(match);
+    // Reset validasi lama agar tidak digunakan pada jadwal baru.
+    setDeviceLocationResult(null);
+    setLabMatchResult(null);
+    setRadiusValidation(null);
 
-    // 2. Ambil lokasi perangkat saat ini
-    const locResult = await getDeviceAttendanceLocation();
-    setDeviceLocationResult(locResult);
-    setLastCheckedAt(new Date());
-
-    // 3. Jika lab cocok dan lokasi didapat, validasi radius
-    if (match.laboratory && locResult.success && locResult.coordinates) {
-      const radiusResult = validateAttendanceRadius(
-        locResult.coordinates.latitude,
-        locResult.coordinates.longitude,
-        match.laboratory.latitude,
-        match.laboratory.longitude,
-        match.laboratory.radius,
-        locResult.coordinates.accuracy,
+    try {
+      // 1. Cocokkan laboratorium dengan jadwal.
+      const match = matchScheduleToLaboratory(
+        {
+          room: schedule.room,
+          laboratoryId: (
+            schedule as unknown as {
+              laboratoryId?: string;
+            }
+          ).laboratoryId,
+        },
+        laboratories,
       );
-      setRadiusValidation(radiusResult);
-    } else {
-      setRadiusValidation(null);
-    }
 
-    setChecking(false);
+      if (requestId !== requestIdRef.current) return;
+
+      setLabMatchResult(match);
+
+      // 2. Ambil koordinat GPS perangkat.
+      const locationResult = await getDeviceAttendanceLocation();
+
+      if (requestId !== requestIdRef.current) return;
+
+      setDeviceLocationResult(locationResult);
+      setLastCheckedAt(new Date());
+
+      // 3. Validasi jarak terhadap laboratorium.
+      if (
+        match.laboratory &&
+        locationResult.success &&
+        locationResult.coordinates
+      ) {
+        const coordinates = locationResult.coordinates;
+
+        const radiusResult = validateAttendanceRadius(
+          coordinates.latitude,
+          coordinates.longitude,
+          match.laboratory.latitude,
+          match.laboratory.longitude,
+          match.laboratory.radius,
+          coordinates.accuracy,
+        );
+
+        if (requestId !== requestIdRef.current) return;
+
+        setRadiusValidation(radiusResult);
+      } else {
+        setRadiusValidation(null);
+      }
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+
+      console.error('Attendance location error:', error);
+
+      setDeviceLocationResult(null);
+      setRadiusValidation(null);
+      setLastCheckedAt(new Date());
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setChecking(false);
+      }
+    }
   }, [schedule, laboratories]);
 
-  // Jalankan pemeriksaan otomatis saat jadwal atau daftar lab siap
+  // Pemeriksaan otomatis ketika jadwal dan laboratorium berubah.
   useEffect(() => {
-    if (schedule && laboratories.length > 0) {
-      checkLocation();
-    } else if (schedule && laboratories.length === 0) {
-      // Tunggu laboratorium selesai dimuat
-      const timer = setTimeout(() => {
-        checkLocation();
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [schedule?.id, laboratories.length]);
+    const delay = schedule && laboratories.length === 0 ? 500 : 0;
 
-  const matchedLaboratory = labMatchResult?.laboratory ?? null;
+    const timer = setTimeout(() => {
+      void checkLocation();
+    }, delay);
 
+    return () => {
+      clearTimeout(timer);
+      requestIdRef.current += 1;
+    };
+  }, [checkLocation, schedule, laboratories.length]);
+
+  const matchedLaboratory =
+    labMatchResult?.laboratory ?? null;
+
+  // 4. Tentukan kelayakan presensi.
   const eligibility = evaluateAttendanceEligibility({
     sessionStatus: schedule?.status ?? 'BELUM_DIBUKA',
     isEnrolled,

@@ -212,7 +212,7 @@ function evaluateFineCreatedTrigger(fineData, fineId) {
 
   const studentId = normalizeText(fineData.studentId);
   const amount = Number(fineData.amount);
-  if (!studentId || !Number.isInteger(amount) || amount <= 0) {
+  if (!studentId || !Number.isSafeInteger(amount) || amount <= 0) {
     return null;
   }
 
@@ -250,7 +250,7 @@ function evaluatePaymentStatusTrigger(before, after, paymentId) {
   const scheduleId = normalizeText(after.scheduleId) || fineId;
   const amount = Number(after.amount);
 
-  if (!studentId || !fineId || !Number.isInteger(amount) || amount <= 0) {
+  if (!studentId || !fineId || !Number.isSafeInteger(amount) || amount <= 0) {
     return null;
   }
 

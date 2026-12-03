@@ -33,8 +33,6 @@ export const LABORATORY_BULK_HEADERS: readonly (keyof LaboratoryBulkRow & string
   'latitude',
   'longitude',
   'radius',
-  'gracePeriodMinutes',
-  'fineAmount',
 ];
 
 export const LAB_CODE_MIN_LENGTH = 2;
@@ -44,11 +42,7 @@ export const LAB_CODE_PATTERN = /^(?=.*[A-Z0-9])[A-Z0-9-]{2,20}$/;
 export const MIN_LAB_RADIUS_METERS = 5;
 export const MAX_LAB_RADIUS_METERS = 5000;
 
-export const MIN_LAB_GRACE_MINUTES = 0;
-export const MAX_LAB_GRACE_MINUTES = 180;
 
-export const MIN_LAB_FINE_AMOUNT_IDR = 10_000;
-export const MAX_LAB_FINE_AMOUNT_IDR = 50_000;
 
 /** Internal key khusus jika jumlah kolom CSV pada suatu baris melebihi jumlah kolom header. */
 const EXTRA_CELLS_INTERNAL_WARNING = '__extraCellsCount';
@@ -341,8 +335,6 @@ export const LABORATORY_SAMPLE_CSV_ROWS: readonly LaboratoryBulkRow[] = [
     latitude: '-7.770615',
     longitude: '110.377812',
     radius: '50',
-    gracePeriodMinutes: '10',
-    fineAmount: '15000',
   },
   {
     laboratoryCode: 'LAB-JAR-02',
@@ -352,8 +344,6 @@ export const LABORATORY_SAMPLE_CSV_ROWS: readonly LaboratoryBulkRow[] = [
     latitude: '-7.770820',
     longitude: '110.377950',
     radius: '40',
-    gracePeriodMinutes: '15',
-    fineAmount: '20000',
   },
 ];
 
@@ -428,27 +418,6 @@ export const LABORATORY_BULK_COLUMNS: readonly BulkImportColumn<LaboratoryBulkRo
     helperText: `${MIN_LAB_RADIUS_METERS}–${MAX_LAB_RADIUS_METERS} meter.`,
     formatPreview: (val) => (val ? `${val} m` : '-'),
   },
-  {
-    key: 'gracePeriodMinutes',
-    label: 'Toleransi Terlambat (menit)',
-    required: true,
-    inputType: 'number',
-    placeholder: '10',
-    helperText: `Bilangan bulat ${MIN_LAB_GRACE_MINUTES}–${MAX_LAB_GRACE_MINUTES} menit.`,
-    formatPreview: (val) => (val !== '' ? `${val} mnt` : '-'),
-  },
-  {
-    key: 'fineAmount',
-    label: 'Nominal Denda (Rp)',
-    required: true,
-    inputType: 'number',
-    placeholder: '15000',
-    helperText: `Bilangan bulat ${formatRupiahDisplay(MIN_LAB_FINE_AMOUNT_IDR)} – ${formatRupiahDisplay(MAX_LAB_FINE_AMOUNT_IDR)}.`,
-    formatPreview: (val) => {
-      const parsed = parseStrictIntegerValue(val);
-      return parsed !== null ? formatRupiahDisplay(parsed) : val || '-';
-    },
-  },
 ];
 
 export interface LaboratoryValidatorOptions {
@@ -476,7 +445,7 @@ export function normalizeLaboratoryCell(
  * - Format `laboratoryCode` (A–Z, 0–9, `-`, 2–20 karakter)
  * - Duplikasi kode di dalam file CSV yang sama
  * - Konflik kode yang sudah terdaftar pada mata kuliah (`existingCodesInCourse`)
- * - Batas nilai koordinat, radius (5–5000m), toleransi (0–180 menit), dan denda (Rp10.000–Rp50.000)
+ * - Batas nilai koordinat, radius (5–5000m), dan toleransi (0–180 menit); denda diatur global
  */
 export function createLaboratoryBulkRowValidator(
   options: LaboratoryValidatorOptions = {},
@@ -600,31 +569,8 @@ export function createLaboratoryBulkRowValidator(
       fieldErrors.radius = `Radius presensi harus antara ${MIN_LAB_RADIUS_METERS} s.d. ${MAX_LAB_RADIUS_METERS} meter.`;
     }
 
-    // 8. Grace Period (menit, integer 0–180)
-    const graceText = String(row.gracePeriodMinutes ?? '').trim();
-    const parsedGrace = parseStrictIntegerValue(graceText);
-    if (!graceText) {
-      fieldErrors.gracePeriodMinutes = 'Toleransi keterlambatan wajib diisi.';
-    } else if (
-      parsedGrace === null ||
-      parsedGrace < MIN_LAB_GRACE_MINUTES ||
-      parsedGrace > MAX_LAB_GRACE_MINUTES
-    ) {
-      fieldErrors.gracePeriodMinutes = `Toleransi keterlambatan harus bilangan bulat ${MIN_LAB_GRACE_MINUTES}–${MAX_LAB_GRACE_MINUTES} menit.`;
-    }
 
-    // 9. Nominal Denda (integer Rp10.000–Rp50.000)
-    const fineText = String(row.fineAmount ?? '').trim();
-    const parsedFine = parseStrictIntegerValue(fineText);
-    if (!fineText) {
-      fieldErrors.fineAmount = 'Nominal denda wajib diisi.';
-    } else if (
-      parsedFine === null ||
-      parsedFine < MIN_LAB_FINE_AMOUNT_IDR ||
-      parsedFine > MAX_LAB_FINE_AMOUNT_IDR
-    ) {
-      fieldErrors.fineAmount = `Nominal denda harus bilangan bulat ${formatRupiahDisplay(MIN_LAB_FINE_AMOUNT_IDR)} – ${formatRupiahDisplay(MAX_LAB_FINE_AMOUNT_IDR)}.`;
-    }
+
 
     for (const key of LABORATORY_BULK_HEADERS) {
       const err = fieldErrors[key];
@@ -662,15 +608,11 @@ export function toValidatedLaboratoryBulkPayload(
   const latitude = parseDecimalValue(row.latitude);
   const longitude = parseDecimalValue(row.longitude);
   const radius = parseDecimalValue(row.radius);
-  const gracePeriodMinutes = parseStrictIntegerValue(row.gracePeriodMinutes);
-  const fineAmount = parseStrictIntegerValue(row.fineAmount);
 
   if (
     latitude === null ||
     longitude === null ||
-    radius === null ||
-    gracePeriodMinutes === null ||
-    fineAmount === null
+    radius === null
   ) {
     return null;
   }
@@ -685,8 +627,6 @@ export function toValidatedLaboratoryBulkPayload(
     latitude,
     longitude,
     radius: Math.round(radius * 100) / 100,
-    gracePeriodMinutes,
-    fineAmount,
     active: true,
   };
 }
@@ -711,8 +651,6 @@ export function isSameLaboratoryBulkPayload(
     Number(existing.latitude) === candidate.latitude &&
     Number(existing.longitude) === candidate.longitude &&
     Number(existing.radius) === candidate.radius &&
-    Number(existing.gracePeriodMinutes) === candidate.gracePeriodMinutes &&
-    Number(existing.fineAmount) === candidate.fineAmount &&
     existing.active !== false
   );
 }

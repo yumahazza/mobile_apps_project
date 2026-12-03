@@ -3,15 +3,18 @@
  *
  * Ekspor fungsi server-side tepercaya (tanpa menyimpan kredensial server di aplikasi client):
  * - Sprint 3: `onScheduleUpdated`, `onLeaveRequestUpdated`
- * - Sprint 4: `paymentsApi` (`/payments/create`, `/payments/:paymentId`, `/payments/webhook`, `/payments/finance-summary`),
+ * - Sprint 4: `paymentsApi` (`/payments/create`, `/payments/:paymentId`, `/payments/history`, `/payments/webhook`, `/payments/finance-summary`),
  *             `onFineCreated`, `onPaymentUpdated`
  */
+
+const { submitAttendanceHandler } = require('./attendanceHandlers');
 
 const {
   onDocumentCreated,
   onDocumentUpdated,
 } = require('firebase-functions/v2/firestore');
 const { onRequest } = require('firebase-functions/v2/https');
+const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const {
@@ -24,12 +27,20 @@ const {
 } = require('./notificationTriggers');
 const { createMidtransGatewayClient } = require('./paymentGateway');
 const { handlePaymentHttpRequest } = require('./paymentHandlers');
+const {
+  handleMembershipHttpRequest,
+} = require('./membershipHandlers');
+const {
+  handleAslabDashboardHttpRequest,
+} = require('./aslabDashboardHandlers');
+const { handleAslabAdminHttpRequest } = require('./aslabAdminHandlers');
 
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
 const REGION = 'asia-southeast2';
+const MIDTRANS_SERVER_KEY = defineSecret('MIDTRANS_SERVER_KEY');
 
 function getDeliveryDeps() {
   return {
@@ -42,11 +53,15 @@ function getDeliveryDeps() {
 
 function getPaymentDeps() {
   const deliveryDeps = getDeliveryDeps();
+  const paymentEnv = {
+    ...process.env,
+    MIDTRANS_SERVER_KEY: MIDTRANS_SERVER_KEY.value(),
+  };
   return {
     ...deliveryDeps,
     auth: admin.auth(),
-    gateway: createMidtransGatewayClient({ env: process.env }),
-    env: process.env,
+    gateway: createMidtransGatewayClient({ env: paymentEnv }),
+    env: paymentEnv,
     onPaymentTransition: async ({ before, after, paymentId }) => {
       const dispatch = evaluatePaymentStatusTrigger(before, after, paymentId);
       if (dispatch) {
@@ -61,11 +76,13 @@ function getPaymentDeps() {
  * - `POST /payments/create`
  * - `POST /payments/webhook`
  * - `GET  /payments/:paymentId`
+ * - `GET  /payments/history` (owner-only Praktikan)
  * - `GET  /payments/finance-summary?courseId=...`
  */
 exports.paymentsApi = onRequest(
   {
     region: REGION,
+    secrets: [MIDTRANS_SERVER_KEY],
   },
   async (req, res) => {
     await handlePaymentHttpRequest(req, res, getPaymentDeps());
@@ -191,5 +208,69 @@ exports.onPaymentUpdated = onDocumentUpdated(
       type: dispatch.type,
       ...result,
     });
+  },
+);
+
+exports.attendanceApi = onRequest(
+  {
+    region: REGION,
+    cors: true,
+  },
+  async (req, res) => {
+    await submitAttendanceHandler(req, res);
+  },
+);
+
+/*
+ * Laboratory Membership & Aslab Dashboard API.
+ *
+ * Membership:
+ * - GET  /memberships/candidates
+ * - GET  /memberships
+ * - POST /memberships/assign
+ * - POST /memberships/import
+ * - POST /memberships/transfer
+ *
+ * Dashboard:
+ * - GET /aslab/dashboard
+ * - GET /aslab/laboratories
+ */
+exports.membershipsApi = onRequest(
+  {
+    region: REGION,
+    cors: true,
+  },
+  async (req, res) => {
+    const deps = {
+      db: admin.firestore(),
+      auth: admin.auth(),
+      logger,
+    };
+
+    const pathname = new URL(
+      req.url || '/',
+      'http://localhost',
+    ).pathname.replace(/\/+$/, '');
+
+    if (
+      pathname.endsWith('/aslab/dashboard') ||
+      pathname.endsWith('/aslab/laboratories')
+    ) {
+      return handleAslabDashboardHttpRequest(
+        req,
+        res,
+        deps,
+      );
+    }
+
+    if (pathname.endsWith('/courses') || /\/courses\/[^/]+$/.test(pathname) || pathname.endsWith('/aslab/fine-policy') || pathname.endsWith('/aslab/attendance-policy')) {
+      return handleAslabAdminHttpRequest(req, res, deps);
+    }
+
+    return handleMembershipHttpRequest(
+      req,
+      res,
+      deps,
+    );
   },
 );
