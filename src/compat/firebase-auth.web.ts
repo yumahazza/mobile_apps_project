@@ -7,6 +7,7 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth';
+
 import { getApp } from './firebase-app.web';
 
 export function getAuth(app?: any): Auth {

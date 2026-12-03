@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   View,
@@ -8,7 +9,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { APP_COLORS, APP_FONTS, APP_SHADOWS } from '@/constants/theme';
+import {
+  APP_COLORS,
+  APP_FONTS,
+  APP_SHADOWS,
+} from '@/constants/theme';
 import { UserRole } from '@/data/users';
 
 export interface TabItem {
@@ -30,11 +35,13 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   onTabChange,
 }) => {
   const insets = useSafeAreaInsets();
+
   const bottomClearance = Math.max(
     insets.bottom,
     Platform.OS === 'android' ? 24 : 12,
   );
 
+  // NAVIGASI ASPRAK
   const assistantTabs: TabItem[] = [
     {
       key: 'AssistantHome',
@@ -68,6 +75,35 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
     },
   ];
 
+  // NAVIGASI ASLAB
+  const aslabTabs: TabItem[] = [
+    {
+      key: 'AslabDashboard',
+      label: 'Beranda',
+      iconName: 'home-outline',
+      activeIconName: 'home',
+    },
+    {
+      key: 'LaboratoryManagement',
+      label: 'Laboratorium',
+      iconName: 'flask-outline',
+      activeIconName: 'flask',
+    },
+    {
+      key: 'LaboratoryMembers',
+      label: 'Anggota',
+      iconName: 'people-outline',
+      activeIconName: 'people',
+    },
+    {
+      key: 'Profile',
+      label: 'Profil',
+      iconName: 'person-outline',
+      activeIconName: 'person',
+    },
+  ];
+
+  // NAVIGASI PRAKTIKAN
   const studentTabs: TabItem[] = [
     {
       key: 'StudentHome',
@@ -101,20 +137,30 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
     },
   ];
 
-  const tabs = role === 'assistant' ? assistantTabs : studentTabs;
+  // PEMISAHAN ROLE
+  const tabs: TabItem[] =
+    role === 'aslab'
+      ? aslabTabs
+      : role === 'assistant'
+        ? assistantTabs
+        : studentTabs;
 
   return (
     <View
       style={[
         styles.dockWrapper,
         { paddingBottom: bottomClearance + 4 },
-      ]}>
+      ]}
+    >
       <View
         accessibilityRole="tablist"
-        style={[styles.floatingDock, APP_SHADOWS.modal]}>
+        style={[styles.floatingDock, APP_SHADOWS.modal]}
+      >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
-          const icon = isActive ? tab.activeIconName : tab.iconName;
+          const icon = isActive
+            ? tab.activeIconName
+            : tab.iconName;
 
           return (
             <Pressable
@@ -128,12 +174,14 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               style={({ pressed }) => [
                 styles.tabButton,
                 pressed && styles.pressed,
-              ]}>
+              ]}
+            >
               <View
                 style={[
                   styles.iconCircle,
                   isActive && styles.iconCircleActive,
-                ]}>
+                ]}
+              >
                 <Ionicons
                   name={icon}
                   size={20}
@@ -144,12 +192,14 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                   }
                 />
               </View>
+
               <Text
                 numberOfLines={1}
                 style={[
                   styles.tabLabel,
                   isActive && styles.activeTabLabel,
-                ]}>
+                ]}
+              >
                 {tab.label}
               </Text>
             </Pressable>

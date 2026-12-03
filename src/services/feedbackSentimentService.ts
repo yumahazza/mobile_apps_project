@@ -161,7 +161,7 @@ export async function analyzeFeedbackSentiment(
 export async function submitPracticumFeedback(
   input: SubmitFeedbackInput,
 ): Promise<SubmitFeedbackResponse> {
-  const { scheduleId, studentId, studentName, comment } = input;
+  const { scheduleId, studentName, comment } = input;
 
   if (!scheduleId?.trim()) {
     throw new Error('ID jadwal praktikum tidak valid.');

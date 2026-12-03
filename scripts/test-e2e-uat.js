@@ -248,6 +248,25 @@ function createFirebaseSimulator() {
 // ============================================================================
 function installTsLoader(sim) {
   const originalLoad = Module._load;
+  const expoLocationMock = {
+    Accuracy: { High: 4 },
+    hasServicesEnabledAsync: async () => true,
+    getForegroundPermissionsAsync: async () => ({
+      granted: true,
+      canAskAgain: true
+    }),
+    requestForegroundPermissionsAsync: async () => ({
+      granted: true
+    }),
+    getCurrentPositionAsync: async () => ({
+      coords: {
+        latitude: -7.770615,
+        longitude: 110.377812,
+        accuracy: 10
+      },
+      timestamp: Date.now()
+    })
+  };
   const compiledCache = new Map();
 
   function resolveTsFile(basePath) {
@@ -288,6 +307,7 @@ function installTsLoader(sim) {
     compiledCache.set(canonical, mod);
 
     const localRequire = request => {
+      if (request === 'expo-location') return expoLocationMock;
       if (request === '@react-native-firebase/auth') return sim.authModule;
       if (request === '@react-native-firebase/firestore') return sim.firestoreModule;
       if (request === 'react-native') return sim.reactNativeModule;
@@ -304,7 +324,7 @@ function installTsLoader(sim) {
         }
         if (target) return originalLoad(target, mod, false);
       }
-      return originalLoad(request, mod, false);
+      return Module.createRequire(canonical)(request);
     };
 
     const wrapper = new Function(
@@ -320,6 +340,7 @@ function installTsLoader(sim) {
   }
 
   Module._load = function (request, parent, isMain) {
+    if (request === 'expo-location') return expoLocationMock;
     if (request === '@react-native-firebase/auth') return sim.authModule;
     if (request === '@react-native-firebase/firestore') return sim.firestoreModule;
     if (request === 'react-native') return sim.reactNativeModule;

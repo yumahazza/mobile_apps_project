@@ -8,6 +8,7 @@
  * 3. Kredensial server (`MIDTRANS_SERVER_KEY` & `serviceAccountKey.json`) HANYA dibaca di server, tidak pernah di-commit
  */
 
+const { Buffer } = require('buffer');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -21,6 +22,15 @@ const {
 } = require('./notificationTriggers');
 const { createMidtransGatewayClient } = require('./paymentGateway');
 const { handlePaymentHttpRequest } = require('./paymentHandlers');
+const {
+  handleMembershipHttpRequest,
+} = require('./membershipHandlers');
+const {
+  handleAslabDashboardHttpRequest,
+} = require('./aslabDashboardHandlers');
+const { handleAslabAdminHttpRequest } = require('./aslabAdminHandlers');
+const { submitAttendanceHandler } = require('./attendanceHandlers');
+
 
 function loadDotEnvIfPresent(envFilePath) {
   if (!fs.existsSync(envFilePath)) return;
@@ -358,13 +368,154 @@ function runStandaloneWorker() {
     },
   };
 
-  const server = http.createServer((req, res) => {
-    void handlePaymentHttpRequest(req, res, paymentDeps);
-  });
+
+const server = http.createServer(async (req, res) => {
+  const parsedUrl = new URL(
+    req.url || '/',
+    'http://localhost',
+  );
+
+  const pathname = parsedUrl.pathname.replace(/\/+$/, '');
+
+  // Routing Membership & Aslab Dashboard API
+  if (
+    pathname.includes('/memberships') ||
+    pathname.endsWith('/attendanceApi') ||
+    pathname.endsWith('/aslab/dashboard') ||
+    pathname.endsWith('/aslab/laboratories') ||
+    pathname.endsWith('/aslab/fine-policy') || pathname.endsWith('/aslab/attendance-policy') ||
+    pathname.endsWith('/courses') ||
+    /\/courses\/[^/]+$/.test(pathname)
+  ) {
+    const corsOrigin = process.env.CORS_ALLOWED_ORIGINS || '*';
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': corsOrigin,
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    };
+
+    const membershipResponse = {
+      statusCode: 200,
+
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+
+      json(data) {
+        if (res.writableEnded) return;
+
+        res.writeHead(this.statusCode, {
+          ...corsHeaders,
+          'Content-Type': 'application/json; charset=utf-8',
+        });
+
+        res.end(JSON.stringify(data));
+      },
+
+      send(data) {
+        if (res.writableEnded) return;
+
+        res.writeHead(this.statusCode, corsHeaders);
+        res.end(data);
+      },
+    };
+
+    try {
+      // Parse JSON hanya untuk Membership API.
+      if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+        const chunks = [];
+        let totalSize = 0;
+
+        for await (const chunk of req) {
+          totalSize += chunk.length;
+
+          if (totalSize > 1024 * 1024) {
+            membershipResponse.status(413).json({
+              success: false,
+              code: 'PAYLOAD_TOO_LARGE',
+              message: 'Ukuran request maksimal 1 MB.',
+            });
+            return;
+          }
+
+          chunks.push(chunk);
+        }
+
+        const rawBody = Buffer.concat(chunks).toString('utf8');
+
+        try {
+          req.body = rawBody ? JSON.parse(rawBody) : {};
+        } catch {
+          membershipResponse.status(400).json({
+            success: false,
+            code: 'INVALID_JSON',
+            message: 'Format JSON tidak valid.',
+          });
+          return;
+        }
+      } else {
+        req.body = {};
+      }
+
+      const sharedDeps = {
+        db: admin.firestore(),
+        auth: admin.auth(),
+        logger: console,
+      };
+
+      if (req.method === 'OPTIONS') {
+        membershipResponse.status(204).send('');
+      } else if (pathname.endsWith('/attendanceApi') && req.method === 'POST') {
+        await submitAttendanceHandler(req, membershipResponse);
+      } else if (
+        pathname.endsWith('/aslab/dashboard') ||
+        pathname.endsWith('/aslab/laboratories')
+      ) {
+        await handleAslabDashboardHttpRequest(
+          req,
+          membershipResponse,
+          sharedDeps,
+        );
+      } else if (
+        pathname.endsWith('/aslab/fine-policy') || pathname.endsWith('/aslab/attendance-policy') ||
+        pathname.endsWith('/courses') ||
+        /\/courses\/[^/]+$/.test(pathname)
+      ) {
+        await handleAslabAdminHttpRequest(
+          req,
+          membershipResponse,
+          sharedDeps,
+        );
+      } else {
+        await handleMembershipHttpRequest(
+          req,
+          membershipResponse,
+          sharedDeps,
+        );
+      }
+    } catch (error) {
+      console.error('[Membership/Aslab] HTTP Error:', error);
+
+      if (!res.writableEnded) {
+        membershipResponse.status(500).json({
+          success: false,
+          code: 'INTERNAL_ERROR',
+          message: 'Terjadi kesalahan pada server.',
+        });
+      }
+    }
+
+    return;
+  }
+
+  // Payment API tetap menggunakan response HTTP asli.
+  await handlePaymentHttpRequest(req, res, paymentDeps);
+});
 
   server.listen(port, () => {
     console.log(
-      `[Backend] Endpoint pembayaran aktif di port ${port} (/payments/create, /payments/webhook, /payments/:paymentId)`,
+      `[Backend] Endpoint lokal aktif di port ${port} (/attendanceApi, /membershipsApi/*, /payments/*)`,
     );
   });
 

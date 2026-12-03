@@ -13,13 +13,15 @@
  * belum di-merge ke branch utama pada Sprint 3. Begitu helper publik Yuma tersedia,
  * delegasi pengambilan lokasi dapat diarahkan ke modul Yuma tanpa mengubah kontrak publik file ini.
  */
+
 import * as Location from 'expo-location';
 import type { LaboratoryLocation } from '@/services/laboratoryMapService';
 import type {
   AttendanceLocationCoordinates,
   AttendanceLocationErrorCode,
-  AttendanceLocationValidation,
 } from '@/types/attendance';
+
+const MAX_GPS_ACCURACY_METERS = 150;
 
 export interface DeviceLocationResult {
   success: boolean;
@@ -72,9 +74,7 @@ export interface AttendanceEligibilityResult {
 }
 
 /**
- * Menghitung jarak lingkaran besar (geodesik) antara dua koordinat menggunakan formula Haversine.
- * Hasil dalam satuan meter (pembulatan 1 desimal).
- * Mengembalikan NaN jika salah satu koordinat tidak valid.
+ * Menghitung jarak menggunakan Haversine.
  */
 export function calculateHaversineDistance(
   lat1: number,
@@ -99,33 +99,33 @@ export function calculateHaversineDistance(
     return NaN;
   }
 
-  // Jika koordinat identik, jarak persis 0 meter
   if (lat1 === lat2 && lon1 === lon2) {
     return 0;
   }
 
-  const R = 6371000; // Radius rata-rata bumi dalam meter
+  const R = 6371000;
   const toRad = Math.PI / 180;
+
   const dLat = (lat2 - lat1) * toRad;
   const dLon = (lon2 - lon1) * toRad;
 
   const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1 * toRad) *
       Math.cos(lat2 * toRad) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+      Math.sin(dLon / 2) ** 2;
 
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const distance = R * c;
+  const safeA = Math.min(1, Math.max(0, a));
+  const c = 2 * Math.atan2(
+    Math.sqrt(safeA),
+    Math.sqrt(1 - safeA),
+  );
 
-  return Math.round(distance * 10) / 10;
+  return Math.round(R * c * 10) / 10;
 }
 
 /**
- * Memvalidasi apakah posisi mahasiswa berada dalam radius yang diizinkan laboratorium.
- * Jarak <= radius berarti valid (dalam radius).
- * Jarak > radius berarti presensi ditolak.
+ * Validasi radius dan akurasi GPS.
  */
 export function validateAttendanceRadius(
   userLat: number,
@@ -141,37 +141,54 @@ export function validateAttendanceRadius(
       radiusMeters: radiusMeters ?? 0,
       isWithinRadius: false,
       status: 'INVALID_RADIUS',
-      message: 'Radius presensi laboratorium tidak valid atau belum diatur oleh asisten.',
+      message: 'Radius presensi laboratorium tidak valid.',
     };
   }
 
-  const distance = calculateHaversineDistance(userLat, userLon, labLat, labLon);
-  if (Number.isNaN(distance)) {
+  const distance = calculateHaversineDistance(
+    userLat,
+    userLon,
+    labLat,
+    labLon,
+  );
+
+  if (!Number.isFinite(distance)) {
     return {
       distanceMeters: NaN,
       radiusMeters,
       isWithinRadius: false,
       status: 'INVALID_COORDINATES',
-      message: 'Koordinat lokasi perangkat atau laboratorium tidak valid.',
+      message: 'Koordinat perangkat atau laboratorium tidak valid.',
     };
   }
 
-  // Validasi akurasi GPS: jika ketidakpastian > 150m, data lokasi dianggap tidak reliabel
-  if (accuracyMeters !== undefined && accuracyMeters !== null) {
-    if (accuracyMeters < 0 || accuracyMeters > 150) {
-      return {
-        distanceMeters: distance,
-        radiusMeters,
-        isWithinRadius: false,
-        status: 'UNRELIABLE_ACCURACY',
-        message: `Akurasi sinyal GPS perangkat rendah (±${Math.round(
-          accuracyMeters,
-        )}m). Pindahlah ke dekat jendela atau luar ruangan untuk sinyal lebih akurat.`,
-      };
-    }
+  // Akurasi wajib tersedia, lebih dari 0, dan maksimal 150 meter.
+  if (
+    typeof accuracyMeters !== 'number' ||
+    !Number.isFinite(accuracyMeters) ||
+    accuracyMeters <= 0 ||
+    accuracyMeters > MAX_GPS_ACCURACY_METERS
+  ) {
+    const accuracyLabel =
+      typeof accuracyMeters === 'number' &&
+      Number.isFinite(accuracyMeters)
+        ? `±${Math.round(accuracyMeters)}m`
+        : 'tidak tersedia';
+
+    return {
+      distanceMeters: distance,
+      radiusMeters,
+      isWithinRadius: false,
+      status: 'UNRELIABLE_ACCURACY',
+      message:
+        `Akurasi GPS ${accuracyLabel} tidak memenuhi syarat. ` +
+        `Maksimal ketidakpastian ${MAX_GPS_ACCURACY_METERS} meter. ` +
+        'Perbarui lokasi perangkat Anda.',
+    };
   }
 
   const isWithin = distance <= radiusMeters;
+
   return {
     distanceMeters: distance,
     radiusMeters,
@@ -184,11 +201,9 @@ export function validateAttendanceRadius(
 }
 
 /**
- * Pemetaan jadwal praktikum ke laboratorium terdaftar:
- * 1. Jika jadwal memiliki explicit `laboratoryId`, cocokkan dengan `lab.id`.
- * 2. Jika tidak ada `laboratoryId`, cocokkan `schedule.room` secara persis (unambiguous exact match).
- * 3. Jika tidak cocok atau terdapat duplikasi (ambigu): FAIL CLOSED.
- * DILARANG menebak, mengira-ngira, atau memilih lab terdekat secara otomatis.
+ * Mencocokkan jadwal dengan laboratorium.
+ * Menggunakan ID terlebih dahulu, kemudian exact match nama ruangan.
+ * Tidak menebak laboratorium.
  */
 export function matchScheduleToLaboratory(
   schedule: { room: string; laboratoryId?: string },
@@ -198,49 +213,53 @@ export function matchScheduleToLaboratory(
     return {
       laboratory: null,
       status: 'NO_LABORATORIES',
-      message: 'Data laboratorium belum terdaftar di sistem. Hubungi administrator.',
+      message: 'Data laboratorium belum terdaftar. Hubungi administrator.',
     };
   }
 
-  // 1. Explicit laboratoryId match
   if (schedule.laboratoryId?.trim()) {
     const targetId = schedule.laboratoryId.trim();
-    const found = laboratories.find(l => l.id === targetId);
+
+    const found = laboratories.find(
+      laboratory => laboratory.id === targetId,
+    );
+
     if (found) {
       return {
         laboratory: found,
         status: 'MATCHED_BY_ID',
-        message: `Laboratorium terverifikasi via ID: ${found.name}`,
+        message: `Laboratorium terverifikasi: ${found.name}`,
       };
     }
+
     return {
       laboratory: null,
       status: 'NOT_FOUND',
-      message: `Laboratorium dengan ID "${targetId}" tidak ditemukan pada sistem.`,
+      message: `Laboratorium dengan ID "${targetId}" tidak ditemukan.`,
     };
   }
 
-  // 2. Unambiguous exact match dengan room
   const roomName = (schedule.room || '').trim().toLowerCase();
+
   if (!roomName) {
     return {
       laboratory: null,
       status: 'NOT_FOUND',
-      message: 'Ruangan pada jadwal praktikum tidak didefinisikan.',
+      message: 'Ruangan pada jadwal belum ditentukan.',
     };
   }
 
   const exactMatches = laboratories.filter(
-    l =>
-      l.name.trim().toLowerCase() === roomName ||
-      l.id.trim().toLowerCase() === roomName,
+    laboratory =>
+      laboratory.name.trim().toLowerCase() === roomName ||
+      laboratory.id.trim().toLowerCase() === roomName,
   );
 
   if (exactMatches.length === 1) {
     return {
       laboratory: exactMatches[0],
       status: 'MATCHED_BY_ROOM',
-      message: `Laboratorium terverifikasi via nama ruangan: ${exactMatches[0].name}`,
+      message: `Laboratorium terverifikasi: ${exactMatches[0].name}`,
     };
   }
 
@@ -248,102 +267,120 @@ export function matchScheduleToLaboratory(
     return {
       laboratory: null,
       status: 'AMBIGUOUS',
-      message: `Ditemukan lebih dari satu laboratorium dengan nama "${schedule.room}". Pemetaan ambigu.`,
+      message: `Pemetaan ruangan "${schedule.room}" ambigu.`,
     };
   }
 
-  // Fail closed
   return {
     laboratory: null,
     status: 'NOT_FOUND',
-    message: `Ruangan "${schedule.room}" tidak cocok dengan data laboratorium terdaftar. Presensi tidak dapat diproses.`,
+    message: `Ruangan "${schedule.room}" tidak cocok dengan laboratorium terdaftar.`,
   };
 }
 
 /**
- * Mengambil koordinat perangkat saat ini menggunakan Expo Location.
- * Menangani:
- * - GPS nonaktif
- * - Izin ditolak
- * - Timeout
- * - Koordinat tidak valid
- * - Data lokasi kedaluwarsa (> maxAgeMs)
+ * Mengambil lokasi GPS perangkat.
  */
 export async function getDeviceAttendanceLocation(
-  maxAgeMs: number = 300000, // 5 menit
-  timeoutMs: number = 15000, // 15 detik
+  maxAgeMs: number = 300000,
+  timeoutMs: number = 15000,
 ): Promise<DeviceLocationResult> {
   try {
-    // 1. Cek apakah layanan GPS aktif
-    const servicesEnabled = await Location.hasServicesEnabledAsync();
+    const servicesEnabled =
+      await Location.hasServicesEnabledAsync();
+
     if (!servicesEnabled) {
       return {
         success: false,
         coordinates: null,
         errorCode: 'SERVICES_DISABLED',
-        errorMessage: 'Layanan lokasi (GPS) pada perangkat nonaktif. Harap aktifkan GPS Anda.',
+        errorMessage: 'Aktifkan GPS perangkat Anda.',
       };
     }
 
-    // 2. Cek izin akses lokasi
-    let perm = await Location.getForegroundPermissionsAsync();
-    if (!perm.granted) {
-      if (perm.canAskAgain) {
-        perm = await Location.requestForegroundPermissionsAsync();
+    let permission =
+      await Location.getForegroundPermissionsAsync();
+
+    if (!permission.granted) {
+      if (permission.canAskAgain) {
+        permission =
+          await Location.requestForegroundPermissionsAsync();
       }
-      if (!perm.granted) {
+
+      if (!permission.granted) {
         return {
           success: false,
           coordinates: null,
           errorCode: 'PERMISSION_DENIED',
-          errorMessage:
-            'Izin akses lokasi ditolak. Aplikasi membutuhkan izin GPS untuk memvalidasi presensi di laboratorium.',
+          errorMessage: 'Izin akses lokasi diperlukan untuk presensi.',
         };
       }
     }
 
-    // 3. Ambil posisi saat ini dengan batas timeout
-    const positionPromise = Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
+    const positionPromise =
+      Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+
+    let timeoutHandle:
+      ReturnType<typeof setTimeout> | undefined;
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(
+        () => reject(new Error('TIMEOUT')),
+        timeoutMs,
+      );
     });
 
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('TIMEOUT')), timeoutMs),
-    );
-
     let position: Location.LocationObject;
+
     try {
-      position = await Promise.race([positionPromise, timeoutPromise]);
-    } catch (e) {
-      if (e instanceof Error && e.message === 'TIMEOUT') {
+      position = await Promise.race([
+        positionPromise,
+        timeoutPromise,
+      ]);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === 'TIMEOUT'
+      ) {
         return {
           success: false,
           coordinates: null,
           errorCode: 'TIMEOUT',
-          errorMessage: 'Waktu permintaan lokasi habis. Pastikan sinyal GPS cukup kuat dan coba lagi.',
+          errorMessage: 'Waktu permintaan GPS habis. Coba kembali.',
         };
       }
+
       return {
         success: false,
         coordinates: null,
         errorCode: 'LOCATION_UNAVAILABLE',
-        errorMessage: 'Gagal mendeteksi lokasi perangkat. Silakan coba kembali.',
+        errorMessage: 'Gagal mendapatkan lokasi perangkat.',
       };
+    } finally {
+      if (timeoutHandle) {
+        clearTimeout(timeoutHandle);
+      }
     }
 
-    if (!position || !position.coords) {
+    if (!position?.coords) {
       return {
         success: false,
         coordinates: null,
         errorCode: 'LOCATION_UNAVAILABLE',
-        errorMessage: 'Data koordinat GPS tidak tersedia dari perangkat.',
+        errorMessage: 'Data koordinat GPS tidak tersedia.',
       };
     }
 
-    const { latitude, longitude, accuracy } = position.coords;
+    const {
+      latitude,
+      longitude,
+      accuracy,
+    } = position.coords;
+
     const timestamp = position.timestamp;
 
-    // 4. Validasi keabsahan koordinat
     if (
       !Number.isFinite(latitude) ||
       !Number.isFinite(longitude) ||
@@ -356,17 +393,19 @@ export async function getDeviceAttendanceLocation(
         success: false,
         coordinates: null,
         errorCode: 'INVALID_COORDINATES',
-        errorMessage: 'Koordinat yang diterima dari perangkat tidak valid.',
+        errorMessage: 'Koordinat GPS tidak valid.',
       };
     }
 
-    // 5. Cek kedaluwarsa data
-    if (timestamp && Date.now() - timestamp > maxAgeMs) {
+    if (
+      timestamp &&
+      Date.now() - timestamp > maxAgeMs
+    ) {
       return {
         success: false,
         coordinates: null,
         errorCode: 'STALE_LOCATION',
-        errorMessage: 'Data lokasi perangkat sudah kedaluwarsa. Silakan perbarui lokasi.',
+        errorMessage: 'Data lokasi sudah kedaluwarsa. Perbarui lokasi.',
       };
     }
 
@@ -381,19 +420,21 @@ export async function getDeviceAttendanceLocation(
       errorCode: null,
       errorMessage: null,
     };
-  } catch (err) {
+  } catch (error) {
     return {
       success: false,
       coordinates: null,
       errorCode: 'UNKNOWN_ERROR',
       errorMessage:
-        err instanceof Error ? err.message : 'Terjadi kesalahan saat memeriksa lokasi.',
+        error instanceof Error
+          ? error.message
+          : 'Terjadi kesalahan saat memeriksa lokasi.',
     };
   }
 }
 
 /**
- * Evaluasi kelayakan presensi secara komprehensif.
+ * Evaluasi kelayakan presensi.
  */
 export function evaluateAttendanceEligibility(params: {
   sessionStatus: string;
@@ -448,7 +489,7 @@ export function evaluateAttendanceEligibility(params: {
     return {
       eligible: false,
       code: 'NOT_ENROLLED',
-      reason: 'Anda tidak terdaftar sebagai peserta pada jadwal praktikum ini.',
+      reason: 'Anda tidak terdaftar sebagai peserta jadwal ini.',
     };
   }
 
@@ -456,7 +497,7 @@ export function evaluateAttendanceEligibility(params: {
     return {
       eligible: false,
       code: 'CHECKING_LOCATION',
-      reason: 'Sedang memeriksa lokasi perangkat Anda...',
+      reason: 'Sedang memeriksa lokasi perangkat...',
     };
   }
 
@@ -464,7 +505,7 @@ export function evaluateAttendanceEligibility(params: {
     return {
       eligible: false,
       code: 'LAB_INVALID',
-      reason: 'Laboratorium tidak dapat diverifikasi untuk jadwal ini.',
+      reason: 'Laboratorium tidak dapat diverifikasi.',
     };
   }
 

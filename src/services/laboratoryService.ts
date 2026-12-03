@@ -4,7 +4,7 @@
  * Mengelola koleksi Cloud Firestore `laboratories` sebagai sumber acuan:
  * - Lokasi fisik, koordinat GPS, dan radius presensi (kompatibel penuh dengan Sprint 3)
  * - Identitas cakupan mata kuliah (`courseId`), kode lab stabil (`laboratoryCode`),
- *   serta kebijakan presensi (`gracePeriodMinutes` & `fineAmount`) khusus role `aslab`
+ *   radius per lab; grace period dan nominal denda menggunakan kebijakan global
  * - Penghapusan aman (arsip `active: false` bila direferensikan jadwal; hard delete hanya bila belum pernah dipakai)
  * - Commit batch idempotent untuk Bulk Insert Master Laboratorium (`S4-Y02`)
  */
@@ -238,46 +238,16 @@ function normalizeFloorForStorage(floor: string | number): string | number {
   return String(floor).trim();
 }
 
-/** Guard legacy Sprint 3 untuk layar existing sebelum `AslabStack` diaktifkan. */
+/**
+ * Mutasi master lab legacy Sprint 3 dinonaktifkan setelah pemisahan role Sprint 4.
+ * Gunakan createScopedLaboratory/updateScopedLaboratory/removeOrArchiveScopedLaboratory.
+ */
 async function ensureAssistantAccess(
-  callerContext?: LaboratoryCallerContext,
-): Promise<string> {
-  const uid = getSafeAuthUid() || callerContext?.uid?.trim() || '';
-  if (!uid) {
-    throw new Error(
-      'Autentikasi diperlukan. Silakan login terlebih dahulu.',
-    );
-  }
-
-  if (
-    callerContext?.role &&
-    callerContext.role !== 'assistant' &&
-    callerContext.role !== 'aslab'
-  ) {
-    throw new Error(
-      'Akses ditolak: Pengelolaan data laboratorium tidak diizinkan untuk peran ini.',
-    );
-  }
-
-  const db = getFirestoreDb();
-  const userSnap = await getDoc(doc(db, USERS_COLLECTION, uid));
-  if (userSnap.exists()) {
-    const userData = userSnap.data() as Record<string, unknown>;
-    if (userData?.role !== 'assistant' && userData?.role !== 'aslab') {
-      throw new Error(
-        'Akses ditolak: Pengelolaan data laboratorium hanya diizinkan untuk pengelola laboratorium.',
-      );
-    }
-  } else if (
-    callerContext?.role !== 'assistant' &&
-    callerContext?.role !== 'aslab'
-  ) {
-    throw new Error(
-      'Akses ditolak: Profil pengelola tidak ditemukan di Firestore.',
-    );
-  }
-
-  return uid;
+  _callerContext?: LaboratoryCallerContext,
+): Promise<never> {
+  throw new Error(
+    'CRUD laboratorium legacy dinonaktifkan. Hanya Aslab dengan courseId yang sesuai yang dapat mengelola master laboratorium.',
+  );
 }
 
 /**
@@ -496,7 +466,7 @@ export async function getLaboratoryById(
 // ============================================================================
 
 /**
- * Membuat satu Master Laboratorium baru beserta kebijakan presensinya pada cakupan mata kuliah Aslab (`S4-Y01`).
+ * Membuat satu Master Laboratorium baru pada cakupan mata kuliah Aslab (`S4-Y01`).
  * Menggunakan ID deterministik `${courseId}_${laboratoryCode}` dan menolak duplikasi kode pada mata kuliah yang sama.
  */
 export async function createScopedLaboratory(
@@ -546,8 +516,6 @@ export async function createScopedLaboratory(
     latitude: input.latitude,
     longitude: input.longitude,
     radius: input.radius,
-    gracePeriodMinutes: input.gracePeriodMinutes,
-    fineAmount: input.fineAmount,
     active: true,
     updatedBy: uid,
     createdAt: serverTimestamp(),
@@ -558,7 +526,7 @@ export async function createScopedLaboratory(
 }
 
 /**
- * Memperbarui data lokasi, radius, toleransi keterlambatan, atau nominal denda laboratorium (`S4-Y01`).
+ * Memperbarui data lokasi dan radius laboratorium (`S4-Y01`).
  * Perubahan hanya berlaku pada sesi berikutnya yang belum dibuka (sesi aktif/selesai memakai snapshot Hana).
  */
 export async function updateScopedLaboratory(
@@ -603,8 +571,6 @@ export async function updateScopedLaboratory(
     latitude: input.latitude,
     longitude: input.longitude,
     radius: input.radius,
-    gracePeriodMinutes: input.gracePeriodMinutes,
-    fineAmount: input.fineAmount,
     ...(input.active !== undefined ? { active: input.active } : {}),
     updatedBy: uid,
     updatedAt: serverTimestamp(),
@@ -617,11 +583,13 @@ export async function updateScopedLaboratory(
  * - Diarsipkan (`active: false`) bila pernah direferensikan jadwal mana pun agar histori & peta lama tetap utuh.
  * - Hard delete (`deleteDoc`) hanya dijalankan bila belum pernah direferensikan oleh jadwal sama sekali.
  */
+
 export async function removeOrArchiveScopedLaboratory(
   laboratoryId: string,
   callerContext?: LaboratoryCallerContext,
 ): Promise<LaboratoryRemovalResult> {
   const cleanId = String(laboratoryId ?? '').trim();
+
   if (!cleanId) {
     throw new Error('ID laboratorium tidak tersedia.');
   }
@@ -629,6 +597,7 @@ export async function removeOrArchiveScopedLaboratory(
   const db = getFirestoreDb();
   const labRef = doc(db, LABORATORIES_COLLECTION, cleanId);
   const labSnap = await getDoc(labRef);
+
   if (!labSnap.exists()) {
     throw new Error('Data laboratorium tidak ditemukan.');
   }
@@ -644,76 +613,66 @@ export async function removeOrArchiveScopedLaboratory(
     );
   }
 
-  const uid = await ensureAslabCourseAccess(lab.courseId, callerContext);
+  const uid = await ensureAslabCourseAccess(
+    lab.courseId,
+    callerContext,
+  );
 
-  // Gabungkan jadwal yang memiliki `courseId` sama maupun jadwal yang merujuk `laboratoryId` secara langsung
-  const [byCourseSnap, byLabIdSnap] = await Promise.all([
-    getDocs(
-      query(
-        collection(db, SCHEDULES_COLLECTION),
-        where('courseId', '==', lab.courseId),
-      ),
+  // Aslab hanya membaca jadwal dari course miliknya.
+  const schedulesSnap = await getDocs(
+    query(
+      collection(db, SCHEDULES_COLLECTION),
+      where('courseId', '==', lab.courseId),
     ),
-    getDocs(
-      query(
-        collection(db, SCHEDULES_COLLECTION),
-        where('laboratoryId', '==', cleanId),
-      ),
-    ),
-  ]);
+  );
 
-  const scheduleMap = new Map<
-    string,
-    Pick<
-      PracticumSchedule,
-      'id' | 'courseName' | 'className' | 'room' | 'laboratoryId' | 'status'
-    >
-  >();
+  const schedules = schedulesSnap.docs.map((docSnap) => {
+    const raw = docSnap.data() as Record<string, unknown>;
 
-  for (const snap of [byCourseSnap, byLabIdSnap]) {
-    for (const docSnap of snap.docs) {
-      if (scheduleMap.has(docSnap.id)) continue;
-      const raw = docSnap.data() as Record<string, unknown>;
-      scheduleMap.set(docSnap.id, {
-        id: docSnap.id,
-        courseName: String(raw.courseName ?? ''),
-        className: String(raw.className ?? ''),
-        room: String(raw.room ?? ''),
-        laboratoryId:
-          typeof raw.laboratoryId === 'string' ? raw.laboratoryId : null,
-        status: (raw.status as PracticumSchedule['status']) ?? 'BELUM_DIBUKA',
-      });
-    }
-  }
+    return {
+      id: docSnap.id,
+      courseName: String(raw.courseName ?? ''),
+      className: String(raw.className ?? ''),
+      room: String(raw.room ?? ''),
+      laboratoryId:
+        typeof raw.laboratoryId === 'string'
+          ? raw.laboratoryId
+          : null,
+      status:
+        (raw.status as PracticumSchedule['status']) ??
+        'BELUM_DIBUKA',
+    };
+  });
 
   const usage = findSchedulesReferencingLaboratory(
     lab,
-    Array.from(scheduleMap.values()),
+    schedules,
   );
-  const decision = decideLaboratoryRemovalStrategy(lab.name, usage);
+
+  const decision = decideLaboratoryRemovalStrategy(
+    lab.name,
+    usage,
+  );
 
   if (decision.action === 'reject_open_session') {
     throw new Error(decision.reason);
   }
 
-  if (decision.action === 'archive') {
-    await updateDoc(labRef, {
-      active: false,
-      updatedBy: uid,
-      updatedAt: serverTimestamp(),
-    });
-    return {
-      mode: 'archived',
-      laboratoryId: cleanId,
-      referencedSchedulesCount: decision.referencedCount,
-    };
-  }
+  // Sprint 4: Aslab menggunakan archive.
+  // Hard delete tidak diperbolehkan melalui client.
+  await updateDoc(labRef, {
+    active: false,
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+  });
 
-  await deleteDoc(labRef);
   return {
-    mode: 'deleted',
+    mode: 'archived',
     laboratoryId: cleanId,
-    referencedSchedulesCount: 0,
+    referencedSchedulesCount:
+      decision.action === 'archive'
+        ? decision.referencedCount
+        : 0,
   };
 }
 
@@ -817,8 +776,6 @@ export async function commitLaboratoryBulkImport(
       latitude: payload.latitude,
       longitude: payload.longitude,
       radius: payload.radius,
-      gracePeriodMinutes: payload.gracePeriodMinutes,
-      fineAmount: payload.fineAmount,
     });
 
     if (validationErr) {
@@ -885,8 +842,6 @@ export async function commitLaboratoryBulkImport(
         latitude: item.payload.latitude,
         longitude: item.payload.longitude,
         radius: item.payload.radius,
-        gracePeriodMinutes: item.payload.gracePeriodMinutes,
-        fineAmount: item.payload.fineAmount,
         active: true,
         updatedBy: uid,
         createdAt: serverTimestamp(),

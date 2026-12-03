@@ -12,8 +12,12 @@ export interface LaboratoryMembership {
   email: string;
   nim?: string;
   status: MembershipStatus;
-  assignedAt?: string;
+  assignedAt?: string | null;
   assignedBy?: string;
+  transferredFrom?: string;
+  transferredTo?: string;
+  transferredAt?: string | null;
+  transferredBy?: string;
 }
 
 export interface MembershipCandidate {
@@ -34,7 +38,7 @@ export interface MembershipAssignInput {
 export interface MembershipImportInput {
   courseId: string;
   memberRole: LaboratoryMemberRole;
-  rows: Array<{ laboratoryCode: string; email: string; nim?: string }>;
+  rows: { laboratoryCode: string; email: string; nim?: string }[];
 }
 
 export interface MembershipTransferInput {

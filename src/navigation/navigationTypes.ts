@@ -1,14 +1,44 @@
+
 /**
  * Navigation Types
- * SRS-INF-001: Clean navigation architecture for Assistant and Student flows
+ *
+ * Sprint 4:
+ * Navigation architecture for:
+ * - Aslab
+ * - Asprak
+ * - Praktikan
  */
 
 export interface NavigationProp {
-  navigate: (screen: string, params?: any) => void;
+  navigate: (
+    screen: string,
+    params?: any,
+  ) => void;
+
   goBack: () => void;
+
   currentScreen: string;
+
   params?: any;
 }
+
+// ASLAB NAVIGATION
+
+export type AslabScreenName =
+  | 'AslabHome'
+  | 'AslabDashboard'
+  | 'LaboratoryManagement'
+  | 'LaboratoryImport'
+  | 'LaboratoryMembers'
+  | 'MemberImport'
+  | 'CourseManagement'
+  | 'ClassManagement'
+  | 'GlobalFinePolicy'
+  | 'AslabFinance'
+  | 'Profile'
+  | 'Notifications';
+
+// ASPRAK NAVIGATION
 
 export type AssistantScreenName =
   | 'AssistantHome'
@@ -21,9 +51,10 @@ export type AssistantScreenName =
   | 'AttendanceDetail'
   | 'AttendanceStats'
   | 'LeaveApproval'
-  | 'LaboratoryManagement'
   | 'Notifications'
   | 'LaboratoryMap';
+
+// PRAKTIKAN NAVIGATION
 
 export type StudentScreenName =
   | 'StudentHome'
@@ -35,4 +66,14 @@ export type StudentScreenName =
   | 'AttendanceDetail'
   | 'Notifications'
   | 'LaboratoryMap'
-  | 'StudentAttendance';
+  | 'StudentAttendance'
+  | 'FineList'
+  | 'FineDetail'
+  | 'PaymentHistory';
+
+// ALL APP ROUTES
+
+export type AppScreenName =
+  | AslabScreenName
+  | AssistantScreenName
+  | StudentScreenName;

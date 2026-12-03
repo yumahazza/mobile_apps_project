@@ -1,18 +1,20 @@
 
 import {
-  getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from '@react-native-firebase/auth';
+
+import { getFirebaseAuth, getFirestoreDb } from '@/services/firebaseClient';
+
 import {
-  getFirestore,
   collection,
   doc,
   setDoc,
   getDoc,
   serverTimestamp,
 } from '@react-native-firebase/firestore';
+
 import type { User, UserRole } from '@/data/users';
 
 interface RegisterProfile {
@@ -42,13 +44,13 @@ export async function registerWithEmail(
   }
 
   const credential = await createUserWithEmailAndPassword(
-    getAuth(),
+    getFirebaseAuth(),
     normalizedEmail,
     password,
   );
 
   const uid = credential.user.uid;
-  const userRef = doc(collection(getFirestore(), 'users'), uid);
+  const userRef = doc(collection(getFirestoreDb(), 'users'), uid);
 
   try {
     await setDoc(userRef, {
@@ -65,7 +67,7 @@ export async function registerWithEmail(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-  } catch (error) {
+  } catch {
     throw new Error(
       'Akun Firebase berhasil dibuat, tetapi profil gagal ' +
         'disimpan ke Firestore. Periksa koneksi dan aturan ' +
@@ -79,21 +81,21 @@ export async function signInWithEmail(
   password: string,
 ): Promise<void> {
   await signInWithEmailAndPassword(
-    getAuth(),
+    getFirebaseAuth(),
     email.trim().toLowerCase(),
     password,
   );
 }
 
 export async function signOut(): Promise<void> {
-  await firebaseSignOut(getAuth());
+  await firebaseSignOut(getFirebaseAuth());
 }
 
 export async function getUserProfile(
   uid: string,
 ): Promise<User> {
   const userRef = doc(
-    collection(getFirestore(), 'users'),
+    collection(getFirestoreDb(), 'users'),
     uid,
   );
 
@@ -110,14 +112,22 @@ export async function getUserProfile(
   if (
     typeof data.name !== 'string' ||
     typeof data.email !== 'string' ||
-    (data.role !== 'assistant' && data.role !== 'student')
+    !['aslab', 'assistant', 'student'].includes(data.role)
   ) {
     throw new Error(
       'Data profil pengguna tidak valid.',
     );
   }
 
-  const role: UserRole = data.role;
+  const role = data.role as UserRole;
+
+  const courseIds =
+    role === 'aslab' && Array.isArray(data.courseIds)
+      ? data.courseIds.filter(
+          (id: unknown): id is string =>
+            typeof id === 'string',
+        )
+      : [];
 
   return {
     id: snapshot.id,
@@ -130,5 +140,6 @@ export async function getUserProfile(
     ...(typeof data.department === 'string'
       ? { department: data.department }
       : {}),
+    ...(role === 'aslab' ? { courseIds } : {}),
   };
 }
