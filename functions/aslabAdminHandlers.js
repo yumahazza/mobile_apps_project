@@ -7,6 +7,7 @@
  * the trusted users/{uid}.role field. No database migration is executed here.
  */
 const admin = require('firebase-admin');
+const { FieldValue } = require('firebase-admin/firestore');
 const {
   AslabAdminError,
   slugifyCourseId,
@@ -87,7 +88,7 @@ async function createCourse(req, res, deps, caller) {
   const input = validateCourseInput(req.body || {});
   const db = firestore(deps);
   const courseRef = db.collection(COURSES).doc(input.courseId);
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
 
   await db.runTransaction(async (tx) => {
     const [courseSnap, userSnap] = await Promise.all([
@@ -118,7 +119,7 @@ async function createCourse(req, res, deps, caller) {
       updatedAt: now,
     });
     tx.update(caller.userRef, {
-      courseIds: admin.firestore.FieldValue.arrayUnion(input.courseId),
+      courseIds: FieldValue.arrayUnion(input.courseId),
       updatedAt: now,
     });
   });
@@ -166,7 +167,7 @@ async function updateCourse(req, res, deps, caller, courseId) {
       throw new AslabAdminError(409, 'COURSE_CODE_ALREADY_EXISTS', 'Kode mata praktikum sudah digunakan.');
     }
   }
-  await courseRef.update({ ...patch, updatedBy: caller.uid, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  await courseRef.update({ ...patch, updatedBy: caller.uid, updatedAt: FieldValue.serverTimestamp() });
   return res.status(200).json({ success: true, course: { id: courseId, ...snap.data(), ...patch }, message: 'Master mata praktikum berhasil diperbarui.' });
 }
 
@@ -196,7 +197,7 @@ async function updateGlobalFinePolicy(req, res, deps, caller) {
     globalFineAmountIdr: amount,
     currency: 'IDR',
     updatedBy: caller.uid,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
   return res.status(200).json({
     success: true,

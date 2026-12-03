@@ -371,16 +371,21 @@ export async function reviewLeaveRequest(
   }
 
   const authUid = getSafeAuthUid();
+  const leaveDocId = `${scheduleId}_${studentId}`;
+  const db = getSafeFirestore();
+  const useLocalFallback =
+    !db ||
+    isDummyStudentId(authUid || assistantId || '') ||
+    localLeaveStore.has(leaveDocId);
+
+  if (!useLocalFallback && !authUid) {
+    throw new Error('Autentikasi Firebase diperlukan untuk memproses pengajuan izin.');
+  }
 
   const effectiveAssistantId = authUid || assistantId || 'assistant';
-  const leaveDocId = `${scheduleId}_${studentId}`;
   const reviewerLabel = assistantName?.trim()
     ? `${assistantName.trim()}`
     : effectiveAssistantId;
-
-  const db = getSafeFirestore();
-  const useLocalFallback =
-    !db || isDummyStudentId(effectiveAssistantId) || localLeaveStore.has(leaveDocId);
 
   if (!useLocalFallback && db) {
     try {

@@ -1,5 +1,5 @@
 /** Yuma — Detail tagihan dan checkout Midtrans Sandbox (Sprint 4: S4-Y03). */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -37,8 +37,18 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
   const [error, setError] = useState<string | null>(
     fineId ? null : 'ID tagihan tidak tersedia.',);
   const [paying, setPaying] = useState(false);
+  const payingRef = useRef(false);
+  const mountedRef = useRef(true);
   const [message, setMessage] = useState('');
   const [latestPaymentStatus, setLatestPaymentStatus] = useState<PaymentStatus | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      payingRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!fineId) return undefined;
@@ -70,7 +80,8 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
   }, [fineId, activeUser.id]);
 
   const handlePay = async () => {
-    if (!fine || fine.status !== 'unpaid' || paying) return;
+    if (!fine || fine.status !== 'unpaid' || paying || payingRef.current) return;
+    payingRef.current = true;
     setPaying(true);
     setMessage('Menyiapkan transaksi Sandbox yang aman...');
     try {
@@ -80,20 +91,36 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
       );
       if (!created.redirectUrl) throw new Error('URL pembayaran tidak diterima dari server.');
       await WebBrowser.openBrowserAsync(created.redirectUrl);
-      setMessage('Halaman pembayaran ditutup. Status sedang diperiksa oleh server.');
-      const latest = await getPaymentStatus(created.paymentId, true);
-      setLatestPaymentStatus(latest.status);
-      setMessage(
-        latest.status === 'success'
-          ? 'Pembayaran berhasil diverifikasi. Tagihan sudah lunas.'
-          : latest.status === 'failed'
-            ? 'Transaksi gagal. Tagihan tetap belum dibayar dan dapat dicoba kembali.'
-            : 'Pembayaran masih menunggu verifikasi. Perbarui status beberapa saat lagi.',
-      );
+      if (!mountedRef.current) return;
+      setMessage('Halaman pembayaran dibuka/ditutup. Status sedang diperiksa oleh server...');
+      try {
+        const latest = await getPaymentStatus(created.paymentId, true);
+        if (!mountedRef.current) return;
+        setLatestPaymentStatus(latest.status);
+        setMessage(
+          latest.status === 'success'
+            ? 'Pembayaran berhasil diverifikasi. Tagihan sudah lunas.'
+            : latest.status === 'failed'
+              ? 'Transaksi gagal. Tagihan tetap belum dibayar dan dapat dicoba kembali.'
+              : 'Pembayaran masih menunggu verifikasi. Selesaikan di halaman Midtrans Sandbox atau perbarui status beberapa saat lagi.',
+        );
+      } catch (statusErr) {
+        if (!mountedRef.current) return;
+        setMessage(
+          statusErr instanceof Error
+            ? `Sesi pembayaran telah dibuat, namun pemeriksaan status tertunda: ${statusErr.message}`
+            : 'Sesi pembayaran telah dibuat. Periksa kembali status pembayaran beberapa saat lagi.',
+        );
+      }
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Pembayaran gagal diproses.');
+      if (mountedRef.current) {
+        setMessage(e instanceof Error ? e.message : 'Pembayaran gagal diproses.');
+      }
     } finally {
-      setPaying(false);
+      payingRef.current = false;
+      if (mountedRef.current) {
+        setPaying(false);
+      }
     }
   };
 

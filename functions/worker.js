@@ -333,6 +333,7 @@ function runStandaloneWorker() {
   loadDotEnvIfPresent(path.join(__dirname, '.env'));
 
   const admin = require('firebase-admin');
+  const { FieldValue } = require('firebase-admin/firestore');
   if (!admin.apps.length) {
     const credential = loadServiceAccountCredential(admin);
     admin.initializeApp({ credential });
@@ -341,7 +342,7 @@ function runStandaloneWorker() {
   const deliveryDeps = {
     db: admin.firestore(),
     messaging: admin.messaging(),
-    fieldValue: admin.firestore.FieldValue,
+    fieldValue: FieldValue,
     logger: console,
   };
 
@@ -482,7 +483,7 @@ function runStandaloneWorker() {
 
       if (req.method === 'OPTIONS') {
         membershipResponse.status(204).send('');
-      } else if (pathname.endsWith('/attendanceApi') && req.method === 'POST') {
+      } else if (pathname.endsWith('/attendanceApi')) {
         await submitAttendanceHandler(req, membershipResponse);
       } else if (
         pathname.endsWith('/aslab/dashboard') ||

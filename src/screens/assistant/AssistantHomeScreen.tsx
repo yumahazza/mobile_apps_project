@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -157,10 +157,10 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
 
   const visibleScheduleIdsKey = useMemo(
     () =>
-      [...todaySchedules, ...nextDaySchedules]
+      nextDaySchedules
         .map((schedule) => schedule.id)
         .join('|'),
-    [todaySchedules, nextDaySchedules],
+    [nextDaySchedules],
   );
 
   useEffect(() => {
@@ -189,13 +189,27 @@ export const AssistantHomeScreen: React.FC<AssistantHomeScreenProps> = ({
     };
   }, [visibleScheduleIdsKey]);
 
+  const notificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (notificationTimerRef.current) {
+        clearTimeout(notificationTimerRef.current);
+      }
+    };
+  }, []);
+
   const showNotification = (
     message: string,
     type: 'success' | 'info' = 'success',
   ) => {
     setNotification({ visible: true, type, message });
-    setTimeout(() => {
+    if (notificationTimerRef.current) {
+      clearTimeout(notificationTimerRef.current);
+    }
+    notificationTimerRef.current = setTimeout(() => {
       setNotification((prev) => ({ ...prev, visible: false }));
+      notificationTimerRef.current = null;
     }, 4000);
   };
 

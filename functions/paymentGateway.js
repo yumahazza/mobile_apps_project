@@ -66,6 +66,12 @@ function resolveGatewayConfig(env = process.env) {
       { code: 'GATEWAY_ERROR', httpStatus: 500 },
     );
   }
+  if (serverKey.startsWith('Mid-server-')) {
+    throw new GatewayError(
+      'Server Key Production Midtrans ditolak: gunakan Server Key Sandbox (SB-Mid-server-...).',
+      { code: 'ENVIRONMENT_MISMATCH', httpStatus: 500 },
+    );
+  }
 
   const snapBaseUrl = (
     normalizeString(env.MIDTRANS_SNAP_BASE_URL) || DEFAULT_SNAP_SANDBOX_BASE_URL

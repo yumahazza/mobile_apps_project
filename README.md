@@ -1,88 +1,138 @@
-# Aplikasi Presensi Praktikum (PPK) — Expo / React Native
+# LabMate (PPK — Presensi Praktikum)
 
-Aplikasi mobile presensi praktikum berbasis **React Native (Expo SDK 58)** dengan **Firebase Authentication**, **Cloud Firestore** (real-time `onSnapshot` & transaksi atomik), serta klasifikasi AI untuk alasan izin dan analisis sentimen pesan/kesan praktikan.
+Aplikasi mobile dan web manajemen praktikum kampus berbasis **Expo (React Native + Expo Router + React Native Web)**, **Firebase (Auth, Firestore, Cloud Functions Gen 2, FCM)**, **AI (Gemini & Model Sentimen EDOM Lokal)**, serta **Midtrans Sandbox Payment Gateway**.
 
----
-
-## Fitur Utama (Sprint 2)
-
-1. **Autentikasi & Role-Based Routing (`assistant` / `student`)**
-   - Login dan registrasi akun Firebase Auth dengan penyimpanan profil pengguna di koleksi `users/{uid}`.
-   - Penjagaan akses otomatis di `AppNavigator` serta aturan akses ketat di `firestore.rules`.
-2. **Manajemen Jadwal & Peserta Real-time**
-   - CRUD jadwal praktikum untuk Asisten (`ScheduleScreen`) beserta manajemen peserta kelas (`ParticipantRoster`).
-   - Sinkronisasi real-time per role menggunakan `onSnapshot`.
-3. **Kontrol Sesi & Presensi Anti-Duplikasi**
-   - Transisi status sesi atomik (`BELUM_DIBUKA` → `DIBUKA` → `SELESAI`) melalui `sessionControlService`.
-   - Presensi praktikan dengan dokumen ID komposit `${scheduleId}_${studentId}` dan transaksi Firestore.
-4. **Pengajuan Izin, Klasifikasi AI & Approval Asisten**
-   - Praktikan dapat mengajukan izin ketidakhadiran (`MENUNGGU`), dipantau real-time oleh Asisten (`LeaveApprovalScreen`).
-   - Klasifikasi otomatis oleh AI (`Sakit`, `Urusan Keluarga`, `Akademik/Lomba`, `Kendala Teknis`, `Alasan Kurang Kuat`) dengan fallback aman `"AI Tidak Merespon / Perlu Cek Manual"`.
-   - Persetujuan Asisten (`DITERIMA`) secara atomik mencatat status `Izin` ke koleksi `attendances`.
-5. **Pesan & Kesan Pasca-Praktikum + Sentimen AI**
-   - Form pesan & kesan aktif setelah sesi berstatus `SELESAI`, diklasifikasikan ke `Positif`, `Negatif`, `Netral`, atau `Tidak Terklasifikasi` menggunakan endpoint eksternal (opsional) atau model lokal `ai/model-edom.json`.
+Branch rilis final Sprint 1–4: **`finishing-finalll`**
 
 ---
 
-## Setup Pengembangan
+## Ringkasan Fitur (Sprint 1–4)
 
-1. **Install dependensi:**
-   ```bash
-   npm install
-   ```
-
-2. **Konfigurasi Environment Opsional (`.env`):**
-   Jika ingin mengaktifkan endpoint AI eksternal / Gemini API (tanpa ini, aplikasi otomatis memakai classifier lokal + fallback aman):
-   ```env
-   EXPO_PUBLIC_GEMINI_API_KEY=...
-   EXPO_PUBLIC_AI_LEAVE_URL=...
-   EXPO_PUBLIC_AI_SENTIMENT_URL=...
-   ```
-
-3. **Deploy Firestore Security Rules:**
-   Pastikan isi file `firestore.rules` telah di-publish ke Firebase project `ppk-praktikum-2a6ab` (via Firebase Console **Firestore Database → Rules → Publish** atau `firebase deploy --only firestore:rules --project ppk-praktikum-2a6ab`).
-
-4. **Provisioning Akun Asisten:**
-   Registrasi mandiri melalui aplikasi selalu membuat pengguna dengan `role: "student"`. Untuk akun Asisten uji, ubah field `role` pada dokumen `users/{uid}` di Firebase Console menjadi `"assistant"`.
+| Sprint | Cakupan Fitur Utama |
+| --- | --- |
+| **Sprint 1** | Autentikasi Firebase (Login/Register), Role-Based Access Control (RBAC) 3 peran (`praktikan`, `asprak`, `aslab`), profil pengguna, dan navigasi terpisah per peran. |
+| **Sprint 2** | Manajemen jadwal praktikum, presensi berbasis validasi GPS/Geofencing & kode sesi, riwayat kehadiran, dan sinkronisasi status kehadiran real-time di Firestore. |
+| **Sprint 3** | Pengajuan izin praktikum & validasi AI (Gemini + fallback heuristik lokal), kuesioner EDOM dengan analisis sentimen lokal (`ai/model-edom.json`), serta sistem notifikasi & push notification FCM (`onFineCreated`, `onAttendanceStatusChanged`, dll.). |
+| **Sprint 4** | Master data multi-laboratorium, mata kuliah, kelas, kebijakan presensi global (`app_settings/attendance_policy`), import CSV massal, manajemen denda & dashboard keuangan Aslab, peta lokasi laboratorium (OpenStreetMap/Leaflet), serta pembayaran denda **Midtrans Sandbox** (Snap Checkout, idempotency, webhook verification, dan sinkronisasi status pembayaran). |
 
 ---
 
-## Akun Demo
+## Prasyarat Sistem
 
-Gunakan kredensial berikut untuk mencoba aplikasi berdasarkan peran:
-
-| Peran | Email | Password |
-| --- | --- | --- |
-| **Asisten** | `asisten@gmail.com` | `Asisten` |
-| **Mahasiswa** | `mahasiswa@gmail.com` | `Mahasiswa` |
+| Komponen | Versi yang Didukung |
+| --- | --- |
+| **Node.js (Root / Expo)** | `>= 24.12.0` (mengikuti `engines.node` di `package.json`) |
+| **Node.js (Cloud Functions)** | `20` (runtime Firebase Cloud Functions Gen 2 di `functions/package.json`) |
+| **npm** | Bundled bersama Node.js (gunakan `npm ci` untuk instalasi deterministik) |
+| **Git** | Versi terbaru |
+| **Java (JDK)** | Opsional, hanya untuk menjalankan **Firebase Emulator Suite** lokal (JDK 21+ untuk `firebase-tools@15+`, atau JDK 17 dengan `npx firebase-tools@13.35.1`) |
+| **EAS CLI** | `npx eas-cli@latest` (untuk cloud build APK Android tanpa perlu Android Studio lokal) |
 
 ---
 
-## Build & Pengujian
+## Quick Start (Clone & Jalankan Lokal)
 
-### Verifikasi Statis & Automated E2E Logic Test
 ```bash
-npx tsc --noEmit
-npx eslint .
+# 1. Clone repository pada branch final
+git clone -b finishing-finalll https://github.com/yumahazza/mobile_apps_project.git
+cd mobile_apps_project
+
+# 2. Install dependency frontend (root) dan backend (functions)
+npm ci
+cd functions && npm ci && cd ..
+
+# 3. Salin template environment (JANGAN commit file .env asli)
+cp .env.example .env
+cp functions/.env.example functions/.env
+```
+
+> **Windows PowerShell**: Jika perintah `cp` atau `npm` terkendala execution policy, gunakan `Copy-Item .env.example .env` dan `npm.cmd ci` / `npx.cmd`.
+
+### Menjalankan Aplikasi
+
+```bash
+# Jalankan Expo Dev Server (Android / iOS / Web)
+npx expo start
+
+# Jalankan langsung di Web Browser (http://localhost:8081)
+npx expo start --web
+
+# Build static web production bundle
+npx expo export --platform web
+```
+
+Untuk panduan lengkap konfigurasi Firebase, Midtrans Sandbox Secrets, Firebase Emulator, AI fallback, dan build Android APK, baca:
+
+- **[Panduan Setup & Instalasi Lengkap (`docs/SETUP_AND_INSTALLATION.md`)](./docs/SETUP_AND_INSTALLATION.md)**
+- **[Referensi Environment Variables & Secrets (`docs/ENVIRONMENT_CONFIGURATION.md`)](./docs/ENVIRONMENT_CONFIGURATION.md)**
+
+---
+
+## Pengujian & Verifikasi Kualitas
+
+Seluruh perintah berikut dapat dijalankan langsung setelah `npm ci` di root dan `functions/`:
+
+```bash
+# TypeScript typecheck & ESLint
+npm run typecheck
+npm run lint
+
+# Suite unit & integrasi utama (10 suite)
+npm run test:all
+
+# Suite khusus Midtrans Sandbox Payment Gateway (11 skenario)
+npm run test:payments
+
+# Suite regresi Sprint 3 (Notifikasi, AI & EDOM)
+node src/tests/fritzSprint3Runner.js
+node src/tests/lintangSprint3Runner.js
+
+# Suite UAT E2E Sprint 1–4 (44 assertion termasuk 76 unit check Fase 1)
 node scripts/test-e2e-uat.js
 ```
 
-### Build Development Client (Wajib untuk Modul Native Firebase)
-Aplikasi menggunakan `@react-native-firebase/app`, `@react-native-firebase/auth`, dan `@react-native-firebase/firestore`, sehingga membutuhkan Development Build (tidak dapat dijalankan di Expo Go):
+---
 
-```bash
-npx eas-cli@latest build --profile development --platform android
-# atau build lokal jika Android SDK terpasang:
-npx expo run:android
-```
+## Keamanan & File yang Tidak Boleh Di-Commit
+
+Repository ini menerapkan `.gitignore` ketat agar kredensial tidak pernah masuk ke GitHub. **Jangan pernah** menambahkan atau meng-commit:
+
+- `.env`, `.env.*` (kecuali `.env.example`)
+- `functions/.env`, `functions/.env.*` (kecuali `functions/.env.example`)
+- `functions/.secret.local` atau file `*.secret*`
+- `google-services.json` dan `android/app/google-services.json`
+- `functions/serviceAccountKey.json` atau file `*firebase-adminsdk*.json`
+- Keystore Android (`*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`)
+- Midtrans Server Key (`SB-Mid-server-...` maupun `Mid-server-...`)
+
+Gunakan **Firebase Functions Secrets** (`MIDTRANS_SERVER_KEY`) untuk konfigurasi Midtrans di server. Detail lengkap tersedia di [`docs/ENVIRONMENT_CONFIGURATION.md`](./docs/ENVIRONMENT_CONFIGURATION.md).
 
 ---
 
-## Checklist UAT Perangkat Fisik (2 Akun: Asisten & Praktikan)
+## Struktur Direktori Utama
 
-1. **Auth & Role:** Daftar akun Praktikan baru → tutup dan buka ulang aplikasi → pastikan sesi login bertahan dan diarahkan ke `StudentStack`. Login dengan akun Asisten → pastikan diarahkan ke `AssistantStack`.
-2. **Jadwal & Peserta:** Di akun Asisten, buat jadwal baru dan centang Praktikan uji → pastikan jadwal langsung muncul di akun Praktikan tanpa me-restart aplikasi.
-3. **Kontrol Sesi & Presensi:** Buka sesi dari Asisten → cek tombol `Presensi Sekarang` aktif di Praktikan → lakukan presensi → pastikan status menjadi `Hadir` dan percobaan kedua dicegah.
-4. **Pengajuan & Approval Izin:** Dari akun Praktikan lain yang terdaftar di kelas, ajukan izin → cek di `LeaveApprovalScreen` Asisten muncul dengan badge klasifikasi AI → klik `Terima` → cek status di Praktikan berubah menjadi `DITERIMA` / `Izin Disetujui` dan rekap Asisten mencatat `Izin = 1`.
-5. **Feedback Sentimen:** Asisten menutup sesi (`SELESAI`) → Praktikan mengirim Pesan & Kesan → cek badge sentimen AI tampil di `FeedbackSection` dan di `SessionRecapScreen` Asisten.
-6. **Hapus Jadwal & Notifikasi:** Cek halaman `Notifications` menampilkan aktivitas real-time sesuai akun, dan hapus jadwal non-`DIBUKA` melalui modal konfirmasi.
+```text
+.
+├── ai/                         # Model sentimen EDOM lokal (model-edom.json) & helper
+├── docs/                       # Dokumentasi setup & environment publik
+├── functions/                  # Firebase Cloud Functions Gen 2 & Midtrans payment backend
+│   ├── index.js                # Cloud Functions entrypoint (secret binding MIDTRANS_SERVER_KEY)
+│   ├── paymentGateway.js       # Client Midtrans Sandbox API (menolak production key)
+│   ├── paymentHandlers.js      # Endpoint POST /payments/create, webhook, GET status
+│   ├── aslabAdminHandlers.js   # API administrasi Aslab & manajemen denda/keuangan
+│   └── worker.js               # Standalone HTTP server alternatif (Railway/Render/lokal)
+├── scripts/                    # Script pengujian (UAT, payment, role, schema) & migrasi/seed
+├── src/
+│   ├── app/                    # Routing Expo Router
+│   ├── compat/                 # Platform compatibility layer (Firebase Web vs Native)
+│   ├── components/             # Komponen UI lintas platform (termasuk peta Leaflet/OSM)
+│   ├── config/                 # Konfigurasi Firebase & endpoint backend
+│   ├── hooks/                  # Custom hooks (auth, lokasi/geofencing, dll.)
+│   ├── navigation/             # Navigator per role (Praktikan, Asprak, Aslab)
+│   ├── screens/                # Layar Sprint 1–4
+│   ├── services/               # Service Firestore, Payment, AI, Notifikasi, Export
+│   └── tests/                  # Unit & regression test runners
+├── firestore.rules             # Firestore Security Rules (RBAC ketat)
+├── firebase.json               # Konfigurasi Firestore, Functions, dan Emulator
+└── eas.json                    # Profil EAS Build (development, preview APK, production)
+```

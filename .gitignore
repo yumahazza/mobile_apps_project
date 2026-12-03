@@ -64,10 +64,19 @@ expo-env.d.ts
 
 # Local secrets
 *.secret
+*.secret.local
+.secret.local
+**/.secret.local
 *.credentials
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
 
 # Files excluded from GitHub
-/docs/
+/docs/*
+!/docs/SETUP_AND_INSTALLATION.md
+!/docs/ENVIRONMENT_CONFIGURATION.md
 /CHANGELOG_INTEGRATION.md
 /google-services.example.json
 
