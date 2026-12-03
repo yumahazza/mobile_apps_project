@@ -1,5 +1,6 @@
 import {
   getFirestore as getWebFirestore,
+  initializeFirestore,
   addDoc,
   collection,
   doc,
@@ -29,9 +30,26 @@ import {
 
 import { getApp } from './firebase-app.web';
 
+const initializedFirestoreByApp = new WeakMap<object, Firestore>();
+
 export function getFirestore(app?: any): Firestore {
   const targetApp = app ?? getApp();
-  return getWebFirestore(targetApp);
+  const cached = initializedFirestoreByApp.get(targetApp);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const db = initializeFirestore(targetApp, {
+      experimentalForceLongPolling: true,
+    });
+    initializedFirestoreByApp.set(targetApp, db);
+    return db;
+  } catch {
+    const db = getWebFirestore(targetApp);
+    initializedFirestoreByApp.set(targetApp, db);
+    return db;
+  }
 }
 
 export {

@@ -3,6 +3,39 @@
  * Pengelolaan lokasi laboratorium, koordinat GPS, dan radius. Grace period serta denda diatur global.
  * - Role `aslab`: CRUD Master Laboratorium ter-scope `courseId`, arsip, dan restore Sprint 4.
  */
+import { AppHeader } from '@/components/AppHeader';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { CustomButton } from '@/components/CustomButton';
+import { EmptyState } from '@/components/EmptyState';
+import { StatusBadge } from '@/components/StatusBadge';
+import {
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SPACING,
+  type ThemeColors,
+} from '@/constants/theme';
+import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
+import { useDeviceLocation } from '@/hooks/useDeviceLocation';
+import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
+import { useLaboratories } from '@/hooks/useLaboratories';
+import type { NavigationProp } from '@/navigation/navigationTypes';
+import { confirmAction, showMessage } from '@/services/dialogService';
+import {
+  createScopedLaboratory,
+  DEFAULT_LABORATORY_RADIUS_METERS,
+  findSchedulesReferencingLaboratory,
+  normalizeLaboratoryCode,
+  parseCoordinateInput,
+  parseRadiusInput,
+  removeOrArchiveScopedLaboratory,
+  restoreArchivedLaboratory,
+  updateScopedLaboratory,
+  validateSprint4LaboratoryCreateInput,
+  validateSprint4LaboratoryUpdateInput,
+} from '@/services/laboratoryService';
+import type { Laboratory } from '@/types/laboratory';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,39 +51,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '@/context/AppContext';
-import { useAppTheme } from '@/context/ThemeContext';
-import { useLaboratories } from '@/hooks/useLaboratories';
-import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
-import { useDeviceLocation } from '@/hooks/useDeviceLocation';
-import {
-  createScopedLaboratory,
-  DEFAULT_LABORATORY_RADIUS_METERS,
-  findSchedulesReferencingLaboratory,
-  normalizeLaboratoryCode,
-  parseCoordinateInput,
-  parseRadiusInput,
-  removeOrArchiveScopedLaboratory,
-  restoreArchivedLaboratory,
-  updateScopedLaboratory,
-  validateSprint4LaboratoryCreateInput,
-  validateSprint4LaboratoryUpdateInput,
-} from '@/services/laboratoryService';
-import { confirmAction, showMessage } from '@/services/dialogService';
-import type { Laboratory } from '@/types/laboratory';
-import { AppHeader } from '@/components/AppHeader';
-import { ConfirmModal } from '@/components/ConfirmModal';
-import { CustomButton } from '@/components/CustomButton';
-import { EmptyState } from '@/components/EmptyState';
-import { StatusBadge } from '@/components/StatusBadge';
-import type { NavigationProp } from '@/navigation/navigationTypes';
-import {
-  APP_FONTS,
-  APP_RADIUS,
-  APP_SPACING,
-  type ThemeColors,
-} from '@/constants/theme';
 
 interface LaboratoryManagementScreenProps {
   navigation: NavigationProp;
