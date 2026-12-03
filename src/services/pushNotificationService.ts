@@ -1,14 +1,22 @@
 /**
- * Fritz — Push Notification & FCM Service (Sprint 3)
+ * ============================================================================
+ * [ALUR NOTIFIKASI 3/6 — Push Notification & FCM Service (Client)]
+ * ============================================================================
+ * PETA URUTAN FILE PRESENTASI NOTIFIKASI (1 s/d 6):
+ *   1. `src/app/_layout.tsx`                  -> Registrasi background handler di luar lifecycle React
+ *   2. `src/context/AppContext.tsx`           -> Integrasi saat Login (setup) & Logout (hapus token)
+ *   3. `src/services/pushNotificationService.ts` (FILE INI) -> Izin OS, Channel, CRUD Token, & Listener
+ *   4. `src/services/notificationTriggerRules.ts` -> 3 Aturan Trigger, Validasi Penerima, & Navigasi
+ *   5. `functions/index.js` & `functions/notificationTriggers.js` -> Server Cloud Functions & Multicast FCM
+ *   6. `src/services/notificationHistoryService.ts` & `src/screens/shared/NotificationScreen.tsx` -> Riwayat & UI
  *
- * Mengelola seluruh siklus Push Notification berbasis Firebase Cloud Messaging (FCM):
- * 1. Pembuatan Android Notification Channel (`practicum_updates`)
- * 2. Permintaan & pengecekan izin notifikasi perangkat (Android 13+ & iOS)
- * 3. Pengambilan, penyimpanan (`users/{uid}.fcmTokens`), pembaruan (`onTokenRefresh`),
- *    dan pembersihan token FCM saat logout
- * 4. Penanganan notifikasi foreground (tampil via react-native-notify-kit),
- *    background/quit (`setBackgroundMessageHandler`), dan interaksi tap notifikasi
- * 5. Validasi penerima & penanganan kondisi gagal (izin ditolak, token tidak tersedia, offline)
+ * Peran utama file ini (Arsitektur: RNFirebase sebagai kurir, Notifee sebagai native renderer):
+ * 1. Membuat Android Notification Channel `practicum_updates` dengan prioritas HIGH (heads-up).
+ * 2. Meminta & memeriksa izin notifikasi perangkat (Android 13+ POST_NOTIFICATIONS & iOS).
+ * 3. Siklus Token Perangkat (1 User -> Banyak Perangkat):
+ *    Generate (`fetchDeviceFcmToken`) -> Persist (`saveUserFcmToken`) -> Refresh (`onTokenRefresh`) -> Revoke (`removeUserFcmToken`).
+ * 4. Menangani 3 kondisi aplikasi: Foreground (`onMessage` + Notifee), Background (`setBackgroundMessageHandler`),
+ *    dan Terminated/Killed (`getInitialMessagingNotification`).
  */
 
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
@@ -295,12 +303,17 @@ export async function fetchDeviceFcmToken(): Promise<{
 }
 
 /**
- * Menyimpan FCM token perangkat ke profil pengguna `users/{uid}.fcmTokens` di Firestore.
+ * [CRUD: CREATE / UPDATE TOKEN — Tahap Persist]
+ * Menyimpan FCM token perangkat ke field array `users/{uid}.fcmTokens` di Firestore.
+ * - [VALIDASI]: Mengecek `uid` dan `token` tidak boleh string kosong (`.trim()`).
+ * - Menggunakan `arrayUnion` agar 1 user bisa login di banyak perangkat tanpa menimpa token lain
+ *   dan mencegah duplikasi string token yang sama.
  */
 export async function saveUserFcmToken(
   uid: string,
   token: string,
 ): Promise<{ success: boolean; error: string | null }> {
+  // Validasi sanitasi input: buang spasi berlebih dan tolak jika kosong
   const normalizedUid = uid.trim();
   const normalizedToken = token.trim();
 
@@ -320,6 +333,7 @@ export async function saveUserFcmToken(
   }
 
   try {
+    // Update dokumen `users/{uid}`: tambahkan token ke array `fcmTokens` & catat waktu server
     await updateDoc(doc(db, USERS_COLLECTION, normalizedUid), {
       fcmTokens: arrayUnion(normalizedToken),
       updatedAt: serverTimestamp(),
@@ -337,7 +351,9 @@ export async function saveUserFcmToken(
 }
 
 /**
- * Menghapus FCM token perangkat dari `users/{uid}.fcmTokens` (mis. saat logout atau refresh token).
+ * [CRUD: DELETE TOKEN — Tahap Revoke / Logout Cleanup]
+ * Mencabut FCM token perangkat dari `users/{uid}.fcmTokens` memakai `arrayRemove`.
+ * Dipanggil saat: (1) user Logout di AppContext, atau (2) token lama diganti saat `onTokenRefresh`.
  */
 export async function removeUserFcmToken(
   uid: string,
@@ -466,8 +482,11 @@ export async function displayForegroundNotification(
 }
 
 /**
- * Mendaftarkan handler background FCM & notify-kit pada level root aplikasi.
- * Idempoten dan aman dipanggil di semua platform (no-op di Web / Expo Go).
+ * [PENCEGAHAN DOUBLE NOTIFICATION & HEADLESS CRASH — Background State]
+ * Didaftarkan pada level root `_layout.tsx` di luar komponen React (tanpa menyentuh state UI).
+ * - Penting: Jika `remoteMessage.notification` sudah ada, OS Android/iOS otomatis merender banner di tray.
+ *   Kita HANYA memanggil `displayForegroundNotification` (Notifee) jika `!remoteMessage.notification` (data-only),
+ *   sehingga tidak pernah muncul 2 banner ganda di HP pengguna.
  */
 export function registerBackgroundPushHandler(): void {
   if (backgroundHandlerRegistered || Platform.OS === 'web') {
@@ -621,7 +640,7 @@ export function setupUserPushNotifications(
       });
     }
 
-    // 1. Pantau pembaruan FCM token
+    // [SIKLUS 1 — Token Refresh]: Jika FCM merotasi token perangkat, hapus token lama & simpan token baru
     try {
       const unsubRefresh = onTokenRefresh(messaging, async (newToken) => {
         if (!isActive || !newToken?.trim()) return;
@@ -646,7 +665,9 @@ export function setupUserPushNotifications(
       // Abaikan jika listener refresh tidak didukung di lingkungan uji.
     }
 
-    // 2. Pantau pesan FCM saat aplikasi terbuka (foreground)
+    // [SIKLUS 2 — Foreground State]: Saat app sedang dibuka, OS tidak menampilkan pop-up otomatis.
+    // Kita validasi kepemilikan UID (`isNotificationForUser`) & anti-dobel (`foregroundDeduplicator`),
+    // lalu render pop-up via Notifee + tampilkan banner in-app.
     try {
       const unsubForeground = onMessage(messaging, async (remoteMessage) => {
         if (!isActive) return;
@@ -666,7 +687,7 @@ export function setupUserPushNotifications(
       // Abaikan jika listener foreground gagal didaftarkan.
     }
 
-    // 3. Pantau saat notifikasi FCM ditekan dari background
+    // [SIKLUS 3 — Deep Linking dari Background]: Saat notifikasi sistem diketuk ketika app di background
     try {
       const unsubOpened = onNotificationOpenedApp(messaging, (remoteMessage) => {
         handleOpenPayload(parseRemoteMessageToPayload(remoteMessage));
@@ -676,7 +697,8 @@ export function setupUserPushNotifications(
       // Abaikan
     }
 
-    // 4. Cek notifikasi FCM yang membuka aplikasi dari kondisi quit/terminated
+    // [SIKLUS 4 — Deep Linking dari Terminated/Killed]: Saat notifikasi membangunkan app yang tertutup total
+    // -> Alur logika validasi trigger & arah navigasi berikutnya: buka `src/services/notificationTriggerRules.ts`
     try {
       const initialRemote = await getInitialMessagingNotification(messaging);
       handleOpenPayload(parseRemoteMessageToPayload(initialRemote));

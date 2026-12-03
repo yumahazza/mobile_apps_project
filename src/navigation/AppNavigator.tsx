@@ -25,6 +25,7 @@ export const AppNavigator: React.FC = () => {
     logout,
     latestForegroundNotification,
     dismissForegroundNotification,
+    openForegroundNotification,
   } = useApp();
 
   const [loggingOut, setLoggingOut] = useState(false);
@@ -108,14 +109,19 @@ export const AppNavigator: React.FC = () => {
           {isAuthenticated && latestForegroundNotification ? (
             <View style={styles.pushBannerWrapper} pointerEvents="box-none">
               <View style={styles.pushBanner}>
-                <View style={styles.pushBannerTextBox}>
+                <Pressable
+                  onPress={openForegroundNotification}
+                  style={({ pressed }) => [
+                    styles.pushBannerTextBox,
+                    pressed && styles.pressed,
+                  ]}>
                   <Text style={styles.pushBannerTitle} numberOfLines={1}>
                     {latestForegroundNotification.title}
                   </Text>
                   <Text style={styles.pushBannerBody} numberOfLines={2}>
                     {latestForegroundNotification.body}
                   </Text>
-                </View>
+                </Pressable>
                 <Pressable
                   onPress={dismissForegroundNotification}
                   style={({ pressed }) => [

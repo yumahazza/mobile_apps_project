@@ -180,11 +180,12 @@ export function createFallbackLeaveClassification(): LeaveAIClassificationResult
 }
 
 /**
- * Fungsi utama analisis alasan izin praktikan menggunakan AI.
- * - Mencoba endpoint AI eksternal / Gemini API (dengan batas timeout).
- * - Beralih ke classifier lokal Bahasa Indonesia jika endpoint eksternal tidak disetel.
- * - Jika terjadi timeout/error/gagal, mengembalikan FALLBACK ("AI Tidak Merespon / Perlu Cek Manual")
- *   tanpa pernah memblokir penyimpanan pengajuan izin praktikan.
+ * [KLASIFIKASI AI & FALLBACK 4 TAHAP]
+ * Mengelompokkan alasan ke 5 kategori (Sakit, Urusan Keluarga, Akademik/Lomba, Kendala Teknis, Alasan Kurang Kuat):
+ * 1. Custom AI endpoint (jika dikonfigurasi) dengan timeout 4 detik.
+ * 2. Google Gemini 2.5 Flash REST API (jika `EXPO_PUBLIC_GEMINI_API_KEY` tersedia).
+ * 3. Classifier lokal kata kunci Bahasa Indonesia (`classifyLeaveReasonLocally`).
+ * 4. Fallback aman (`aiStatus: 'FALLBACK'`, "AI Tidak Merespon / Perlu Cek Manual") agar pengajuan tidak pernah gagal.
  */
 export async function classifyLeaveReason(
   reason: string,

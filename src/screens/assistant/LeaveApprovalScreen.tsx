@@ -1,6 +1,6 @@
 /**
- * LeaveApprovalScreen
- * Pemeriksaan & keputusan izin manual oleh Asisten Praktikum.
+ * LeaveApprovalScreen (Sisi Asisten)
+ * Alur: Muat daftar izin real-time (`MENUNGGU` di atas) -> lihat alasan & label AI -> klik Terima/Tolak -> `handleConfirmDecision` panggil `reviewLeaveRequest`.
  */
 import React, { useMemo, useState } from 'react';
 import {
@@ -99,6 +99,7 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
     });
   };
 
+  // Kirim keputusan manual asisten (DITERIMA / DITOLAK) lewat transaksi `reviewLeaveRequest`
   const handleConfirmDecision = async () => {
     const targetItem = confirmDecision.item;
     const decision = confirmDecision.decision;

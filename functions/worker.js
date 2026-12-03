@@ -358,13 +358,34 @@ function runStandaloneWorker() {
     },
   };
 
+  const startedAtMs = Date.now();
   const server = http.createServer((req, res) => {
+    const parsedUrl = new URL(req.url || '/', 'http://localhost');
+    const pathname = parsedUrl.pathname.replace(/\/+$/, '') || '/';
+
+    if (req.method === 'GET' && (pathname === '/' || pathname === '/health')) {
+      const body = JSON.stringify({
+        ok: true,
+        service: 'ppk-push-and-payment-worker',
+        workerActive: true,
+        uptimeSeconds: Math.floor((Date.now() - startedAtMs) / 1000),
+        timestamp: new Date().toISOString(),
+      });
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(body);
+      return;
+    }
+
     void handlePaymentHttpRequest(req, res, paymentDeps);
   });
 
-  server.listen(port, () => {
+  const host = process.env.HOST || '0.0.0.0';
+  server.listen(port, host, () => {
     console.log(
-      `[Backend] Endpoint pembayaran aktif di port ${port} (/payments/create, /payments/webhook, /payments/:paymentId)`,
+      `[Backend] Server aktif di http://${host}:${port} (/health, /payments/create, /payments/webhook, /payments/:paymentId)`,
     );
   });
 

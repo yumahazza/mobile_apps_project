@@ -348,13 +348,19 @@ function extractValidFcmTokens(userData) {
 }
 
 /**
- * Mengirim notifikasi ke setiap penerima yang berhak:
- * 1. Menyimpan dokumen riwayat pada koleksi `notifications` (dengan ID deterministik bila `eventKey` tersedia
- *    agar retry trigger tidak pernah membuat riwayat atau push ganda!)
- * 2. Mengambil `fcmTokens` milik penerima dari koleksi `users`
- * 3. Mengirim push FCM via `sendEachForMulticast`
- * 4. Membersihkan token yang tidak valid/sudah tidak terdaftar dari Firestore
- * 5. Menangani kegagalan tanpa melempar error yang membatalkan transaksi bisnis utama
+ * ============================================================================
+ * [ALUR NOTIFIKASI 5B/6 — Pengiriman Riwayat Firestore & Multicast FCM Server]
+ * ============================================================================
+ * Fungsi ini dipanggil oleh Cloud Functions (`functions/index.js`) maupun Worker (`functions/worker.js`):
+ * 1. [CRUD - CREATE RIWAYAT]: Menyimpan dokumen ke koleksi `notifications` sebagai Single Source of Truth
+ *    (karena FCM bukan database dan punya batas 4 KB). Memakai transaksi ID deterministik jika ada `eventKey`
+ *    agar tahan terhadap pengiriman ulang (idempotent).
+ * 2. [CRUD - READ TOKEN]: Membaca array `fcmTokens` milik penerima dari dokumen `users/{recipientUid}`.
+ * 3. [MULTICAST PUSH]: Mengirim push ke seluruh perangkat penerima via `sendEachForMulticast` (maks 500 token/batch).
+ * 4. [CRUD - DELETE / TOKEN HYGIENE]: Mengevaluasi respons per token; jika ada token kadaluarsa/uninstalled,
+ *    server otomatis menghapusnya dari `users/{recipientUid}.fcmTokens` memakai `arrayRemove`.
+ * -> Pembacaan riwayat & tampilan UI di aplikasi HP: buka `src/services/notificationHistoryService.ts` &
+ *    `src/screens/shared/NotificationScreen.tsx` (Alur 6/6).
  */
 async function dispatchNotificationsToRecipients(dispatch, deps) {
   const { db, messaging, fieldValue, logger = console } = deps;

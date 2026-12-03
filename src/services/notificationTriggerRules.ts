@@ -1,13 +1,20 @@
 /**
- * Fritz — Notification Trigger & Targeting Rules (Sprint 3)
+ * ============================================================================
+ * [ALUR NOTIFIKASI 4/6 — Aturan Trigger, Validasi Penerima, & Routing Navigasi]
+ * ============================================================================
+ * File ini berisi fungsi murni (pure functions) untuk 3 hal utama:
+ * 1. Mengevaluasi 3 kondisi pemicu notifikasi praktikum (Sprint 3):
+ *    - Trigger 1 (`evaluateSessionOpenedTrigger`)  : Sesi dibuka (status -> 'DIBUKA')
+ *    - Trigger 2 (`evaluateScheduleUpdatedTrigger`): Detail jadwal / daftar peserta berubah
+ *    - Trigger 3 (`evaluateLeaveDecisionTrigger`)  : Keputusan izin ('MENUNGGU' -> 'DITERIMA' | 'DITOLAK')
+ * 2. Validasi keamanan & kebersihan penerima:
+ *    - `isValidNotificationType`         : Validasi tipe notifikasi resmi
+ *    - `dedupeRecipientUids`             : Hapus UID duplikat & cegah self-notification ke asisten
+ *    - `isNotificationForUser`           : Cegah notifikasi akun A bocor ke akun B di HP yang sama
+ *    - `createNotificationDeduplicator`  : Cegah banner ganda akibat retry pengiriman (at-least-once)
+ * 3. Menentukan layar tujuan saat notifikasi diketuk (`resolveNotificationNavigation`).
  *
- * Logika murni untuk mengevaluasi peristiwa Firestore yang memicu push notification:
- * 1. Pembukaan sesi praktikum (status -> DIBUKA)
- * 2. Perubahan jadwal praktikum (mata praktikum, kelas, ruangan, lab, tanggal, waktu, peserta)
- * 3. Keputusan pengajuan izin (MENUNGGU -> DITERIMA | DITOLAK)
- *
- * Serta validasi penerima agar notifikasi tidak terkirim / ditampilkan kepada pengguna
- * yang tidak berkepentingan.
+ * -> Eksekusi server-side dari aturan ini: buka `functions/index.js` & `functions/notificationTriggers.js` (Alur 5/6).
  */
 
 import type { UserRole } from '@/data/users';
@@ -61,6 +68,10 @@ export interface NotificationTriggerDispatch {
   changedFields?: string[];
 }
 
+/**
+ * [VALIDASI 1 — Tipe Notifikasi Resmi]
+ * Memastikan string `type` hanya berasal dari daftar konstanta resmi yang dikenali aplikasi.
+ */
 export function isValidNotificationType(value: unknown): value is NotificationType {
   return (
     typeof value === 'string' &&
@@ -69,7 +80,11 @@ export function isValidNotificationType(value: unknown): value is NotificationTy
 }
 
 /**
- * Membersihkan daftar UID penerima: hanya string non-kosong, unik, dan mengecualikan UID tertentu (mis. asisten).
+ * [VALIDASI 2 — Sanitasi Penerima & Pencegahan Self-Notification]
+ * Membersihkan daftar UID penerima:
+ * 1. Hanya menerima string non-kosong.
+ * 2. Menghapus duplikat memakai struktur `Set`.
+ * 3. Mengecualikan `excludeUid` (mis. `assistantId`) agar asisten tidak mengirimi notifikasi ke dirinya sendiri.
  */
 export function dedupeRecipientUids(
   rawUids: unknown,
@@ -105,9 +120,10 @@ function areStringArraysEqual(a: string[], b: string[]): boolean {
 }
 
 /**
- * Pemicu 1: Notifikasi Pembukaan Sesi Praktikum
- * Terpicu saat status sesi berubah menjadi 'DIBUKA' (dari status selain 'DIBUKA').
- * Penerima: hanya Praktikan yang terdaftar pada `enrolledStudents`.
+ * [TRIGGER 1 — Pembukaan Sesi Praktikum (`SESSION_OPENED`)]
+ * - Hubungan antar-modul: Terpicu saat Asisten menekan "Buka Sesi" pada `SessionControlScreen` / `AssistantHomeScreen`.
+ * - Validasi transisi: Hanya jalan jika `nextStatus === 'DIBUKA'` DAN sebelumnya `prevStatus !== 'DIBUKA'`.
+ * - Target penerima: Seluruh praktikan terdaftar di `enrolledStudents` (tanpa asisten pengampu).
  */
 export function evaluateSessionOpenedTrigger(
   before: ScheduleSnapshotData | null | undefined,
@@ -162,10 +178,11 @@ const SCHEDULE_DETAIL_FIELDS: {
 ];
 
 /**
- * Pemicu 2: Notifikasi Perubahan Jadwal Praktikum
- * Terpicu saat data jadwal (nama praktikum, kelas, ruangan/lab, tanggal, waktu, atau daftar peserta) berubah.
- * Tidak terpicu untuk perubahan status sesi saja (BELUM_DIBUKA -> DIBUKA / DIBUKA -> SELESAI).
- * Penerima: Praktikan terdampak yang terdaftar pada jadwal tersebut.
+ * [TRIGGER 2 — Perubahan Jadwal Praktikum (`SCHEDULE_UPDATED`)]
+ * - Hubungan antar-modul: Terpicu saat Asisten mengedit jadwal atau menambah peserta di `ScheduleScreen`.
+ * - Validasi: Hanya membandingkan 6 field detail jadwal & peserta (perubahan status sesi diabaikan agar tidak dobel dengan Trigger 1).
+ * - Logika target: Jika HANYA peserta baru yang ditambahkan (`onlyEnrolledChanged`), kirim khusus ke mahasiswa baru saja.
+ *   Jika jam/tanggal/ruangan berubah, kirim ke seluruh praktikan terdaftar.
  */
 export function evaluateScheduleUpdatedTrigger(
   before: ScheduleSnapshotData | null | undefined,
@@ -239,9 +256,10 @@ export function evaluateScheduleUpdatedTrigger(
 }
 
 /**
- * Pemicu 3: Notifikasi Keputusan Pengajuan Izin
- * Terpicu saat status pengajuan izin berubah dari 'MENUNGGU' menjadi 'DITERIMA' atau 'DITOLAK'.
- * Penerima: HANYA Praktikan pemilik pengajuan (`studentId`).
+ * [TRIGGER 3 — Keputusan Pengajuan Izin (`LEAVE_APPROVED` / `LEAVE_REJECTED`)]
+ * - Hubungan antar-modul: Terpicu saat Asisten menekan Terima/Tolak pada `LeaveApprovalScreen` (Sprint 2).
+ * - Validasi transisi: Wajib dari status awal `'MENUNGGU'` menuju `'DITERIMA'` atau `'DITOLAK'` (keputusan 1 kali).
+ * - Target penerima: Privat HANYA 1 mahasiswa pemilik pengajuan (`[studentId]`), bukan seluruh kelas.
  */
 export function evaluateLeaveDecisionTrigger(
   before: LeaveRequestSnapshotData | null | undefined,
@@ -376,7 +394,12 @@ export interface NotificationNavigationOptions {
 }
 
 /**
- * Menentukan halaman tujuan ketika pengguna mengetuk notifikasi.
+ * [DEEP LINKING SERAGAM — Tujuan Navigasi Saat Notifikasi Diketuk]
+ * Semua pintu masuk (Foreground, Background, Killed, maupun klik kartu di NotificationScreen)
+ * diarahkan ke fungsi ini agar menghasilkan target layar yang konsisten:
+ * - `LEAVE_APPROVED` / `LEAVE_REJECTED` (role student) -> layar `'LeaveRequest'`
+ * - `SESSION_OPENED` / `SCHEDULE_UPDATED`              -> layar `'SessionDetail'`
+ * - Fallback aman                                      -> layar `'Notifications'`
  */
 export function resolveNotificationNavigation(
   payload: Pick<
