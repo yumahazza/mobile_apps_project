@@ -399,8 +399,7 @@ service cloud.firestore {
     // Validasi tambahan khusus laboratorium Sprint 4.
     function validSprint4LaboratoryFields(data) {
       return validLaboratoryFields(data)
-        && data.id is string
-        && data.id.size() > 0
+        && (!('id' in data) || (data.id is string && data.id.size() > 0))
         && data.courseId is string
         && data.courseId.size() > 0
         && data.courseId.size() <= 80
@@ -450,7 +449,10 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/courses/$(resource.data.courseId)).data.active == true
         && request.resource.data.courseId == resource.data.courseId
         && request.resource.data.laboratoryCode == resource.data.laboratoryCode
-        && request.resource.data.id == resource.data.id
+        && (
+          (!('id' in resource.data) && !('id' in request.resource.data))
+          || ('id' in resource.data && request.resource.data.id == resource.data.id)
+        )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'name', 'building', 'floor', 'latitude', 'longitude', 'radius',
           'active', 'updatedBy', 'updatedAt'
