@@ -1,5 +1,6 @@
 import {
   getFirestore as getWebFirestore,
+  initializeFirestore,
   connectFirestoreEmulator,
   addDoc,
   collection,
@@ -30,23 +31,34 @@ import {
 
 import { getApp } from './firebase-app.web';
 
-const connectedFirestoreInstances = new WeakSet<Firestore>();
+const initializedFirestoreByApp = new WeakMap<object, Firestore>();
+const connectedFirestoreEmulators = new WeakSet<Firestore>();
 
 export function getFirestore(app?: any): Firestore {
   const targetApp = app ?? getApp();
-  const db = getWebFirestore(targetApp);
+  let db = initializedFirestoreByApp.get(targetApp);
+  if (!db) {
+    try {
+      db = initializeFirestore(targetApp, {
+        experimentalForceLongPolling: true,
+      });
+    } catch {
+      db = getWebFirestore(targetApp);
+    }
+    initializedFirestoreByApp.set(targetApp, db);
+  }
 
   if (
     process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATOR === 'true' &&
-    !connectedFirestoreInstances.has(db)
+    !connectedFirestoreEmulators.has(db)
   ) {
     const host =
       process.env.EXPO_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST || '127.0.0.1';
     const port = Number(
-      process.env.EXPO_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_PORT || 8080,
+      process.env.EXPO_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_PORT || '8081',
     );
-    connectFirestoreEmulator(db, host, port);
-    connectedFirestoreInstances.add(db);
+    connectFirestoreEmulator(db, host, Number.isFinite(port) ? port : 8081);
+    connectedFirestoreEmulators.add(db);
   }
 
   return db;

@@ -8,6 +8,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
 import { useStudentAttendanceHistory } from '@/hooks/useStudentAttendanceHistory';
@@ -27,10 +28,10 @@ import { DonutChart } from '@/components/DonutChart';
 import { EmptyState } from '@/components/EmptyState';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface SessionDetailScreenProps {
@@ -40,6 +41,9 @@ interface SessionDetailScreenProps {
 export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   navigation,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const {
     activeScheduleId,
     activeRole,
@@ -180,7 +184,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
         <View style={styles.infoPanel}>
           <View style={[styles.infoRow, styles.infoRowDivider]}>
             <View style={styles.infoIconBox}>
-              <Ionicons name="business-outline" size={18} color={APP_COLORS.primary} />
+              <Ionicons name="business-outline" size={18} color={colors.primary} />
             </View>
             <View style={styles.infoTextCol}>
               <Text style={styles.infoLabel}>Ruang</Text>
@@ -190,7 +194,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 
           <View style={[styles.infoRow, isAssistant && styles.infoRowDivider]}>
             <View style={styles.infoIconBox}>
-              <Ionicons name="person-outline" size={18} color={APP_COLORS.primary} />
+              <Ionicons name="person-outline" size={18} color={colors.primary} />
             </View>
             <View style={styles.infoTextCol}>
               <Text style={styles.infoLabel}>
@@ -205,7 +209,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
           {isAssistant && (
             <View style={styles.infoRow}>
               <View style={styles.infoIconBox}>
-                <Ionicons name="people-outline" size={18} color={APP_COLORS.primary} />
+                <Ionicons name="people-outline" size={18} color={colors.primary} />
               </View>
               <View style={styles.infoTextCol}>
                 <Text style={styles.infoLabel}>Jumlah Peserta</Text>
@@ -249,13 +253,13 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
                   <Ionicons
                     name={isPresent ? 'checkmark-circle' : 'document-text'}
                     size={19}
-                    color={isPresent ? APP_COLORS.opened : APP_COLORS.warning}
+                    color={isPresent ? colors.opened : colors.warning}
                   />
                   <View style={styles.attendanceStatusTextCol}>
                     <Text
                       style={[
                         styles.attendanceStatusTitle,
-                        { color: isPresent ? APP_COLORS.opened : APP_COLORS.warning },
+                        { color: isPresent ? colors.opened : colors.warning },
                       ]}>
                       {isPresent ? 'Tercatat Hadir' : 'Tercatat Izin'}
                     </Text>
@@ -357,148 +361,151 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  heroCard: {
-    padding: APP_SPACING.xl,
-    borderRadius: APP_RADIUS.hero,
-    backgroundColor: APP_COLORS.intergalactic,
-    marginBottom: APP_SPACING.md,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: APP_SPACING.md,
-  },
-  heroPillsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    flex: 1,
-  },
-  classPill: {
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  classPillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.white,
-  },
-  courseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: APP_COLORS.durantaYellow,
-    marginBottom: 4,
-  },
-  courseMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.heroTextMuted,
-  },
-  infoPanel: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.lg,
-    overflow: 'hidden',
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: APP_SPACING.lg,
-  },
-  infoRowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  infoIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: APP_SPACING.md,
-  },
-  infoTextCol: {
-    flex: 1,
-  },
-  infoLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  infoValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    marginTop: 1,
-  },
-  statsSection: {
-    marginBottom: APP_SPACING.lg,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: APP_SPACING.sm,
-  },
-  chartCard: {
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.xs,
-  },
-  actionButtonsContainer: {
-    gap: APP_SPACING.sm,
-    marginTop: APP_SPACING.xs,
-  },
-  integratedStatusBox: {
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    marginHorizontal: APP_SPACING.md,
-    paddingVertical: APP_SPACING.md,
-  },
-  attendanceStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  attendanceStatusTextCol: {
-    flex: 1,
-  },
-  attendanceStatusTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-  },
-  attendanceStatusSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: APP_SPACING.lg,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    heroCard: {
+      padding: APP_SPACING.xl,
+      borderRadius: APP_RADIUS.hero,
+      backgroundColor: colors.heroBg,
+      marginBottom: APP_SPACING.md,
+    },
+    heroTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: APP_SPACING.md,
+    },
+    heroPillsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 6,
+      flex: 1,
+    },
+    classPill: {
+      backgroundColor: colors.heroSurfaceSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    classPillText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.white,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 21,
+      lineHeight: 27,
+      color: colors.accent,
+      marginBottom: 4,
+    },
+    courseMeta: {
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
+      color: colors.heroTextMuted,
+    },
+    infoPanel: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.lg,
+      overflow: 'hidden',
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: APP_SPACING.lg,
+    },
+    infoRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    infoIconBox: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: APP_SPACING.md,
+    },
+    infoTextCol: {
+      flex: 1,
+    },
+    infoLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    infoValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      marginTop: 1,
+    },
+    statsSection: {
+      marginBottom: APP_SPACING.lg,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+      marginBottom: APP_SPACING.sm,
+    },
+    chartCard: {
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.xs,
+    },
+    actionButtonsContainer: {
+      gap: APP_SPACING.sm,
+      marginTop: APP_SPACING.xs,
+    },
+    integratedStatusBox: {
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      marginHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.md,
+    },
+    attendanceStatusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    attendanceStatusTextCol: {
+      flex: 1,
+    },
+    attendanceStatusTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+    },
+    attendanceStatusSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    emptyState: {
+      flex: 1,
+      justifyContent: 'center',
+      padding: APP_SPACING.lg,
+    },
+  });
 
 export default SessionDetailScreen;

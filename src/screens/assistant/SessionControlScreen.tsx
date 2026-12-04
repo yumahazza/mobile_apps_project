@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import {
   openPracticumSession,
@@ -26,10 +27,10 @@ import { BottomNavigation } from '@/components/BottomNavigation';
 import { CustomButton } from '@/components/CustomButton';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface SessionControlScreenProps {
@@ -39,6 +40,9 @@ interface SessionControlScreenProps {
 export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
   navigation,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const {
     activeScheduleId,
     setActiveScheduleId,
@@ -148,14 +152,14 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
         showsVerticalScrollIndicator={false}>
         {isSaving && (
           <View style={styles.loadingBanner}>
-            <ActivityIndicator size="small" color={APP_COLORS.primary} />
+            <ActivityIndicator size="small" color={colors.primary} />
             <Text style={styles.loadingBannerText}>Memperbarui sesi...</Text>
           </View>
         )}
 
         {schedulesLoading && !currentSchedule ? (
           <View style={styles.loadingBanner}>
-            <ActivityIndicator size="small" color={APP_COLORS.primary} />
+            <ActivityIndicator size="small" color={colors.primary} />
             <Text style={styles.loadingBannerText}>Memuat jadwal...</Text>
           </View>
         ) : schedulesError && !currentSchedule ? (
@@ -283,7 +287,7 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
                     <Ionicons
                       name="play-circle-outline"
                       size={18}
-                      color={APP_COLORS.tetsuKon}
+                      color={colors.accentInk}
                     />
                   }
                   onPress={() => setConfirmModal({ visible: true, action: 'open' })}
@@ -301,7 +305,7 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
                     <Ionicons
                       name="stop-circle-outline"
                       size={18}
-                      color={APP_COLORS.white}
+                      color={colors.white}
                     />
                   }
                   onPress={() => setConfirmModal({ visible: true, action: 'close' })}
@@ -313,7 +317,7 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
                   <Ionicons
                     name="checkmark-done-circle"
                     size={18}
-                    color={APP_COLORS.opened}
+                    color={colors.opened}
                   />
                   <Text style={styles.finishedText}>Sesi Selesai</Text>
                 </View>
@@ -325,7 +329,7 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
               <Ionicons
                 name="information-circle-outline"
                 size={18}
-                color={APP_COLORS.primary}
+                color={colors.primary}
               />
               <Text style={styles.infoCalloutText}>
                 Perubahan status bersifat satu arah dan tidak dapat dibuka ulang setelah ditutup.
@@ -365,172 +369,173 @@ export const SessionControlScreen: React.FC<SessionControlScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  scheduleTabsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: APP_SPACING.md,
-  },
-  scheduleChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    minWidth: 150,
-  },
-  scheduleChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  scheduleChipTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  scheduleChipTitleActive: {
-    color: APP_COLORS.white,
-  },
-  scheduleChipSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  scheduleChipSubActive: {
-    color: APP_COLORS.nordicBreeze,
-  },
-  loadingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    backgroundColor: APP_COLORS.white,
-    padding: APP_SPACING.md,
-    borderRadius: APP_RADIUS.card,
-    marginBottom: APP_SPACING.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  loadingBannerText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  statusCard: {
-    padding: APP_SPACING.xl,
-    borderRadius: APP_RADIUS.hero,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.lg,
-  },
-  statusCardOpen: {
-    backgroundColor: APP_COLORS.intergalactic,
-    borderColor: APP_COLORS.intergalactic,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.md,
-  },
-  classPill: {
-    backgroundColor: APP_COLORS.nordicBreeze,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  classPillDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  classPillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-  },
-  classPillTextDark: {
-    color: APP_COLORS.white,
-  },
-  courseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 4,
-  },
-  courseNameOpen: {
-    color: APP_COLORS.durantaYellow,
-  },
-  courseMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  courseMetaOpen: {
-    color: 'rgba(255, 255, 255, 0.88)',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: APP_COLORS.divider,
-    marginVertical: APP_SPACING.md,
-  },
-  dividerOpen: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  statusDescText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 20,
-  },
-  statusDescTextOpen: {
-    color: APP_COLORS.white,
-  },
-  actionContainer: {
-    marginBottom: APP_SPACING.lg,
-  },
-  finishedBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    minHeight: 48,
-    paddingVertical: 12,
-  },
-  finishedText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  infoCallout: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    backgroundColor: APP_COLORS.softBlue,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-  },
-  infoCalloutText: {
-    flex: 1,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 18,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    scheduleTabsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingBottom: APP_SPACING.md,
+    },
+    scheduleChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minWidth: 150,
+    },
+    scheduleChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    scheduleChipTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    scheduleChipTitleActive: {
+      color: colors.white,
+    },
+    scheduleChipSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    scheduleChipSubActive: {
+      color: colors.nordicBreeze,
+    },
+    loadingBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      backgroundColor: colors.white,
+      padding: APP_SPACING.md,
+      borderRadius: APP_RADIUS.card,
+      marginBottom: APP_SPACING.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    loadingBannerText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    statusCard: {
+      padding: APP_SPACING.xl,
+      borderRadius: APP_RADIUS.hero,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.lg,
+    },
+    statusCardOpen: {
+      backgroundColor: colors.heroBg,
+      borderColor: colors.heroBg,
+    },
+    cardTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.md,
+    },
+    classPill: {
+      backgroundColor: colors.nordicBreeze,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    classPillDark: {
+      backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    },
+    classPillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    classPillTextDark: {
+      color: colors.white,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 20,
+      lineHeight: 26,
+      color: colors.inkPrimary,
+      marginBottom: 4,
+    },
+    courseNameOpen: {
+      color: colors.accent,
+    },
+    courseMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    courseMetaOpen: {
+      color: 'rgba(255, 255, 255, 0.88)',
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.divider,
+      marginVertical: APP_SPACING.md,
+    },
+    dividerOpen: {
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    },
+    statusDescText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.textSecondary,
+      lineHeight: 20,
+    },
+    statusDescTextOpen: {
+      color: colors.white,
+    },
+    actionContainer: {
+      marginBottom: APP_SPACING.lg,
+    },
+    finishedBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      minHeight: 48,
+      paddingVertical: 12,
+    },
+    finishedText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    infoCallout: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      backgroundColor: colors.softBlue,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+    },
+    infoCalloutText: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      lineHeight: 18,
+    },
+  });
 
 export default SessionControlScreen;

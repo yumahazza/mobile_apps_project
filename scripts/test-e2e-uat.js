@@ -566,6 +566,7 @@ async function main() {
         email: 'asisten@univ.ac.id',
         role: 'assistant',
         department: 'Lab Komputer',
+        courseIds: ['pemrograman-mobile', 'basis-data', 'rekayasa-perangkat-lunak'],
       },
     );
     await sim.firestoreModule.setDoc(
@@ -575,6 +576,8 @@ async function main() {
         name: 'Asisten Lain',
         email: 'asisten2@univ.ac.id',
         role: 'assistant',
+        department: 'Lab Komputer',
+        courseIds: ['pemrograman-mobile'],
       },
     );
 
@@ -1158,7 +1161,6 @@ async function main() {
 
     await authService.signInWithEmail('asisten@univ.ac.id', 'secret123');
     await sessionControl.closePracticumSession(labScheduleId, assistantUid);
-
     await authService.signInWithEmail('aslab@univ.ac.id', 'secret123');
     const removalRes = await laboratoryService.removeOrArchiveScopedLaboratory(lab1Id, {
       uid: aslabUid,

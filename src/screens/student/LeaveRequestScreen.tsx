@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
 import {
@@ -33,10 +34,10 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface LeaveRequestScreenProps {
@@ -49,6 +50,8 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
   navigation,
 }) => {
   const { activeUser, activeScheduleId, setActiveScheduleId } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
     schedules,
     loading: schedulesLoading,
@@ -155,7 +158,7 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
         {schedulesLoading ? (
           <Card style={styles.card}>
             <View style={styles.loadingRow}>
-              <ActivityIndicator size="small" color={APP_COLORS.primary} />
+              <ActivityIndicator size="small" color={colors.primary} />
               <Text style={styles.loadingText}>Memuat jadwal...</Text>
             </View>
           </Card>
@@ -264,7 +267,7 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
                     reasonFocused && styles.textAreaFocused,
                   ]}
                   placeholder="Contoh: Sakit demam, ada surat dokter..."
-                  placeholderTextColor={APP_COLORS.neutral400}
+                  placeholderTextColor={colors.neutral400}
                   multiline
                   numberOfLines={4}
                   maxLength={500}
@@ -294,7 +297,7 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
                       <Ionicons
                         name="paper-plane-outline"
                         size={17}
-                        color={APP_COLORS.white}
+                        color={colors.white}
                       />
                     ) : undefined
                   }
@@ -310,7 +313,7 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
           <View style={styles.listTitleRow}>
             <Text style={styles.sectionTitle}>Riwayat Izin</Text>
             {leavesLoading && (
-              <ActivityIndicator size="small" color={APP_COLORS.primary} />
+              <ActivityIndicator size="small" color={colors.primary} />
             )}
           </View>
 
@@ -419,260 +422,261 @@ export const LeaveRequestScreen: React.FC<LeaveRequestScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  flexOne: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: APP_SPACING.sm,
-  },
-  card: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  scheduleTabsRow: {
-    gap: 8,
-    paddingBottom: APP_SPACING.md,
-  },
-  scheduleChip: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    minWidth: 150,
-  },
-  scheduleChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  scheduleChipTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  scheduleChipTitleActive: {
-    color: APP_COLORS.white,
-  },
-  scheduleChipSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  scheduleChipSubActive: {
-    color: APP_COLORS.nordicBreeze,
-  },
-  formCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.xl,
-  },
-  formHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  formTitleCol: {
-    flex: 1,
-  },
-  courseTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-  },
-  courseMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  alreadySubmittedBox: {
-    marginTop: APP_SPACING.md,
-    padding: APP_SPACING.md,
-    backgroundColor: APP_COLORS.softBlue,
-    borderRadius: APP_RADIUS.md,
-  },
-  alreadySubmittedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 4,
-  },
-  alreadySubmittedTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.primary,
-  },
-  alreadySubmittedDesc: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 18,
-  },
-  formBody: {
-    marginTop: APP_SPACING.md,
-  },
-  inputLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 6,
-  },
-  textArea: {
-    fontFamily: APP_FONTS.regular,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    minHeight: 92,
-    fontSize: 14,
-    lineHeight: 20,
-    color: APP_COLORS.inkPrimary,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-  },
-  textAreaFocused: {
-    borderColor: APP_COLORS.primary,
-    borderWidth: 1.5,
-    backgroundColor: APP_COLORS.white,
-  },
-  charCounter: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-    textAlign: 'right',
-    marginTop: 4,
-  },
-  manualNoteText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 4,
-    marginBottom: APP_SPACING.md,
-  },
-  listHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.sm,
-  },
-  listTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  toggleGroup: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: APP_SPACING.sm,
-  },
-  toggleChip: {
-    minHeight: 38,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  toggleChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  toggleChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-  },
-  toggleChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  leaveList: {
-    gap: APP_SPACING.sm,
-  },
-  leaveItemCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  leaveItemHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  leaveItemTitleCol: {
-    flex: 1,
-  },
-  leaveCourseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  leaveDateText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-    marginTop: 2,
-  },
-  leaveReasonBox: {
-    marginTop: APP_SPACING.sm,
-    padding: APP_SPACING.md,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderRadius: APP_RADIUS.md,
-    borderLeftWidth: 3,
-    borderLeftColor: APP_COLORS.primary,
-  },
-  leaveReasonText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 19,
-  },
-  aiBadgeRow: {
-    marginTop: APP_SPACING.sm,
-  },
-  reviewerText: {
-    marginTop: APP_SPACING.sm,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    flexOne: {
+      flex: 1,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+      marginBottom: APP_SPACING.sm,
+    },
+    card: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.md,
+    },
+    loadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    scheduleTabsRow: {
+      gap: 8,
+      paddingBottom: APP_SPACING.md,
+    },
+    scheduleChip: {
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minWidth: 150,
+    },
+    scheduleChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    scheduleChipTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    scheduleChipTitleActive: {
+      color: colors.white,
+    },
+    scheduleChipSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    scheduleChipSubActive: {
+      color: colors.nordicBreeze,
+    },
+    formCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.xl,
+    },
+    formHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    formTitleCol: {
+      flex: 1,
+    },
+    courseTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    courseMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    alreadySubmittedBox: {
+      marginTop: APP_SPACING.md,
+      padding: APP_SPACING.md,
+      backgroundColor: colors.softBlue,
+      borderRadius: APP_RADIUS.md,
+    },
+    alreadySubmittedRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: 4,
+    },
+    alreadySubmittedTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.primary,
+    },
+    alreadySubmittedDesc: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      lineHeight: 18,
+    },
+    formBody: {
+      marginTop: APP_SPACING.md,
+    },
+    inputLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      marginBottom: 6,
+    },
+    textArea: {
+      fontFamily: APP_FONTS.regular,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      minHeight: 92,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.inkPrimary,
+      backgroundColor: colors.surfaceSubtle,
+    },
+    textAreaFocused: {
+      borderColor: colors.primary,
+      borderWidth: 1.5,
+      backgroundColor: colors.white,
+    },
+    charCounter: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+      textAlign: 'right',
+      marginTop: 4,
+    },
+    manualNoteText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 4,
+      marginBottom: APP_SPACING.md,
+    },
+    listHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.sm,
+    },
+    listTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    toggleGroup: {
+      flexDirection: 'row',
+      gap: 6,
+      marginBottom: APP_SPACING.sm,
+    },
+    toggleChip: {
+      minHeight: 38,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    toggleChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    toggleChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    toggleChipTextActive: {
+      color: colors.white,
+    },
+    leaveList: {
+      gap: APP_SPACING.sm,
+    },
+    leaveItemCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    leaveItemHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    leaveItemTitleCol: {
+      flex: 1,
+    },
+    leaveCourseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    leaveDateText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    leaveReasonBox: {
+      marginTop: APP_SPACING.sm,
+      padding: APP_SPACING.md,
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: APP_RADIUS.md,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+    },
+    leaveReasonText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      color: colors.inkPrimary,
+      lineHeight: 19,
+    },
+    reviewerText: {
+      marginTop: APP_SPACING.sm,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    aiBadgeRow: {
+      marginTop: APP_SPACING.sm,
+    },
+  });
 
 export default LeaveRequestScreen;

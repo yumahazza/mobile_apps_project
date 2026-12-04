@@ -80,6 +80,32 @@ pubsub-debug.log
 /CHANGELOG_INTEGRATION.md
 /google-services.example.json
 
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env
+.env*.local
+
+# Firebase CLI debug log
+firebase-debug.log
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android
+
+*.agents
+*.md
+*.assets
+*.jpg
+*.jpeg
+
 # Local backups
 **/*backup*/
 **/*.before-*

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   View,
@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useRealtimeAttendance } from '@/hooks/useRealtimeAttendance';
 import { Card } from '@/components/Card';
@@ -19,10 +20,10 @@ import { DonutChart } from '@/components/DonutChart';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import type { PracticumSchedule } from '@/services/practicumScheduleService';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface AttendanceStatsScreenProps {
@@ -32,7 +33,8 @@ interface AttendanceStatsScreenProps {
 const SessionProgressItem: React.FC<{
   schedule: PracticumSchedule;
   isLast: boolean;
-}> = ({ schedule, isLast }) => {
+  styles: ReturnType<typeof createStyles>;
+}> = ({ schedule, isLast, styles }) => {
   const { stats } = useRealtimeAttendance(
     schedule.id,
     schedule.totalStudents ?? 0,
@@ -74,6 +76,8 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
     activeRole,
     activeUser,
   } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const {
     schedules,
@@ -104,7 +108,7 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
         showsVerticalScrollIndicator={false}>
         {schedulesLoading ? (
           <View style={styles.stateBox}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.stateText}>Memuat statistik...</Text>
           </View>
         ) : schedulesError ? (
@@ -121,14 +125,14 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
           />
         ) : (
           <>
-            {/* Single Hero Summary Card (#273287 + #D8E63C) */}
+            {/* Single Hero Summary Card */}
             <View style={styles.heroSessionCard}>
               <View style={styles.sessionRow}>
                 <View style={styles.iconBox}>
                   <Ionicons
                     name="stats-chart"
                     size={18}
-                    color={APP_COLORS.tetsuKon}
+                    color={colors.accentInk}
                   />
                 </View>
                 <View style={styles.sessionTextCol}>
@@ -165,6 +169,7 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
                     key={schedule.id}
                     schedule={schedule}
                     isLast={idx === schedules.length - 1}
+                    styles={styles}
                   />
                 ))}
               </View>
@@ -182,138 +187,141 @@ export const AttendanceStatsScreen: React.FC<AttendanceStatsScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: APP_SPACING.xxxl,
-    gap: APP_SPACING.sm,
-  },
-  stateText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  heroSessionCard: {
-    padding: APP_SPACING.xl,
-    borderRadius: APP_RADIUS.hero,
-    backgroundColor: APP_COLORS.intergalactic,
-    marginBottom: APP_SPACING.md,
-  },
-  sessionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: APP_COLORS.durantaYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: APP_SPACING.md,
-  },
-  sessionTextCol: {
-    flex: 1,
-    marginRight: APP_SPACING.sm,
-  },
-  courseName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    lineHeight: 22,
-    color: APP_COLORS.durantaYellow,
-    marginBottom: 2,
-  },
-  sessionMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.heroTextMuted,
-  },
-  heroPctBadge: {
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: APP_RADIUS.pill,
-  },
-  heroPctText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.white,
-  },
-  chartCard: {
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.xs,
-    marginBottom: APP_SPACING.lg,
-  },
-  perSessionSection: {
-    marginBottom: APP_SPACING.md,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: APP_SPACING.sm,
-  },
-  barsPanel: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    overflow: 'hidden',
-  },
-  barRowItem: {
-    padding: APP_SPACING.lg,
-  },
-  barRowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.divider,
-  },
-  barLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-    gap: 8,
-  },
-  barCourseName: {
-    flex: 1,
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  barPercentText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.primary,
-  },
-  progressBarTrack: {
-    height: 8,
-    backgroundColor: APP_COLORS.neutral100,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: APP_COLORS.primary,
-    borderRadius: 4,
-  },
-  barDetailsText: {
-    marginTop: 6,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    stateBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: APP_SPACING.xxxl,
+      gap: APP_SPACING.sm,
+    },
+    stateText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    heroSessionCard: {
+      padding: APP_SPACING.xl,
+      borderRadius: APP_RADIUS.hero,
+      backgroundColor: colors.heroBg,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      marginBottom: APP_SPACING.md,
+    },
+    sessionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    iconBox: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: APP_SPACING.md,
+    },
+    sessionTextCol: {
+      flex: 1,
+      marginRight: APP_SPACING.sm,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      lineHeight: 22,
+      color: colors.accent,
+      marginBottom: 2,
+    },
+    sessionMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.heroTextMuted,
+    },
+    heroPctBadge: {
+      backgroundColor: colors.heroSurfaceSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+    },
+    heroPctText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.white,
+    },
+    chartCard: {
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.xs,
+      marginBottom: APP_SPACING.lg,
+    },
+    perSessionSection: {
+      marginBottom: APP_SPACING.md,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+      marginBottom: APP_SPACING.sm,
+    },
+    barsPanel: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    barRowItem: {
+      padding: APP_SPACING.lg,
+    },
+    barRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    barLabelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 8,
+      gap: 8,
+    },
+    barCourseName: {
+      flex: 1,
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    barPercentText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.primary,
+    },
+    progressBarTrack: {
+      height: 8,
+      backgroundColor: colors.neutral100,
+      borderRadius: 4,
+      overflow: 'hidden',
+    },
+    progressBarFill: {
+      height: '100%',
+      backgroundColor: colors.primary,
+      borderRadius: 4,
+    },
+    barDetailsText: {
+      marginTop: 6,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+  });
 
 export default AttendanceStatsScreen;

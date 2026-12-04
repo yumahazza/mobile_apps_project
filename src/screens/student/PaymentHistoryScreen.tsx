@@ -1,164 +1,522 @@
-/** Yuma — Riwayat transaksi Praktikan (Sprint 4: S4-Y04). */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+/**
+ * Yuma — PaymentHistoryScreen (Sprint 4 — S4-Y04)
+ * Riwayat transaksi pembayaran Midtrans Sandbox untuk Praktikan.
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '@/components/AppHeader';
-import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
-import { useApp } from '@/context/AppContext';
+import { PaymentToneBadge } from '@/components/PaymentToneBadge';
+import { ResponsiveContainer } from '@/components/ResponsiveContainer';
 import {
-  formatPaymentDate,
-  formatPaymentRupiah,
-  getPaymentStatus,
-  listStudentPaymentHistory,
-} from '@/services/paymentClientService';
-import type { PaymentAttemptRecord, PaymentStatus } from '@/types/payment';
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SHADOWS,
+  APP_SPACING,
+  type ThemeColors,
+} from '@/constants/theme';
+import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
+import { useStudentPayments } from '@/hooks/useStudentPayments';
 import type { NavigationProp } from '@/navigation/navigationTypes';
-import { APP_COLORS, APP_FONTS, APP_RADIUS, APP_SPACING } from '@/constants/theme';
+import { openMidtransCheckoutUrl } from '@/services/paymentClientService';
+import {
+  filterPaymentsByStatus,
+  formatIdrCurrency,
+  getPaymentStatusMeta,
+  type PaymentFilterOption,
+  type StudentPaymentAttemptItem,
+} from '@/services/paymentUiCore';
 
-interface Props { navigation: NavigationProp; }
-type Filter = 'all' | PaymentStatus;
+interface PaymentHistoryScreenProps {
+  navigation: NavigationProp;
+}
 
-const META: Record<PaymentStatus, { label: string; color: string; bg: string }> = {
-  pending: { label: 'Menunggu', color: APP_COLORS.warning, bg: APP_COLORS.notOpenedSoft },
-  success: { label: 'Berhasil', color: APP_COLORS.opened, bg: APP_COLORS.openedSoft },
-  failed: { label: 'Gagal', color: APP_COLORS.dangerText, bg: APP_COLORS.dangerSoft },
-};
+const FILTER_OPTIONS: readonly { key: PaymentFilterOption; label: string }[] = [
+  { key: 'ALL', label: 'Semua' },
+  { key: 'pending', label: 'Menunggu' },
+  { key: 'success', label: 'Berhasil' },
+  { key: 'failed', label: 'Gagal' },
+];
 
-export const PaymentHistoryScreen: React.FC<Props> = ({ navigation }) => {
+export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({
+  navigation,
+}) => {
   const { activeUser } = useApp();
-  const [payments, setPayments] = useState<PaymentAttemptRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const {
+    payments,
+    loading,
+    error,
+    refreshingPaymentId,
+    refreshPaymentStatus,
+  } = useStudentPayments(activeUser.id);
 
-  const load = useCallback(async (refreshPending = false) => {
-    setLoading(true);
-    setError(null);
-    try {
-      let items = await listStudentPaymentHistory();
-      if (refreshPending) {
-        const pending = items.filter((item) => item.status === 'pending');
-        await Promise.allSettled(pending.map((item) => getPaymentStatus(item.id, true)));
-        items = await listStudentPaymentHistory();
-      }
-      setPayments(items);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Riwayat pembayaran gagal dimuat.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const [selectedFilter, setSelectedFilter] =
+    useState<PaymentFilterOption>('ALL');
+  const [statusBanner, setStatusBanner] = useState<{
+    tone: 'info' | 'success' | 'error';
+    message: string;
+  } | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void load(false);
-    }, 0);
+  const pendingReturnPaymentIdRef = useRef<string | null>(null);
 
-    return () => clearTimeout(timer);
-  }, [activeUser.id, load]);
-
-  const filtered = useMemo(
-    () => payments.filter((item) => filter === 'all' || item.status === filter),
-    [payments, filter],
+  const filteredPayments = useMemo(
+    () => filterPaymentsByStatus(payments, selectedFilter),
+    [payments, selectedFilter],
   );
 
-  const refresh = () => {
-    if (refreshing) return;
-    setRefreshing(true);
-    void load(true);
+  const handleRefreshAttempt = useCallback(
+    async (paymentId: string, silentIfPending = false) => {
+      try {
+        const res = await refreshPaymentStatus(paymentId, true);
+        if (res.status === 'success') {
+          setStatusBanner({
+            tone: 'success',
+            message: `Pembayaran ${res.orderId} telah terkonfirmasi berhasil.`,
+          });
+        } else if (res.status === 'failed') {
+          setStatusBanner({
+            tone: 'error',
+            message: `Transaksi ${res.orderId} gagal atau kedaluwarsa. Anda dapat membayar ulang dari Detail Tagihan.`,
+          });
+        } else if (!silentIfPending) {
+          setStatusBanner({
+            tone: 'info',
+            message: `Transaksi ${res.orderId} masih menunggu penyelesaian di Midtrans Sandbox.`,
+          });
+        }
+      } catch (err) {
+        if (!silentIfPending) {
+          setStatusBanner({
+            tone: 'error',
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Gagal memeriksa status transaksi.',
+          });
+        }
+      }
+    },
+    [refreshPaymentStatus],
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && pendingReturnPaymentIdRef.current) {
+        const paymentIdToSync = pendingReturnPaymentIdRef.current;
+        pendingReturnPaymentIdRef.current = null;
+        void handleRefreshAttempt(paymentIdToSync, true);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [handleRefreshAttempt]);
+
+  const handleContinuePayment = useCallback(
+    async (item: StudentPaymentAttemptItem) => {
+      if (!item.redirectUrl) return;
+      setStatusBanner(null);
+      try {
+        pendingReturnPaymentIdRef.current = item.id;
+        await openMidtransCheckoutUrl(item.redirectUrl);
+        if (pendingReturnPaymentIdRef.current) {
+          const syncId = pendingReturnPaymentIdRef.current;
+          pendingReturnPaymentIdRef.current = null;
+          await handleRefreshAttempt(syncId, true);
+        }
+      } catch (err) {
+        pendingReturnPaymentIdRef.current = null;
+        setStatusBanner({
+          tone: 'error',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Gagal membuka halaman pembayaran Midtrans.',
+        });
+      }
+    },
+    [handleRefreshAttempt],
+  );
+
+  const renderPaymentCard = (item: StudentPaymentAttemptItem, index: number) => {
+    const meta = getPaymentStatusMeta(item.status, item.gatewayStatus);
+    const isRefreshing = refreshingPaymentId === item.id;
+
+    return (
+      <View
+        key={item.id}
+        style={[
+          styles.paymentCard,
+          index % 2 === 1 && styles.paymentCardTint,
+          APP_SHADOWS.card,
+        ]}
+      >
+        <View style={styles.cardTopRow}>
+          <View style={styles.cardTitleBlock}>
+            <Text style={styles.courseTitle} numberOfLines={2}>
+              {item.courseName || 'Pembayaran Denda Praktikum'}
+            </Text>
+            <Text style={styles.orderIdText} numberOfLines={1}>
+              Order: {item.orderId || item.id}
+            </Text>
+          </View>
+          <PaymentToneBadge label={meta.label} tone={meta.tone} />
+        </View>
+
+        <View style={styles.metaRow}>
+          <Ionicons
+            name="calendar-outline"
+            size={14}
+            color={colors.textSecondary}
+          />
+          <Text style={styles.metaText}>
+            {item.paidAt || item.createdAt || '-'}
+            {item.gatewayStatus ? ` · Status Midtrans: ${item.gatewayStatus}` : ''}
+          </Text>
+        </View>
+
+        <Text style={styles.hintText}>{meta.hint}</Text>
+
+        <View style={styles.cardFooter}>
+          <View>
+            <Text style={styles.amountCaption}>Nominal</Text>
+            <Text style={styles.amountValue}>
+              {formatIdrCurrency(item.amount)}
+            </Text>
+          </View>
+
+          <View style={styles.actionsRow}>
+            {item.status === 'pending' && item.redirectUrl ? (
+              <Pressable
+                onPress={() => void handleContinuePayment(item)}
+                style={styles.primaryChipBtn}
+              >
+                <Text style={styles.primaryChipBtnText}>Lanjutkan</Text>
+              </Pressable>
+            ) : null}
+
+            {item.status === 'pending' ? (
+              <Pressable
+                onPress={() => void handleRefreshAttempt(item.id, false)}
+                disabled={isRefreshing}
+                style={styles.secondaryChipBtn}
+              >
+                <Text style={styles.secondaryChipBtnText}>
+                  {isRefreshing ? 'Memeriksa...' : 'Cek Status'}
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {item.fineId ? (
+              <Pressable
+                onPress={() =>
+                  navigation.navigate('FineDetail', { fineId: item.fineId })
+                }
+                style={styles.secondaryChipBtn}
+              >
+                <Text style={styles.secondaryChipBtnText}>Detail</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    );
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <AppHeader title="Riwayat Pembayaran" subtitle={`${payments.length} transaksi tercatat`} onBack={() => navigation.goBack()} onNotificationPress={() => navigation.navigate('Notifications')} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.headerRow}>
-          <Text style={styles.heading}>Semua transaksi</Text>
-          <Pressable onPress={refresh} disabled={refreshing} style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}>
-            {refreshing ? <ActivityIndicator size="small" color={APP_COLORS.primary} /> : <Ionicons name="refresh-outline" size={17} color={APP_COLORS.primary} />}
-            <Text style={styles.refreshText}>Perbarui</Text>
-          </Pressable>
-        </View>
-        <View style={styles.filterRow}>
-          {(['all', 'pending', 'success', 'failed'] as const).map((value) => {
-            const selected = filter === value;
-            const label = value === 'all' ? 'Semua' : META[value].label;
-            return <Pressable key={value} onPress={() => setFilter(value)} style={[styles.filterChip, selected && styles.filterChipActive]}><Text style={[styles.filterText, selected && styles.filterTextActive]}>{label}</Text></Pressable>;
+    <ResponsiveContainer>
+      <AppHeader
+        title="Riwayat Pembayaran"
+        subtitle="Transaksi Midtrans Sandbox"
+        onBack={() => navigation.goBack()}
+        onNotificationPress={() => navigation.navigate('Notifications')}
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {FILTER_OPTIONS.map((option) => {
+            const active = selectedFilter === option.key;
+            return (
+              <Pressable
+                key={option.key}
+                onPress={() => setSelectedFilter(option.key)}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    active && styles.filterChipTextActive,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
           })}
-        </View>
+        </ScrollView>
+
+        {statusBanner ? (
+          <View
+            style={[
+              styles.banner,
+              statusBanner.tone === 'success'
+                ? styles.bannerSuccess
+                : statusBanner.tone === 'error'
+                  ? styles.bannerError
+                  : styles.bannerInfo,
+            ]}
+          >
+            <Text
+              style={[
+                styles.bannerText,
+                statusBanner.tone === 'success'
+                  ? styles.bannerSuccessText
+                  : statusBanner.tone === 'error'
+                    ? styles.bannerErrorText
+                    : styles.bannerInfoText,
+              ]}
+            >
+              {statusBanner.message}
+            </Text>
+          </View>
+        ) : null}
 
         {loading ? (
-          <View style={styles.state}><ActivityIndicator size="large" color={APP_COLORS.primary} /><Text style={styles.stateText}>Memuat riwayat transaksi...</Text></View>
+          <View style={styles.stateBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.loadingText}>Memuat riwayat pembayaran...</Text>
+          </View>
         ) : error ? (
-          <EmptyState icon="alert-circle-outline" title="Riwayat Gagal Dimuat" description={error} actionTitle="Coba Lagi" onActionPress={() => void load(true)} />
-        ) : filtered.length === 0 ? (
-          <EmptyState icon="receipt-outline" title="Belum Ada Transaksi" description={filter === 'all' ? 'Transaksi pembayaran akan muncul setelah Anda memulai pembayaran tagihan.' : 'Tidak ada transaksi dengan status ini.'} actionTitle="Lihat Tagihan" onActionPress={() => navigation.navigate('FineList')} />
+          <View style={[styles.banner, styles.bannerError]}>
+            <Text style={styles.bannerErrorText}>{error}</Text>
+          </View>
+        ) : filteredPayments.length === 0 ? (
+          <View style={styles.stateBox}>
+            <EmptyState
+              icon="receipt-outline"
+              title={
+                selectedFilter === 'ALL'
+                  ? 'Belum Ada Riwayat Pembayaran'
+                  : 'Tidak Ada Transaksi pada Filter Ini'
+              }
+              description={
+                selectedFilter === 'ALL'
+                  ? 'Transaksi pembayaran denda melalui Midtrans Sandbox akan tercatat di sini.'
+                  : 'Pilih filter lain atau periksa daftar tagihan denda.'
+              }
+              actionTitle={
+                selectedFilter === 'ALL' ? 'Lihat Tagihan Denda' : 'Tampilkan Semua'
+              }
+              onActionPress={() =>
+                selectedFilter === 'ALL'
+                  ? navigation.navigate('FineList')
+                  : setSelectedFilter('ALL')
+              }
+            />
+          </View>
         ) : (
-          <View style={styles.list}>
-            {filtered.map((item) => {
-              const meta = META[item.status];
-              return (
-                <Pressable key={item.id} onPress={() => navigation.navigate('FineDetail', { fineId: item.fineId })} style={({ pressed }) => [styles.paymentCard, pressed && styles.pressed]}>
-                  <View style={styles.cardTop}>
-                    <View style={styles.cardIcon}><Ionicons name="card-outline" size={18} color={APP_COLORS.primary} /></View>
-                    <View style={styles.cardTitleBox}><Text style={styles.cardTitle} numberOfLines={1}>{item.courseName || 'Pembayaran Praktikum'}</Text><Text style={styles.cardSub} numberOfLines={1}>{item.className || 'Sesi praktikum'} · {item.laboratoryName || 'Laboratorium'}</Text></View>
-                    <View style={[styles.statusPill, { backgroundColor: meta.bg }]}><Text style={[styles.statusText, { color: meta.color }]}>{meta.label}</Text></View>
-                  </View>
-                  <View style={styles.cardBottom}>
-                    <View><Text style={styles.amount}>{formatPaymentRupiah(item.amount)}</Text><Text style={styles.date}>{formatPaymentDate(item.paidAt || item.createdAt)}</Text></View>
-                    <Ionicons name="chevron-forward" size={18} color={APP_COLORS.textMuted} />
-                  </View>
-                  {item.requiresAction || item.reconciliationRequired ? <Text style={styles.actionNote}>Transaksi memerlukan pemeriksaan lanjutan. Status belum dianggap lunas.</Text> : null}
-                </Pressable>
-              );
-            })}
+          <View style={styles.listColumn}>
+            {filteredPayments.map((item, idx) => renderPaymentCard(item, idx))}
           </View>
         )}
       </ScrollView>
-      <BottomNavigation role="student" activeTab="StudentHome" onTabChange={(tab) => navigation.navigate(tab)} />
-    </SafeAreaView>
+    </ResponsiveContainer>
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: APP_COLORS.background },
-  content: { paddingHorizontal: APP_SPACING.lg, paddingTop: APP_SPACING.md, paddingBottom: APP_SPACING.xxl, gap: APP_SPACING.md },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { fontFamily: APP_FONTS.bold, color: APP_COLORS.inkPrimary, fontSize: 15 },
-  refreshButton: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: APP_RADIUS.pill, backgroundColor: APP_COLORS.softBlue },
-  refreshText: { fontFamily: APP_FONTS.semiBold, color: APP_COLORS.primary, fontSize: 11 },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  filterChip: { borderRadius: APP_RADIUS.pill, borderWidth: 1, borderColor: APP_COLORS.border, backgroundColor: APP_COLORS.white, paddingHorizontal: 12, paddingVertical: 8 },
-  filterChipActive: { backgroundColor: APP_COLORS.primary, borderColor: APP_COLORS.primary },
-  filterText: { fontFamily: APP_FONTS.semiBold, color: APP_COLORS.textSecondary, fontSize: 11 },
-  filterTextActive: { color: APP_COLORS.white },
-  list: { gap: APP_SPACING.sm },
-  paymentCard: { backgroundColor: APP_COLORS.white, borderRadius: APP_RADIUS.card, borderWidth: 1, borderColor: APP_COLORS.border, padding: APP_SPACING.md, gap: 10 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  cardIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: APP_COLORS.softBlue, alignItems: 'center', justifyContent: 'center' },
-  cardTitleBox: { flex: 1 },
-  cardTitle: { fontFamily: APP_FONTS.bold, color: APP_COLORS.inkPrimary, fontSize: 13 },
-  cardSub: { fontFamily: APP_FONTS.regular, color: APP_COLORS.textSecondary, fontSize: 10, marginTop: 3 },
-  statusPill: { borderRadius: APP_RADIUS.pill, paddingHorizontal: 8, paddingVertical: 5 },
-  statusText: { fontFamily: APP_FONTS.bold, fontSize: 9 },
-  cardBottom: { borderTopWidth: 1, borderTopColor: APP_COLORS.border, paddingTop: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  amount: { fontFamily: APP_FONTS.bold, color: APP_COLORS.inkPrimary, fontSize: 15 },
-  date: { fontFamily: APP_FONTS.regular, color: APP_COLORS.textMuted, fontSize: 10, marginTop: 3 },
-  actionNote: { fontFamily: APP_FONTS.medium, color: APP_COLORS.warning, fontSize: 10, lineHeight: 15 },
-  state: { paddingVertical: 36, alignItems: 'center', gap: 10 },
-  stateText: { fontFamily: APP_FONTS.medium, color: APP_COLORS.textSecondary, fontSize: 12 },
-  pressed: { opacity: 0.78 },
-});
-
-export default PaymentHistoryScreen;
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    filterRow: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    filterChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    filterChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    filterChipTextActive: {
+      color: colors.white,
+    },
+    banner: {
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      padding: APP_SPACING.md,
+    },
+    bannerSuccess: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.openedBorder,
+    },
+    bannerError: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.dangerBorder,
+    },
+    bannerInfo: {
+      backgroundColor: colors.infoSoft,
+      borderColor: colors.infoBorder,
+    },
+    bannerText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+    bannerSuccessText: {
+      color: colors.opened,
+    },
+    bannerErrorText: {
+      color: colors.dangerText,
+    },
+    bannerInfoText: {
+      color: colors.info,
+    },
+    stateBox: {
+      paddingVertical: APP_SPACING.xl,
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    listColumn: {
+      gap: APP_SPACING.md,
+    },
+    paymentCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    paymentCardTint: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    cardTopRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    cardTitleBlock: {
+      flex: 1,
+      gap: 2,
+    },
+    courseTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+    },
+    orderIdText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 2,
+    },
+    metaText: {
+      flex: 1,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    hintText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    cardFooter: {
+      marginTop: 6,
+      paddingTop: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      flexWrap: 'wrap',
+    },
+    amountCaption: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    amountValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    actionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      flexWrap: 'wrap',
+    },
+    primaryChipBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.sm,
+      backgroundColor: colors.primary,
+    },
+    primaryChipBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.white,
+    },
+    secondaryChipBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.sm,
+      backgroundColor: colors.softBlue,
+    },
+    secondaryChipBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+  });

@@ -14,9 +14,13 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useStudentLeaveForSchedule } from '@/hooks/useRealtimeLeaveRequests';
 import { useStudentFeedback } from '@/hooks/useRealtimeFeedback';
+import { useHasUnreadNotifications } from '@/hooks/useNotificationsFeed';
+import { useStudentFines } from '@/hooks/useStudentFines';
+import { formatIdrCurrency } from '@/services/paymentUiCore';
 import {
   subscribeToStudentAttendanceForSchedule,
 } from '@/services/attendanceService';
@@ -26,6 +30,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { CustomButton } from '@/components/CustomButton';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
+import { CalendarOutlineIcon } from '@/components/CalendarOutlineIcon';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
   formatNextPracticumLabel,
@@ -33,11 +38,12 @@ import {
   partitionHomeSchedules,
 } from '@/utils/scheduleDateUtils';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
   APP_SHADOWS,
+  withHexAlpha,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface StudentHomeScreenProps {
@@ -52,8 +58,12 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
     activeScheduleId,
     setActiveScheduleId,
   } = useApp();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { schedules, loading: schedulesLoading, error: schedulesError } =
     useFirestoreSchedules(activeUser.id, 'student');
+  const hasUnreadNotifications = useHasUnreadNotifications();
+  const { summary: finesSummary } = useStudentFines(activeUser?.id);
 
   const {
     todayKey,
@@ -194,9 +204,9 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         <Ionicons
           name="notifications-outline"
           size={20}
-          color={APP_COLORS.inkPrimary}
+          color={colors.inkPrimary}
         />
-        <View style={styles.notifDot} />
+        {hasUnreadNotifications ? <View style={styles.notifDot} /> : null}
       </Pressable>
     </View>
   );
@@ -208,7 +218,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         <View style={styles.loadingScreen}>
           {renderTopBar()}
           <View style={styles.centeredState}>
-            <ActivityIndicator size="large" color={APP_COLORS.primary} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.emptyTitle}>Memuat jadwal...</Text>
           </View>
         </View>
@@ -227,20 +237,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         <StatusBar style="dark" />
         <View style={styles.loadingScreen}>
           {renderTopBar()}
-          <Pressable
-            onPress={() => navigation.navigate('FineList')}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.paymentShortcut, pressed && styles.pressed]}
-          >
-            <View style={styles.paymentShortcutIcon}>
-              <Ionicons name="wallet-outline" size={19} color={APP_COLORS.primary} />
-            </View>
-            <View style={styles.paymentShortcutText}>
-              <Text style={styles.paymentShortcutTitle}>Tagihan & Pembayaran</Text>
-              <Text style={styles.paymentShortcutSub}>Lihat denda dan riwayat transaksi</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={APP_COLORS.textMuted} />
-          </Pressable>
           <View style={styles.centeredState}>
             <EmptyState
               icon="calendar-outline"
@@ -274,22 +270,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
         showsVerticalScrollIndicator={false}>
         {renderTopBar()}
 
-        <Pressable
-          onPress={() => navigation.navigate('FineList')}
-          accessibilityRole="button"
-          accessibilityLabel="Buka tagihan dan pembayaran"
-          style={({ pressed }) => [styles.paymentShortcut, pressed && styles.pressed]}
-        >
-          <View style={styles.paymentShortcutIcon}>
-            <Ionicons name="wallet-outline" size={19} color={APP_COLORS.primary} />
-          </View>
-          <View style={styles.paymentShortcutText}>
-            <Text style={styles.paymentShortcutTitle}>Tagihan & Pembayaran</Text>
-            <Text style={styles.paymentShortcutSub}>Lihat denda dan riwayat transaksi</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={APP_COLORS.textMuted} />
-        </Pressable>
-
         {/* Seksi 1: Jadwal Hari Ini */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleGroup}>
@@ -307,12 +287,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
               styles.calendarLinkPill,
               pressed && styles.pressed,
             ]}>
-            <Ionicons
-              name="calendar-outline"
-              size={15}
-              color={APP_COLORS.primary}
-            />
-            <Text style={styles.linkActionText}>Kalender</Text>
+            <CalendarOutlineIcon size={20} color={colors.inkPrimary} />
           </Pressable>
         </View>
 
@@ -381,7 +356,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                   <Ionicons
                     name="time-outline"
                     size={14}
-                    color={APP_COLORS.heroTextMuted}
+                    color={colors.heroTextMuted}
                   />
                   <Text style={styles.heroMetaText}>
                     {currentTodaySchedule.time} · {currentTodaySchedule.room}
@@ -398,7 +373,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                     <Ionicons
                       name="checkmark-circle"
                       size={18}
-                      color={APP_COLORS.opened}
+                      color={colors.opened}
                     />
                     <Text style={styles.statusBoxPresentText}>
                       Hadir · {studentRecord?.timestamp}
@@ -409,7 +384,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                     <Ionicons
                       name="document-text"
                       size={18}
-                      color={APP_COLORS.warning}
+                      color={colors.warning}
                     />
                     <Text style={styles.statusBoxExcusedText}>
                       Izin Disetujui · {studentRecord?.date}
@@ -424,7 +399,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                       <Ionicons
                         name="checkmark-circle-outline"
                         size={18}
-                        color={APP_COLORS.tetsuKon}
+                        color={colors.accentInk}
                       />
                     }
                     onPress={handleAttendancePress}
@@ -434,7 +409,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                     <Ionicons
                       name="lock-closed-outline"
                       size={15}
-                      color={APP_COLORS.heroTextMuted}
+                      color={colors.heroTextMuted}
                     />
                     <Text style={styles.heroDisabledText}>
                       {currentTodaySchedule.status === 'BELUM_DIBUKA'
@@ -456,7 +431,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                     <Ionicons
                       name="document-text-outline"
                       size={17}
-                      color={APP_COLORS.white}
+                      color={colors.white}
                     />
                     <Text style={styles.heroLeaveBtnText}>
                       {leaveButtonLabel}
@@ -477,7 +452,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                       <Ionicons
                         name="checkmark-done-outline"
                         size={17}
-                        color={APP_COLORS.durantaYellow}
+                        color={colors.durantaYellow}
                       />
                       <Text style={styles.heroLeaveBtnText}>
                         Lihat Pesan & Kesan
@@ -492,7 +467,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                         <Ionicons
                           name="chatbubbles-outline"
                           size={17}
-                          color={APP_COLORS.tetsuKon}
+                          color={colors.accentInk}
                         />
                       }
                       onPress={() => setFeedbackPopupVisible(true)}
@@ -507,7 +482,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
               <Ionicons
                 name="sunny-outline"
                 size={22}
-                color={APP_COLORS.primary}
+                color={colors.primary}
               />
             </View>
             <Text style={styles.todayEmptyTitle}>
@@ -519,6 +494,38 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
             </Text>
           </View>
         )}
+
+        {finesSummary.unpaidCount > 0 ? (
+          <Pressable
+            onPress={() => navigation.navigate('FineList')}
+            accessibilityRole="button"
+            accessibilityLabel="Lihat tagihan denda belum dibayar"
+            style={({ pressed }) => [
+              styles.unpaidFineBanner,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.unpaidFineIconBox}>
+              <Ionicons
+                name="receipt-outline"
+                size={18}
+                color={colors.notOpened}
+              />
+            </View>
+            <View style={styles.unpaidFineTextCol}>
+              <Text style={styles.unpaidFineTitle}>
+                {finesSummary.unpaidCount} Tagihan Denda Aktif
+              </Text>
+              <Text style={styles.unpaidFineSub} numberOfLines={1}>
+                Total {formatIdrCurrency(finesSummary.totalUnpaidAmount)} · Ketuk untuk bayar
+              </Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.notOpened}
+            />
+          </Pressable>
+        ) : null}
 
         <View style={styles.sectionDivider} />
 
@@ -551,7 +558,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                 <Ionicons
                   name="calendar-outline"
                   size={15}
-                  color={APP_COLORS.tetsuKon}
+                  color={colors.inkPrimary}
                 />
               }
               onPress={() => navigation.navigate('ScheduleList')}
@@ -559,7 +566,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
           </View>
         ) : (
           <View style={styles.scheduleList}>
-            {nextDaySchedules.map((item, idx) => (
+            {nextDaySchedules.map((item) => (
               <Pressable
                 key={item.id}
                 onPress={() => {
@@ -568,7 +575,6 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                 }}
                 style={({ pressed }) => [
                   styles.scheduleCard,
-                  idx % 2 === 1 && styles.scheduleCardTint,
                   pressed && styles.pressed,
                 ]}>
                 <View style={styles.scheduleRowTop}>
@@ -593,7 +599,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                       <Ionicons
                         name="arrow-forward"
                         size={14}
-                        color={APP_COLORS.inkPrimary}
+                        color={colors.inkPrimary}
                       />
                     </View>
                   </View>
@@ -654,7 +660,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
                 name={feedbackModal.success ? 'checkmark-circle' : 'alert-circle'}
                 size={36}
                 color={
-                  feedbackModal.success ? APP_COLORS.opened : APP_COLORS.danger
+                  feedbackModal.success ? colors.opened : colors.danger
                 }
               />
             </View>
@@ -666,7 +672,7 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
             </Text>
             {feedbackModal.timestamp ? (
               <View style={styles.modalTimeBox}>
-                <Ionicons name="time-outline" size={15} color={APP_COLORS.primary} />
+                <Ionicons name="time-outline" size={15} color={colors.primary} />
                 <Text style={styles.modalTimeText}>
                   {feedbackModal.timestamp}
                 </Text>
@@ -693,541 +699,543 @@ export const StudentHomeScreen: React.FC<StudentHomeScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  paymentShortcut: {
-    minHeight: 62,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: 10,
-    marginBottom: APP_SPACING.md,
-  },
-  paymentShortcutIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  paymentShortcutText: { flex: 1 },
-  paymentShortcutTitle: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 13,
-  },
-  paymentShortcutSub: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.textSecondary,
-    fontSize: 10,
-    marginTop: 3,
-  },
-  loadingScreen: {
-    flex: 1,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.sm,
-  },
-  centeredState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: APP_SPACING.md,
-  },
-  emptyTitle: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.sm,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.lg,
-  },
-  identityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: APP_SPACING.sm,
-  },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: APP_SPACING.md,
-  },
-  avatarInitials: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.tetsuKon,
-  },
-  identityTextGroup: {
-    flex: 1,
-  },
-  userName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    lineHeight: 22,
-    color: APP_COLORS.inkPrimary,
-  },
-  userRole: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: APP_COLORS.textSecondary,
-  },
-  notifButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  notifDot: {
-    position: 'absolute',
-    top: 11,
-    right: 11,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: APP_COLORS.danger,
-    borderWidth: 1.5,
-    borderColor: APP_COLORS.white,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.md,
-  },
-  sectionTitleGroup: {
-    flex: 1,
-  },
-  screenTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 22,
-    lineHeight: 28,
-    color: APP_COLORS.inkPrimary,
-    letterSpacing: -0.3,
-  },
-  sectionDateSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  sectionHeading: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 17,
-    lineHeight: 22,
-    color: APP_COLORS.inkPrimary,
-  },
-  calendarLinkPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  linkActionText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-  },
-  nextDateBadge: {
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: APP_RADIUS.pill,
-  },
-  nextDateBadgeText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  scheduleTabsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: APP_SPACING.md,
-  },
-  scheduleChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    minWidth: 148,
-  },
-  scheduleChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  scheduleChipTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  scheduleChipTitleActive: {
-    color: APP_COLORS.white,
-  },
-  scheduleChipSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  scheduleChipSubActive: {
-    color: APP_COLORS.nordicBreeze,
-  },
-  heroCard: {
-    backgroundColor: APP_COLORS.intergalactic,
-    borderRadius: APP_RADIUS.hero,
-    padding: APP_SPACING.xl,
-    marginBottom: APP_SPACING.md,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.md,
-  },
-  heroClassPill: {
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  heroClassText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.white,
-  },
-  heroCourseTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: APP_COLORS.durantaYellow,
-    marginBottom: 6,
-  },
-  heroMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  heroMetaText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.heroTextMuted,
-    flex: 1,
-  },
-  heroDivider: {
-    height: 1,
-    backgroundColor: APP_COLORS.heroBorderSoft,
-    marginVertical: APP_SPACING.md,
-  },
-  heroActionColumn: {
-    gap: 10,
-  },
-  heroLeaveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 46,
-    paddingHorizontal: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    borderWidth: 1,
-    borderColor: APP_COLORS.heroBorderSoft,
-  },
-  heroLeaveBtnText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.white,
-  },
-  statusBoxPresent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: APP_COLORS.openedSoft,
-    borderRadius: APP_RADIUS.md,
-    minHeight: 46,
-    paddingHorizontal: APP_SPACING.md,
-  },
-  statusBoxPresentText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.opened,
-  },
-  statusBoxExcused: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: APP_COLORS.warningBg,
-    borderRadius: APP_RADIUS.md,
-    minHeight: 46,
-    paddingHorizontal: APP_SPACING.md,
-  },
-  statusBoxExcusedText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.warning,
-  },
-  heroDisabledPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: APP_COLORS.heroSurfaceSoft,
-    borderRadius: APP_RADIUS.md,
-    minHeight: 46,
-    paddingHorizontal: APP_SPACING.md,
-  },
-  heroDisabledText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.heroTextMuted,
-  },
-  todayEmptyCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.xl,
-    alignItems: 'center',
-  },
-  emptyIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.sm,
-  },
-  todayEmptyTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  todayEmptyDesc: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  nextEmptyCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  nextEmptyTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    textAlign: 'center',
-  },
-  nextEmptyDesc: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  sectionDivider: {
-    height: 1,
-    backgroundColor: APP_COLORS.border,
-    marginVertical: APP_SPACING.lg,
-  },
-  scheduleList: {
-    gap: APP_SPACING.sm,
-  },
-  scheduleCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    padding: APP_SPACING.lg,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  scheduleCardTint: {
-    backgroundColor: APP_COLORS.nordicBreeze,
-    borderColor: APP_COLORS.nordicBreeze,
-  },
-  scheduleRowTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.sm,
-  },
-  courseInfoCol: {
-    flex: 1,
-  },
-  courseNameText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 2,
-  },
-  courseMetaText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  scheduleFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tapHint: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textMuted,
-  },
-  footerRightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  timePill: {
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: APP_RADIUS.pill,
-  },
-  timePillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.inkPrimary,
-  },
-  cardArrowCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  feedbackPopupOverlay: {
-    flex: 1,
-    backgroundColor: APP_COLORS.scrim,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: APP_SPACING.lg,
-  },
-  feedbackPopupBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  },
-  feedbackPopupContainer: {
-    width: '100%',
-    maxWidth: 400,
-    zIndex: 1,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: APP_COLORS.scrim,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: APP_SPACING.xl,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.modal,
-    padding: APP_SPACING.xl,
-    alignItems: 'center',
-  },
-  feedbackIconBox: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: APP_SPACING.md,
-  },
-  feedbackSuccessBox: {
-    backgroundColor: APP_COLORS.openedSoft,
-  },
-  feedbackErrorBox: {
-    backgroundColor: APP_COLORS.dangerSoft,
-  },
-  modalFeedbackTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 6,
-  },
-  modalFeedbackMessage: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 19,
-    marginBottom: APP_SPACING.md,
-  },
-  modalTimeBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: APP_COLORS.softBlue,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: APP_RADIUS.sm,
-    marginBottom: APP_SPACING.lg,
-  },
-  modalTimeText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    loadingScreen: {
+      flex: 1,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.sm,
+    },
+    centeredState: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: APP_SPACING.md,
+    },
+    emptyTitle: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.sm,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.lg,
+    },
+    identityRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      marginRight: APP_SPACING.sm,
+    },
+    avatarCircle: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.secondaryAccent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: APP_SPACING.md,
+    },
+    avatarInitials: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.secondaryAccentInk,
+    },
+    identityTextGroup: {
+      flex: 1,
+    },
+    userName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      lineHeight: 22,
+      color: colors.inkPrimary,
+    },
+    userRole: {
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
+      lineHeight: 16,
+      color: colors.textSecondary,
+    },
+    notifButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    notifDot: {
+      position: 'absolute',
+      top: 11,
+      right: 11,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.danger,
+      borderWidth: 1.5,
+      borderColor: colors.white,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.md,
+    },
+    sectionTitleGroup: {
+      flex: 1,
+    },
+    screenTitle: {
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 22,
+      lineHeight: 28,
+      color: colors.inkPrimary,
+      letterSpacing: -0.3,
+    },
+    sectionDateSub: {
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    sectionHeading: {
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 17,
+      lineHeight: 22,
+      color: colors.inkPrimary,
+    },
+    calendarLinkPill: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    linkActionText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    nextDateBadge: {
+      backgroundColor: colors.accentAlt,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+    },
+    nextDateBadgeText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.accentAltInk,
+    },
+    scheduleTabsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingBottom: APP_SPACING.md,
+    },
+    scheduleChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minWidth: 148,
+    },
+    scheduleChipActive: {
+      backgroundColor: colors.primary,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    scheduleChipTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    scheduleChipTitleActive: {
+      color: colors.white,
+    },
+    scheduleChipSub: {
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 10,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    scheduleChipSubActive: {
+      color: colors.nordicBreeze,
+    },
+    heroCard: {
+      backgroundColor: colors.heroBg,
+      borderRadius: APP_RADIUS.hero,
+      padding: APP_SPACING.xl,
+      marginBottom: APP_SPACING.md,
+    },
+    heroTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: APP_SPACING.md,
+    },
+    heroClassPill: {
+      backgroundColor: colors.heroSurfaceSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    heroClassText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 11,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.white,
+    },
+    heroCourseTitle: {
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 21,
+      lineHeight: 27,
+      color: colors.accent,
+      marginBottom: 6,
+    },
+    heroMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    heroMetaText: {
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 11,
+      color: colors.heroTextMuted,
+      flex: 1,
+    },
+    heroDivider: {
+      height: 1,
+      backgroundColor: colors.heroBorderSoft,
+      marginVertical: APP_SPACING.md,
+    },
+    heroActionColumn: {
+      gap: 10,
+    },
+    heroLeaveBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 46,
+      paddingHorizontal: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.heroSurfaceSoft,
+      borderWidth: 1,
+      borderColor: colors.heroBorderSoft,
+    },
+    heroLeaveBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.white,
+    },
+    statusBoxPresent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: colors.openedSoft,
+      borderRadius: APP_RADIUS.md,
+      minHeight: 46,
+      paddingHorizontal: APP_SPACING.md,
+    },
+    statusBoxPresentText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.opened,
+    },
+    statusBoxExcused: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: colors.warningBg,
+      borderRadius: APP_RADIUS.md,
+      minHeight: 46,
+      paddingHorizontal: APP_SPACING.md,
+    },
+    statusBoxExcusedText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.warning,
+    },
+    heroDisabledPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: colors.heroSurfaceSoft,
+      borderRadius: APP_RADIUS.md,
+      minHeight: 46,
+      paddingHorizontal: APP_SPACING.md,
+    },
+    heroDisabledText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.heroTextMuted,
+    },
+    todayEmptyCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.xl,
+      alignItems: 'center',
+    },
+    emptyIconCircle: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: APP_SPACING.sm,
+    },
+    todayEmptyTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      textAlign: 'center',
+      marginBottom: 4,
+    },
+    todayEmptyDesc: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textSecondary,
+      textAlign: 'center',
+    },
+    nextEmptyCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    nextEmptyTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      textAlign: 'center',
+    },
+    nextEmptyDesc: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: 4,
+    },
+    sectionDivider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: APP_SPACING.lg,
+    },
+    scheduleList: {
+      gap: APP_SPACING.sm,
+    },
+    scheduleCard: {
+      backgroundColor: withHexAlpha(colors.neutral100, 0.78),
+      borderRadius: APP_RADIUS.card,
+      padding: APP_SPACING.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    scheduleRowTop: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.sm,
+    },
+    courseInfoCol: {
+      flex: 1,
+    },
+    courseNameText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      marginBottom: 2,
+    },
+    courseMetaText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    scheduleFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    tapHint: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+    footerRightGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    timePill: {
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+    },
+    timePillText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      color: colors.inkPrimary,
+    },
+    cardArrowCircle: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    feedbackPopupOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: APP_SPACING.lg,
+    },
+    feedbackPopupBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
+    feedbackPopupContainer: {
+      width: '100%',
+      maxWidth: 400,
+      zIndex: 1,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: APP_SPACING.xl,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.modal,
+      padding: APP_SPACING.xl,
+      alignItems: 'center',
+    },
+    feedbackIconBox: {
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: APP_SPACING.md,
+    },
+    feedbackSuccessBox: {
+      backgroundColor: colors.openedSoft,
+    },
+    feedbackErrorBox: {
+      backgroundColor: colors.dangerSoft,
+    },
+    modalFeedbackTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 18,
+      color: colors.inkPrimary,
+      marginBottom: 6,
+    },
+    modalFeedbackMessage: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: 19,
+      marginBottom: APP_SPACING.md,
+    },
+    modalTimeBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.softBlue,
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: APP_RADIUS.sm,
+      marginBottom: APP_SPACING.lg,
+    },
+    modalTimeText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    unpaidFineBanner: {
+      marginTop: APP_SPACING.md,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      backgroundColor: colors.notOpenedSoft,
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+      borderRadius: APP_RADIUS.card,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.md,
+    },
+    unpaidFineIconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: colors.white,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    unpaidFineTextCol: {
+      flex: 1,
+      gap: 2,
+    },
+    unpaidFineTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.notOpened,
+    },
+    unpaidFineSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+  });
 
 export default StudentHomeScreen;

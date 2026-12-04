@@ -6,11 +6,12 @@ import {
   INDONESIAN_DAYS_SHORT,
   INDONESIAN_MONTHS_FULL,
 } from '@/utils/scheduleDateUtils';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface InteractiveScheduleCalendarProps {
@@ -36,6 +37,9 @@ export const InteractiveScheduleCalendar: React.FC<
   onPrevMonth,
   onNextMonth,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const cells = useMemo(
     () => buildMonthCalendarGrid(displayedYear, displayedMonth),
     [displayedYear, displayedMonth],
@@ -53,7 +57,7 @@ export const InteractiveScheduleCalendar: React.FC<
 
   return (
     <View style={styles.card}>
-      {/* Header Bulan & Navigasi Panah Tanpa Background */}
+      {/* Header Bulan & Navigasi Panah Bertema */}
       <View style={styles.headerRow}>
         <Pressable
           onPress={onPrevMonth}
@@ -61,11 +65,14 @@ export const InteractiveScheduleCalendar: React.FC<
           android_ripple={{ color: 'transparent' }}
           accessibilityRole="button"
           accessibilityLabel="Bulan sebelumnya"
-          style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.navBtn,
+            pressed && styles.navBtnPressed,
+          ]}>
           <Ionicons
             name="chevron-back"
             size={22}
-            color={APP_COLORS.inkPrimary}
+            color={colors.white}
           />
         </Pressable>
 
@@ -79,11 +86,14 @@ export const InteractiveScheduleCalendar: React.FC<
           android_ripple={{ color: 'transparent' }}
           accessibilityRole="button"
           accessibilityLabel="Bulan berikutnya"
-          style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.navBtn,
+            pressed && styles.navBtnPressed,
+          ]}>
           <Ionicons
             name="chevron-forward"
             size={22}
-            color={APP_COLORS.inkPrimary}
+            color={colors.white}
           />
         </Pressable>
       </View>
@@ -160,164 +170,176 @@ export const InteractiveScheduleCalendar: React.FC<
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.md,
-    marginBottom: APP_SPACING.lg,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: APP_SPACING.md,
-  },
-  navBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  monthTitle: {
-    flex: 1,
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-    textAlign: 'center',
-    paddingHorizontal: APP_SPACING.sm,
-  },
-  weekdayRow: {
-    flexDirection: 'row',
-    marginBottom: 4,
-  },
-  weekdayCell: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  weekdayText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  grid: {
-    gap: 2,
-  },
-  weekRow: {
-    flexDirection: 'row',
-  },
-  dayCell: {
-    flex: 1,
-    minHeight: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 2,
-  },
-  dayCircle: {
-    width: 34,
-    height: 34,
-    minWidth: 34,
-    minHeight: 34,
-    maxWidth: 34,
-    maxHeight: 34,
-    aspectRatio: 1,
-    borderRadius: 17,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayCirclePressed: {
-    backgroundColor: APP_COLORS.softBlue,
-  },
-  dayCircleToday: {
-    backgroundColor: APP_COLORS.nordicBreeze,
-    borderColor: APP_COLORS.primary,
-  },
-  dayCircleSelected: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  dayText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    lineHeight: 16,
-    textAlign: 'center',
-    includeFontPadding: false,
-    color: APP_COLORS.inkPrimary,
-  },
-  dayTextOutside: {
-    fontFamily: APP_FONTS.regular,
-    color: APP_COLORS.neutral400,
-  },
-  dayTextToday: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.tetsuKon,
-  },
-  dayTextSelected: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.white,
-  },
-  dotSlot: {
-    height: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  scheduleDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: APP_COLORS.primary,
-  },
-  scheduleDotMuted: {
-    backgroundColor: APP_COLORS.lightBlue,
-  },
-  scheduleDotSelected: {
-    backgroundColor: APP_COLORS.durantaYellow,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: APP_SPACING.md,
-    marginTop: APP_SPACING.sm,
-    paddingTop: APP_SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendDotActive: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: APP_COLORS.primary,
-  },
-  legendTodaySwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    borderWidth: 1,
-    borderColor: APP_COLORS.primary,
-  },
-  legendText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-  },
-  pressed: {
-    opacity: 0.72,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+      paddingBottom: APP_SPACING.md,
+      marginBottom: APP_SPACING.lg,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.primary,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: 10,
+      marginBottom: APP_SPACING.md,
+    },
+    navBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'transparent',
+    },
+    navBtnPressed: {
+      backgroundColor: colors.heroSurfaceSoft,
+      opacity: 0.85,
+    },
+    monthTitle: {
+      flex: 1,
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.white,
+      textAlign: 'center',
+      paddingHorizontal: APP_SPACING.sm,
+    },
+    weekdayRow: {
+      flexDirection: 'row',
+      paddingHorizontal: APP_SPACING.md,
+      marginBottom: 4,
+    },
+    weekdayCell: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 4,
+    },
+    weekdayText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.textMuted,
+    },
+    grid: {
+      paddingHorizontal: APP_SPACING.md,
+      gap: 2,
+    },
+    weekRow: {
+      flexDirection: 'row',
+    },
+    dayCell: {
+      flex: 1,
+      minHeight: 46,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 2,
+    },
+    dayCircle: {
+      width: 34,
+      height: 34,
+      minWidth: 34,
+      minHeight: 34,
+      maxWidth: 34,
+      maxHeight: 34,
+      aspectRatio: 1,
+      borderRadius: 17,
+      borderWidth: 1.5,
+      borderColor: 'transparent',
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    dayCirclePressed: {
+      backgroundColor: colors.softBlue,
+    },
+    dayCircleToday: {
+      backgroundColor: colors.nordicBreeze,
+      borderColor: colors.primary,
+    },
+    dayCircleSelected: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    dayText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 12,
+      lineHeight: 16,
+      textAlign: 'center',
+      includeFontPadding: false,
+      fontVariant: ['tabular-nums'],
+      color: colors.inkPrimary,
+    },
+    dayTextOutside: {
+      fontFamily: APP_FONTS.monoRegular,
+      color: colors.neutral400,
+    },
+    dayTextToday: {
+      fontFamily: APP_FONTS.monoBold,
+      color: colors.inkPrimary,
+    },
+    dayTextSelected: {
+      fontFamily: APP_FONTS.monoBold,
+      color: colors.white,
+    },
+    dotSlot: {
+      height: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 1,
+    },
+    scheduleDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.primary,
+    },
+    scheduleDotMuted: {
+      backgroundColor: colors.lightBlue,
+    },
+    scheduleDotSelected: {
+      backgroundColor: colors.durantaYellow,
+    },
+    legendRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: APP_SPACING.md,
+      marginTop: APP_SPACING.sm,
+      paddingTop: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    legendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    legendDotActive: {
+      width: 7,
+      height: 7,
+      borderRadius: 3.5,
+      backgroundColor: colors.primary,
+    },
+    legendTodaySwatch: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: colors.nordicBreeze,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    legendText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+  });
 
 export default InteractiveScheduleCalendar;

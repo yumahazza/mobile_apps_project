@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,10 +8,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_SHADOWS,
+  type ThemeColors,
 } from '@/constants/theme';
 import { UserRole } from '@/data/users';
 
@@ -34,6 +34,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   activeTab,
   onTabChange,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
 
   const bottomClearance = Math.max(
@@ -187,8 +189,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                   size={20}
                   color={
                     isActive
-                      ? APP_COLORS.tetsuKon
-                      : APP_COLORS.navbarInactive
+                      ? colors.accentInk
+                      : colors.navbarInactive
                   }
                 />
               </View>
@@ -210,56 +212,58 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  dockWrapper: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    backgroundColor: APP_COLORS.background,
-  },
-  floatingDock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: APP_COLORS.navbarDock,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: APP_COLORS.navbarDockBorder,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-  },
-  tabButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 50,
-    paddingVertical: 2,
-    paddingHorizontal: 4,
-  },
-  iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  iconCircleActive: {
-    backgroundColor: APP_COLORS.navbarActive,
-  },
-  tabLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    lineHeight: 14,
-    color: APP_COLORS.navbarInactive,
-    marginTop: 3,
-  },
-  activeTabLabel: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.navbarActive,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    dockWrapper: {
+      paddingHorizontal: 16,
+      paddingTop: 8,
+      backgroundColor: colors.background,
+    },
+    floatingDock: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.navbarDock,
+      borderRadius: 30,
+      borderWidth: 1,
+      borderColor: colors.navbarDockBorder,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+    },
+    tabButton: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 50,
+      paddingVertical: 2,
+      paddingHorizontal: 4,
+    },
+    iconCircle: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'transparent',
+    },
+    iconCircleActive: {
+      backgroundColor: colors.navbarActive,
+    },
+    tabLabel: {
+      fontFamily: APP_FONTS.monoRegular,
+      fontSize: 10,
+      lineHeight: 14,
+      color: colors.navbarInactive,
+      marginTop: 3,
+      letterSpacing: 0.2,
+    },
+    activeTabLabel: {
+      fontFamily: APP_FONTS.monoBold,
+      color: colors.navbarActive,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+  });
 
 export default BottomNavigation;

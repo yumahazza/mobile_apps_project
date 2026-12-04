@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppHeader } from '@/components/AppHeader';
@@ -47,10 +48,11 @@ import {
   updatePracticumSchedule,
 } from '@/services/practicumScheduleService';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  withHexAlpha,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface ScheduleScreenProps {
@@ -70,6 +72,9 @@ const emptyForm = (defaultDate?: string): ScheduleInput => ({
 });
 
 export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { activeUser, activeRole, setActiveScheduleId } = useApp();
   const { schedules, loading, error } = useFirestoreSchedules(
     activeUser.id,
@@ -405,7 +410,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
               variant="primary"
               size="sm"
               fullWidth={false}
-              leftIcon={<Ionicons name="add" size={16} color={APP_COLORS.white} />}
+              leftIcon={<Ionicons name="add" size={16} color={colors.white} />}
               onPress={openCreate}
             />
           </View>
@@ -438,7 +443,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
             <Ionicons
               name="alert-circle"
               size={16}
-              color={APP_COLORS.dangerText}
+              color={colors.dangerText}
             />
             <Text style={styles.formErrorText}>{actionError}</Text>
           </View>
@@ -446,7 +451,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
 
         {loading && (
           <View style={styles.stateBox}>
-            <ActivityIndicator color={APP_COLORS.primary} />
+            <ActivityIndicator color={colors.primary} />
             <Text style={styles.stateText}>Memuat jadwal...</Text>
           </View>
         )}
@@ -472,14 +477,10 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
         )}
 
         <View style={styles.list}>
-          {selectedDateSchedules.map((schedule, idx) => (
+          {selectedDateSchedules.map((schedule) => (
             <View
               key={schedule.id}
-              style={[
-                styles.scheduleCard,
-                idx % 3 === 1 && styles.scheduleCardTint,
-                idx % 3 === 2 && styles.scheduleCardViolet,
-              ]}>
+              style={styles.scheduleCard}>
               <Pressable
                 onPress={() => {
                   setActiveScheduleId(schedule.id);
@@ -509,7 +510,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                     <Ionicons
                       name="calendar-outline"
                       size={14}
-                      color={APP_COLORS.textSecondary}
+                      color={colors.textSecondary}
                     />
                     <Text style={styles.dateText}>{schedule.date}</Text>
                   </View>
@@ -521,7 +522,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                       <Ionicons
                         name="arrow-forward"
                         size={14}
-                        color={APP_COLORS.inkPrimary}
+                        color={colors.inkPrimary}
                       />
                     </View>
                   </View>
@@ -539,7 +540,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                     <Ionicons
                       name="create-outline"
                       size={15}
-                      color={APP_COLORS.inkPrimary}
+                      color={colors.inkPrimary}
                     />
                     <Text style={styles.editText}>Ubah</Text>
                   </Pressable>
@@ -552,7 +553,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                     <Ionicons
                       name="trash-outline"
                       size={15}
-                      color={APP_COLORS.dangerText}
+                      color={colors.dangerText}
                     />
                     <Text style={styles.deleteText}>Hapus</Text>
                   </Pressable>
@@ -593,7 +594,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                 accessibilityRole="button"
                 accessibilityLabel="Tutup"
                 style={styles.closeCircleBtn}>
-                <Ionicons name="close" size={20} color={APP_COLORS.inkPrimary} />
+                <Ionicons name="close" size={20} color={colors.inkPrimary} />
               </Pressable>
             </View>
             <ScrollView
@@ -602,7 +603,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Mata Praktikum (Master Aslab)</Text>
                 {loadingCourses ? (
-                  <ActivityIndicator color={APP_COLORS.primary} />
+                  <ActivityIndicator color={colors.primary} />
                 ) : courses.length === 0 ? (
                   <Text style={styles.labPickerEmpty}>Master mata praktikum belum tersedia. Minta Aslab membuat master course terlebih dahulu.</Text>
                 ) : (
@@ -618,7 +619,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                         </Text>
                         {form.courseId ? <Text style={styles.courseSelectMeta}>{courses.find((course) => course.id === form.courseId)?.code || form.courseId}</Text> : null}
                       </View>
-                      <Ionicons name={coursePickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={APP_COLORS.textSecondary} />
+                      <Ionicons name={coursePickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
                     </Pressable>
                     {coursePickerExpanded ? (
                       <View style={styles.courseDropdown}>
@@ -630,7 +631,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                                 <Text style={styles.courseDropdownName}>{course.name}</Text>
                                 <Text style={styles.courseSelectMeta}>{course.code || course.id}</Text>
                               </View>
-                              {selected ? <Ionicons name="checkmark-circle" size={18} color={APP_COLORS.primary} /> : null}
+                              {selected ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
                             </Pressable>
                           );
                         })}
@@ -643,7 +644,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Kelas (Master Aslab)</Text>
                 {loadingClasses ? (
-                  <ActivityIndicator color={APP_COLORS.primary} />
+                  <ActivityIndicator color={colors.primary} />
                 ) : !form.courseId ? (
                   <Text style={styles.labPickerEmpty}>Pilih mata praktikum terlebih dahulu.</Text>
                 ) : classOptions.length === 0 ? (
@@ -655,7 +656,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                         <Text style={[styles.courseSelectText, !form.classId && styles.courseSelectPlaceholder]}>{form.className || 'Pilih kelas'}</Text>
                         {form.classId ? <Text style={styles.courseSelectMeta}>{classOptions.find((item) => item.id === form.classId)?.classCode || ''}</Text> : null}
                       </View>
-                      <Ionicons name={classPickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={APP_COLORS.textSecondary} />
+                      <Ionicons name={classPickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
                     </Pressable>
                     {classPickerExpanded ? (
                       <View style={styles.courseDropdown}>
@@ -667,7 +668,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                                 <Text style={styles.courseDropdownName}>{item.name}</Text>
                                 <Text style={styles.courseSelectMeta}>{item.classCode}</Text>
                               </View>
-                              {selected ? <Ionicons name="checkmark-circle" size={18} color={APP_COLORS.primary} /> : null}
+                              {selected ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
                             </Pressable>
                           );
                         })}
@@ -684,7 +685,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                 </View>
 
                 {loadingLaboratories ? (
-                  <ActivityIndicator color={APP_COLORS.primary} />
+                  <ActivityIndicator color={colors.primary} />
                 ) : !form.courseId ? (
                   <Text style={styles.labPickerEmpty}>Pilih mata praktikum terlebih dahulu agar daftar laboratorium tersaring sesuai course.</Text>
                 ) : availableLaboratories.length === 0 ? (
@@ -733,6 +734,8 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                 value={form.room}
                 onChangeText={(value) => updateField('room', value)}
                 placeholder="Contoh: Lab Komputer 1"
+                colors={colors}
+                styles={styles}
               />
               <ScheduleDateTimePicker
                 date={form.date}
@@ -745,7 +748,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
               />
               <Text style={styles.fieldLabel}>Peserta Praktikum</Text>
               {loadingStudents ? (
-                <ActivityIndicator color={APP_COLORS.primary} />
+                <ActivityIndicator color={colors.primary} />
               ) : students.length === 0 ? (
                 <Text style={styles.stateText}>
                   Belum ada akun praktikan terdaftar.
@@ -764,7 +767,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                       <Ionicons
                         name={selected ? 'checkbox' : 'square-outline'}
                         size={20}
-                        color={selected ? APP_COLORS.primary : APP_COLORS.neutral400}
+                        color={selected ? colors.primary : colors.neutral400}
                       />
                       <View style={styles.studentChoiceCopy}>
                         <Text style={styles.studentChoiceName}>
@@ -786,7 +789,7 @@ export const ScheduleScreen: React.FC<ScheduleScreenProps> = ({ navigation }) =>
                   <Ionicons
                     name="alert-circle"
                     size={16}
-                    color={APP_COLORS.dangerText}
+                    color={colors.dangerText}
                   />
                   <Text style={styles.formErrorText}>{formError}</Text>
                 </View>
@@ -849,396 +852,429 @@ const FormField: React.FC<{
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
-}> = ({ label, value, onChangeText, placeholder }) => (
+  colors: ThemeColors;
+  styles: ReturnType<typeof createStyles>;
+}> = ({ label, value, onChangeText, placeholder, colors, styles }) => (
   <View style={styles.fieldGroup}>
     <Text style={styles.fieldLabel}>{label}</Text>
     <TextInput
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={APP_COLORS.neutral400}
+      placeholderTextColor={colors.neutral400}
       style={styles.input}
       autoCapitalize="sentences"
     />
   </View>
 );
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  content: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  assistantToolbar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.md,
-  },
-  headingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.md,
-  },
-  dayCountPill: {
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: APP_RADIUS.pill,
-  },
-  dayCountText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  heading: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-    flex: 1,
-  },
-  list: {
-    gap: APP_SPACING.sm,
-  },
-  scheduleCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  scheduleCardTint: {
-    backgroundColor: APP_COLORS.nordicBreeze,
-    borderColor: APP_COLORS.nordicBreeze,
-  },
-  scheduleCardViolet: {
-    backgroundColor: APP_COLORS.lightViolet,
-    borderColor: APP_COLORS.lightViolet,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  courseTitle: {
-    flex: 1,
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  metaText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginBottom: APP_SPACING.sm,
-  },
-  cardBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  dateText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  cardFooterRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  timeBadge: {
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  timeText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.inkPrimary,
-  },
-  arrowCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: APP_SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    paddingTop: APP_SPACING.md,
-  },
-  editButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  editText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.inkPrimary,
-    fontSize: 12,
-  },
-  deleteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.dangerSoft,
-  },
-  deleteText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.dangerText,
-    fontSize: 12,
-  },
-  stateBox: {
-    alignItems: 'center',
-    padding: APP_SPACING.xl,
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    gap: 8,
-    marginBottom: APP_SPACING.md,
-  },
-  stateText: {
-    fontFamily: APP_FONTS.medium,
-    color: APP_COLORS.textSecondary,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: APP_COLORS.scrim,
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: APP_COLORS.background,
-    padding: APP_SPACING.xl,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: APP_SPACING.md,
-  },
-  modalHeaderCopy: {
-    flex: 1,
-  },
-  modalTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 19,
-    color: APP_COLORS.inkPrimary,
-  },
-  modalSubTitle: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  closeCircleBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fieldGroup: {
-    marginBottom: 12,
-  },
-  fieldLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: 6,
-  },
-  input: {
-    fontFamily: APP_FONTS.regular,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: APP_COLORS.inkPrimary,
-    backgroundColor: APP_COLORS.white,
-    fontSize: 14,
-  },
-  studentChoice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    gap: 10,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: 6,
-  },
-  studentChoiceSelected: {
-    backgroundColor: APP_COLORS.softBlue,
-    borderColor: APP_COLORS.primary,
-  },
-  studentChoiceCopy: {
-    flex: 1,
-  },
-  studentChoiceName: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  studentChoiceMeta: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-  },
-  selectionHint: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 6,
-    marginBottom: 10,
-  },
-  courseSelectTrigger: {
-    minHeight: 50,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  courseSelectCopy: { flex: 1, gap: 2 },
-  courseSelectText: { fontFamily: APP_FONTS.semiBold, fontSize: 13, color: APP_COLORS.inkPrimary },
-  courseSelectPlaceholder: { color: APP_COLORS.textSecondary, fontFamily: APP_FONTS.regular },
-  courseSelectMeta: { fontFamily: APP_FONTS.regular, fontSize: 11, color: APP_COLORS.textSecondary },
-  courseDropdown: { marginTop: 6, borderRadius: APP_RADIUS.md, borderWidth: 1, borderColor: APP_COLORS.border, backgroundColor: APP_COLORS.white, overflow: 'hidden' },
-  courseDropdownItem: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: APP_COLORS.divider },
-  courseDropdownItemSelected: { backgroundColor: APP_COLORS.softBlue },
-  courseDropdownName: { fontFamily: APP_FONTS.semiBold, fontSize: 13, color: APP_COLORS.inkPrimary },
-  labPickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  manageLabLink: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.primary,
-  },
-  labPickerEmpty: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 17,
-  },
-  labChipsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: 2,
-  },
-  labChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    minWidth: 140,
-    maxWidth: 200,
-  },
-  labChipSelected: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  labChipTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  labChipTitleSelected: {
-    color: APP_COLORS.white,
-  },
-  labChipMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  labChipMetaSelected: {
-    color: APP_COLORS.nordicBreeze,
-  },
-  formErrorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: APP_COLORS.dangerSoft,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: APP_SPACING.sm,
-    marginBottom: APP_SPACING.sm,
-  },
-  formErrorText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.dangerText,
-  },
-  saveButton: {
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    assistantToolbar: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.md,
+    },
+    headingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.md,
+    },
+    dayCountPill: {
+      backgroundColor: colors.accentAlt,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+    },
+    dayCountText: {
+      fontFamily: APP_FONTS.monoBold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.accentAltInk,
+    },
+    heading: {
+      fontFamily: APP_FONTS.extraBold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+      flex: 1,
+    },
+    list: {
+      gap: APP_SPACING.sm,
+    },
+    scheduleCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: withHexAlpha(colors.neutral100, 0.78),
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardTop: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 4,
+    },
+    courseTitle: {
+      flex: 1,
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    metaText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginBottom: APP_SPACING.sm,
+    },
+    cardBottomRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    dateRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    dateText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    cardFooterRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    timeBadge: {
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    timeText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.inkPrimary,
+    },
+    arrowCircle: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    actionRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: APP_SPACING.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: APP_SPACING.md,
+    },
+    editButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 44,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    editText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.inkPrimary,
+      fontSize: 12,
+    },
+    deleteButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.dangerSoft,
+    },
+    deleteText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.dangerText,
+      fontSize: 12,
+    },
+    stateBox: {
+      alignItems: 'center',
+      padding: APP_SPACING.xl,
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 8,
+      marginBottom: APP_SPACING.md,
+    },
+    stateText: {
+      fontFamily: APP_FONTS.medium,
+      color: colors.textSecondary,
+      fontSize: 13,
+      textAlign: 'center',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'flex-end',
+    },
+    modalCard: {
+      maxHeight: '90%',
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      backgroundColor: colors.background,
+      padding: APP_SPACING.xl,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      marginBottom: APP_SPACING.md,
+    },
+    modalHeaderCopy: {
+      flex: 1,
+    },
+    modalTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 19,
+      color: colors.inkPrimary,
+    },
+    modalSubTitle: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    closeCircleBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fieldGroup: {
+      marginBottom: 12,
+    },
+    fieldLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+      marginBottom: 6,
+    },
+    input: {
+      fontFamily: APP_FONTS.regular,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      color: colors.inkPrimary,
+      backgroundColor: colors.white,
+      fontSize: 14,
+    },
+    studentChoice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      gap: 10,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: 6,
+    },
+    studentChoiceSelected: {
+      backgroundColor: colors.softBlue,
+      borderColor: colors.primary,
+    },
+    studentChoiceCopy: {
+      flex: 1,
+    },
+    studentChoiceName: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    studentChoiceMeta: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    selectionHint: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 6,
+      marginBottom: 10,
+    },
+    courseSelectTrigger: {
+      minHeight: 50,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+    },
+    courseSelectCopy: {
+      flex: 1,
+      gap: 2,
+    },
+    courseSelectText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    courseSelectPlaceholder: {
+      color: colors.textSecondary,
+      fontFamily: APP_FONTS.regular,
+    },
+    courseSelectMeta: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textSecondary,
+    },
+    courseDropdown: {
+      marginTop: 6,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.white,
+      overflow: 'hidden',
+    },
+    courseDropdownItem: {
+      minHeight: 48,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    courseDropdownItemSelected: {
+      backgroundColor: colors.softBlue,
+    },
+    courseDropdownName: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    labPickerHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 6,
+    },
+    manageLabLink: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    labPickerEmpty: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      lineHeight: 17,
+    },
+    labChipsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingBottom: 2,
+    },
+    labChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minWidth: 140,
+      maxWidth: 200,
+    },
+    labChipSelected: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    labChipTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    labChipTitleSelected: {
+      color: colors.white,
+    },
+    labChipMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    labChipMetaSelected: {
+      color: colors.nordicBreeze,
+    },
+    formErrorBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.dangerSoft,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.sm,
+      marginBottom: APP_SPACING.sm,
+    },
+    formErrorText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.dangerText,
+    },
+    saveButton: {
+      marginTop: 6,
+      marginBottom: 16,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+  });
 
 export default ScheduleScreen;

@@ -6,7 +6,8 @@ import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { SentimentLabel } from '@/types/attendance';
-import { APP_COLORS, APP_FONTS, APP_RADIUS } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import { APP_FONTS, APP_RADIUS } from '@/constants/theme';
 
 interface SentimentBadgeProps {
   sentiment: SentimentLabel;
@@ -19,30 +20,31 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({
   size = 'md',
   style,
 }) => {
-  let backgroundColor: string = APP_COLORS.neutral100;
-  let textColor: string = APP_COLORS.textSecondary;
+  const { colors } = useAppTheme();
+  let backgroundColor: string = colors.neutral100;
+  let textColor: string = colors.textSecondary;
   let iconName: React.ComponentProps<typeof Ionicons>['name'] = 'chatbubble-ellipses-outline';
 
   switch (sentiment) {
     case 'Positif':
-      backgroundColor = APP_COLORS.openedSoft;
-      textColor = APP_COLORS.opened;
+      backgroundColor = colors.openedSoft;
+      textColor = colors.opened;
       iconName = 'happy-outline';
       break;
     case 'Negatif':
-      backgroundColor = APP_COLORS.dangerSoft;
-      textColor = APP_COLORS.dangerText;
+      backgroundColor = colors.dangerSoft;
+      textColor = colors.dangerText;
       iconName = 'sad-outline';
       break;
     case 'Netral':
-      backgroundColor = APP_COLORS.softBlue;
-      textColor = APP_COLORS.primary;
+      backgroundColor = colors.softBlue;
+      textColor = colors.primary;
       iconName = 'remove-circle-outline';
       break;
     case 'Tidak Terklasifikasi':
     default:
-      backgroundColor = APP_COLORS.notOpenedSoft;
-      textColor = APP_COLORS.notOpened;
+      backgroundColor = colors.notOpenedSoft;
+      textColor = colors.notOpened;
       iconName = 'help-circle-outline';
       break;
   }
@@ -84,8 +86,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   text: {
-    fontFamily: APP_FONTS.bold,
-    letterSpacing: 0.2,
+    fontFamily: APP_FONTS.monoBold,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
 });
 

@@ -236,13 +236,19 @@ service cloud.firestore {
         );
     }
 
+    function validOptionalTheme(data) {
+      return !('theme' in data)
+        || data.theme in ['default', 'rose', 'fence', 'celtic'];
+    }
+
     function validUserProfileUpdate(data) {
       return data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 150
         && validOptionalProfileString(data, 'nim', 50)
         && validOptionalProfileString(data, 'department', 150)
-        && validOptionalFcmTokens(data);
+        && validOptionalFcmTokens(data)
+        && validOptionalTheme(data);
     }
 
     match /users/{uid} {
@@ -289,6 +295,7 @@ service cloud.firestore {
             'nim',
             'department',
             'fcmTokens',
+            'theme',
             'updatedAt'
           ])
         && validUserProfileUpdate(request.resource.data)

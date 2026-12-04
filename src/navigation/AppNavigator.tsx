@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -11,16 +10,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { AssistantStack } from '@/navigation/AssistantStack';
 import { StudentStack } from '@/navigation/StudentStack';
 import { AslabStack } from '@/navigation/AslabStack';
 import { AuthScreen } from '@/screens/shared/AuthScreen';
-
-import {
-  APP_COLORS,
-  APP_FONTS,
-  APP_RADIUS,
-} from '@/constants/theme';
+import { APP_FONTS, APP_RADIUS, type ThemeColors } from '@/constants/theme';
 
 export const AppNavigator: React.FC = () => {
   const {
@@ -35,6 +30,9 @@ export const AppNavigator: React.FC = () => {
     dismissForegroundNotification,
     openForegroundNotification,
   } = useApp();
+
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
@@ -64,13 +62,8 @@ export const AppNavigator: React.FC = () => {
         <View style={styles.content}>
           {authLoading ? (
             <View style={styles.center}>
-              <ActivityIndicator
-                size="large"
-                color={APP_COLORS.primary}
-              />
-              <Text style={styles.loadingText}>
-                Memeriksa akun...
-              </Text>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <Text style={styles.loadingText}>Memeriksa akun...</Text>
             </View>
           ) : authError && !isAuthenticated ? (
             <View style={styles.center}>
@@ -107,7 +100,7 @@ export const AppNavigator: React.FC = () => {
                   ]}
                 >
                   {loggingOut ? (
-                    <ActivityIndicator color={APP_COLORS.white} />
+                    <ActivityIndicator color={colors.white} />
                   ) : (
                     <Text style={styles.errorButtonText}>
                       Kembali ke Login
@@ -175,117 +168,118 @@ export const AppNavigator: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-    alignItems: 'center',
-  },
-  container: {
-    flex: 1,
-    width: '100%',
-    maxWidth: Platform.OS === 'web' ? 480 : '100%',
-    backgroundColor: APP_COLORS.background,
-  },
-  content: {
-    flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    marginTop: 12,
-    fontSize: 14,
-    color: APP_COLORS.textSecondary,
-  },
-  errorTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    color: APP_COLORS.dangerText,
-    textAlign: 'center',
-  },
-  errorMessage: {
-    fontFamily: APP_FONTS.regular,
-    marginTop: 8,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  errorHint: {
-    fontFamily: APP_FONTS.regular,
-    marginTop: 8,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  errorButton: {
-    marginTop: 20,
-    minHeight: 46,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.primary,
-    justifyContent: 'center',
-  },
-  errorButtonText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.white,
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  disabledButton: {
-    opacity: 0.65,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  pushBannerWrapper: {
-    position: 'absolute',
-    top: 12,
-    left: 16,
-    right: 16,
-    zIndex: 50,
-  },
-  pushBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.inkPrimary,
-    borderRadius: APP_RADIUS.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 10,
-  },
-  pushBannerTextBox: {
-    flex: 1,
-  },
-  pushBannerTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.white,
-  },
-  pushBannerBody: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.white,
-    opacity: 0.9,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  pushBannerClose: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  pushBannerCloseText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.softBlue,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+    },
+    container: {
+      flex: 1,
+      width: '100%',
+      maxWidth: Platform.OS === 'web' ? 480 : '100%',
+      backgroundColor: colors.background,
+    },
+    content: {
+      flex: 1,
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      marginTop: 12,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
+    errorTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 18,
+      color: colors.dangerText,
+      textAlign: 'center',
+    },
+    errorMessage: {
+      fontFamily: APP_FONTS.regular,
+      marginTop: 8,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      textAlign: 'center',
+      lineHeight: 20,
+    },
+    errorHint: {
+      fontFamily: APP_FONTS.regular,
+      marginTop: 8,
+      fontSize: 12,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: 18,
+    },
+    errorButton: {
+      marginTop: 20,
+      minHeight: 46,
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.primary,
+      justifyContent: 'center',
+    },
+    errorButtonText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.white,
+      fontSize: 14,
+      textAlign: 'center',
+    },
+    disabledButton: {
+      opacity: 0.65,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    pushBannerWrapper: {
+      position: 'absolute',
+      top: 12,
+      left: 16,
+      right: 16,
+      zIndex: 50,
+    },
+    pushBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.inkPrimary,
+      borderRadius: APP_RADIUS.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 10,
+    },
+    pushBannerTextBox: {
+      flex: 1,
+    },
+    pushBannerTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.white,
+    },
+    pushBannerBody: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.white,
+      opacity: 0.9,
+      marginTop: 2,
+      lineHeight: 16,
+    },
+    pushBannerClose: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+    },
+    pushBannerCloseText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.softBlue,
+    },
+  });
 
 export default AppNavigator;

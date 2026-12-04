@@ -1,20 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
 import { useApp } from '@/context/AppContext';
-import { resolveNotificationNavigation } from '@/services/notificationTriggerRules';
+import { AssistantScreenName, NavigationProp } from '@/navigation/navigationTypes';
 import { AssistantHomeScreen } from '@/screens/assistant/AssistantHomeScreen';
-import { SessionRecapScreen } from '@/screens/assistant/SessionRecapScreen';
-import { ScheduleScreen } from '@/screens/shared/ScheduleScreen';
-import { SessionDetailScreen } from '@/screens/shared/SessionDetailScreen';
-import { SessionControlScreen } from '@/screens/assistant/SessionControlScreen';
 import { LeaveApprovalScreen } from '@/screens/assistant/LeaveApprovalScreen';
-import { StudentListScreen } from '@/screens/shared/StudentListScreen';
+import { SessionControlScreen } from '@/screens/assistant/SessionControlScreen';
+import { SessionRecapScreen } from '@/screens/assistant/SessionRecapScreen';
 import { AttendanceDetailScreen } from '@/screens/shared/AttendanceDetailScreen';
 import { AttendanceStatsScreen } from '@/screens/shared/AttendanceStatsScreen';
-import { ProfileScreen } from '@/screens/shared/ProfileScreen';
-import { NotificationScreen } from '@/screens/shared/NotificationScreen';
 import { LaboratoryMapScreen } from '@/screens/shared/LaboratoryMapScreen';
-import { NavigationProp, AssistantScreenName } from '@/navigation/navigationTypes';
+import { NotificationScreen } from '@/screens/shared/NotificationScreen';
+import { ProfileScreen } from '@/screens/shared/ProfileScreen';
+import { ScheduleScreen } from '@/screens/shared/ScheduleScreen';
+import { SessionDetailScreen } from '@/screens/shared/SessionDetailScreen';
+import { StudentListScreen } from '@/screens/shared/StudentListScreen';
+import { resolveNotificationNavigation } from '@/services/notificationTriggerRules';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 interface ScreenEntry {
   screen: AssistantScreenName;

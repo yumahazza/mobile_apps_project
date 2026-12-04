@@ -150,18 +150,24 @@ async function loadUserProfileWithRetry(
     } catch (error) {
       lastError = error;
 
-      // Retry hanya jika profil belum tersedia.
+      // Retry jika profil belum tersedia atau koneksi Firestore sementara offline/unavailable.
       const message =
-        error instanceof Error ? error.message : '';
+        error instanceof Error ? error.message.toLowerCase() : '';
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code ?? '').toLowerCase()
+          : '';
+      const isRetryable =
+        message.includes('profil pengguna belum ditemukan') ||
+        message.includes('client is offline') ||
+        message.includes('offline') ||
+        code.includes('unavailable');
 
-      if (
-        !message.includes('Profil pengguna belum ditemukan') ||
-        attempt === PROFILE_MAX_ATTEMPTS - 1
-      ) {
+      if (!isRetryable || attempt === PROFILE_MAX_ATTEMPTS - 1) {
         throw error;
       }
 
-      await wait(PROFILE_RETRY_DELAY_MS);
+      await wait(PROFILE_RETRY_DELAY_MS * (attempt + 1));
     }
   }
 

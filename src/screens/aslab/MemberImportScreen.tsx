@@ -15,12 +15,13 @@ import type {
 } from '@/types/bulkImport';
 import { useBulkImport } from '@/hooks/useBulkImport';
 import { importLaboratoryMembers } from '@/services/laboratoryMembershipService';
+import { useAppTheme } from '@/context/ThemeContext';
 import { showMessage } from '@/services/dialogService';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 type MemberCsvRow = Record<string, string> & {
@@ -125,6 +126,8 @@ interface Props {
 }
 
 export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { activeUser } = useApp();
   const availableCourseIds = useMemo(
     () => (Array.isArray(activeUser.courseIds) ? activeUser.courseIds.filter(Boolean) : []),
@@ -143,7 +146,6 @@ export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
     }
     return paramCourseId || availableCourseIds[0] || '';
   }, [availableCourseIds, paramCourseId, selectedCourseId]);
-
   const [role, setRole] = useState<MemberRole>('student');
   const schema = schemas[role];
   const validator = useMemo(() => makeValidator(role), [role]);
@@ -290,49 +292,49 @@ export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
           fullWidth={false}
           loading={importer.downloadingTemplate}
           disabled={importer.downloadingTemplate || importer.submitting}
-          leftIcon={
-            !importer.downloadingTemplate ? (
-              <Ionicons
-                name="download-outline"
-                size={18}
-                color={APP_COLORS.tetsuKon}
-              />
-            ) : undefined
-          }
-          onPress={download}
-          style={styles.halfBtn}
-        />
+        leftIcon={
+          !importer.downloadingTemplate ? (
+            <Ionicons
+              name="download-outline"
+              size={18}
+              color={colors.tetsuKon}
+            />
+          ) : undefined
+        }
+        onPress={download}
+        style={styles.halfBtn}
+      />
 
-        <CustomButton
-          title={
-            importer.rows.length > 0 ? 'Ganti File CSV' : 'Pilih File CSV'
-          }
-          variant="primary"
-          size="md"
-          fullWidth={false}
-          loading={importer.pickingFile}
-          disabled={importer.pickingFile || importer.submitting}
-          leftIcon={
-            !importer.pickingFile ? (
-              <Ionicons
-                name="folder-open-outline"
-                size={18}
-                color={APP_COLORS.white}
-              />
-            ) : undefined
-          }
-          onPress={pick}
-          style={styles.halfBtn}
-        />
-      </View>
+      <CustomButton
+        title={
+          importer.rows.length > 0 ? 'Ganti File CSV' : 'Pilih File CSV'
+        }
+        variant="primary"
+        size="md"
+        fullWidth={false}
+        loading={importer.pickingFile}
+        disabled={importer.pickingFile || importer.submitting}
+        leftIcon={
+          !importer.pickingFile ? (
+            <Ionicons
+              name="folder-open-outline"
+              size={18}
+              color={colors.white}
+            />
+          ) : undefined
+        }
+        onPress={pick}
+        style={styles.halfBtn}
+      />
+    </View>
 
-      {importer.parseError ? (
-        <View style={styles.errorBanner}>
-          <Ionicons
-            name="alert-circle-outline"
-            size={18}
-            color={APP_COLORS.dangerText}
-          />
+    {importer.parseError ? (
+      <View style={styles.errorBanner}>
+        <Ionicons
+          name="alert-circle-outline"
+          size={18}
+          color={colors.dangerText}
+        />
           <Text style={styles.errorText}>{importer.parseError}</Text>
         </View>
       ) : null}
@@ -376,113 +378,114 @@ export const MemberImportScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  controlCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.md,
-  },
-  courseScopeWrap: {
-    gap: APP_SPACING.xs,
-  },
-  courseScopeLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  courseChipRow: {
-    gap: APP_SPACING.sm,
-  },
-  courseChip: {
-    minHeight: 38,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: APP_SPACING.xs,
-    borderRadius: APP_RADIUS.pill,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    justifyContent: 'center',
-  },
-  courseChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  courseChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.inkPrimary,
-  },
-  courseChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  tabsTrack: {
-    flexDirection: 'row',
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderRadius: APP_RADIUS.md,
-    padding: 4,
-    gap: 4,
-  },
-  tab: {
-    flex: 1,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: APP_RADIUS.sm,
-  },
-  tabActive: {
-    backgroundColor: APP_COLORS.tetsuKon,
-  },
-  tabText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  tabTextActive: {
-    color: APP_COLORS.white,
-  },
-  metaInfoBlock: {
-    gap: 2,
-  },
-  metaTitle: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  metaDesc: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.textSecondary,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: APP_SPACING.sm,
-  },
-  halfBtn: {
-    flex: 1,
-    minWidth: 145,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.sm,
-    padding: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.errorSoft,
-    borderWidth: 1,
-    borderColor: APP_COLORS.dangerBorder,
-  },
-  errorText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: APP_COLORS.dangerText,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    controlCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.md,
+    },
+    courseScopeWrap: {
+      gap: APP_SPACING.xs,
+    },
+    courseScopeLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    courseChipRow: {
+      gap: APP_SPACING.sm,
+    },
+    courseChip: {
+      minHeight: 38,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: APP_SPACING.xs,
+      borderRadius: APP_RADIUS.pill,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSubtle,
+      justifyContent: 'center',
+    },
+    courseChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    courseChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.inkPrimary,
+    },
+    courseChipTextActive: {
+      color: colors.white,
+    },
+    tabsTrack: {
+      flexDirection: 'row',
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: APP_RADIUS.md,
+      padding: 4,
+      gap: 4,
+    },
+    tab: {
+      flex: 1,
+      minHeight: 42,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: APP_RADIUS.sm,
+    },
+    tabActive: {
+      backgroundColor: colors.tetsuKon,
+    },
+    tabText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    tabTextActive: {
+      color: colors.white,
+    },
+    metaInfoBlock: {
+      gap: 2,
+    },
+    metaTitle: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    metaDesc: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: APP_SPACING.sm,
+    },
+    halfBtn: {
+      flex: 1,
+      minWidth: 145,
+    },
+    errorBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.sm,
+      padding: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.errorSoft,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+    },
+    errorText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.dangerText,
+    },
+  });
 
 export default MemberImportScreen;

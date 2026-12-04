@@ -38,16 +38,17 @@ import {
   getReadyToCommitDraftRows,
   summarizeDraftRows,
 } from '@/services/bulkImportCore';
+import { useAppTheme } from '@/context/ThemeContext';
 import { ConfirmModal } from './ConfirmModal';
 import { CustomButton } from './CustomButton';
 import { EmptyState } from './EmptyState';
 import { StatusBadge } from './StatusBadge';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 type PreviewFilterKey = 'all' | 'ready' | 'invalid' | 'denied' | 'failed';
@@ -116,6 +117,9 @@ export function BulkImportPreview<Row extends Record<string, string>>({
   emptyActionTitle,
   onEmptyActionPress,
 }: BulkImportPreviewProps<Row>): React.ReactElement {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const computedSummary = useMemo(
     () => externalSummary ?? summarizeDraftRows(rows),
     [externalSummary, rows],
@@ -325,7 +329,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
             <Ionicons
               name="alert-circle-outline"
               size={16}
-              color={APP_COLORS.dangerText}
+              color={colors.dangerText}
             />
             <View style={styles.messageTextList}>
               {item.validation.messages.map((msg, idx) => (
@@ -350,7 +354,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                   : 'warning-outline'
               }
               size={16}
-              color={isCommitted ? APP_COLORS.opened : APP_COLORS.dangerText}
+              color={isCommitted ? colors.opened : colors.dangerText}
             />
             <Text
               style={
@@ -379,7 +383,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
               <Ionicons
                 name="create-outline"
                 size={16}
-                color={APP_COLORS.inkPrimary}
+                color={colors.inkPrimary}
               />
               <Text style={styles.editRowBtnText}>
                 {isValid ? 'Edit' : 'Lengkapi / Edit'}
@@ -407,10 +411,10 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                   size={16}
                   color={
                     item.accepted && isValid
-                      ? APP_COLORS.opened
+                      ? colors.opened
                       : !isValid
-                        ? APP_COLORS.neutral400
-                        : APP_COLORS.textSecondary
+                        ? colors.neutral400
+                        : colors.textSecondary
                   }
                 />
                 <Text
@@ -445,8 +449,8 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                   size={16}
                   color={
                     item.manuallyDenied
-                      ? APP_COLORS.dangerText
-                      : APP_COLORS.textSecondary
+                      ? colors.dangerText
+                      : colors.textSecondary
                   }
                 />
                 <Text
@@ -487,7 +491,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                     <Ionicons
                       name="document-text-outline"
                       size={18}
-                      color={APP_COLORS.primary}
+                      color={colors.primary}
                     />
                     <View style={styles.fileTextCol}>
                       <Text style={styles.summaryTitle} numberOfLines={1}>
@@ -514,7 +518,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                       <Ionicons
                         name="trash-outline"
                         size={16}
-                        color={APP_COLORS.dangerText}
+                        color={colors.dangerText}
                       />
                       <Text style={styles.clearDraftText}>Reset</Text>
                     </Pressable>
@@ -539,8 +543,8 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                       size={18}
                       color={
                         lastCommitResult.failedCount > 0
-                          ? APP_COLORS.warning
-                          : APP_COLORS.opened
+                          ? colors.warning
+                          : colors.opened
                       }
                     />
                     <Text
@@ -640,7 +644,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                   name="cloud-done-outline"
                   size={18}
                   color={
-                    canConfirm ? APP_COLORS.white : APP_COLORS.textMuted
+                    canConfirm ? colors.white : colors.textMuted
                   }
                 />
               ) : undefined
@@ -679,7 +683,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                 <Ionicons
                   name="close"
                   size={20}
-                  color={APP_COLORS.inkPrimary}
+                  color={colors.inkPrimary}
                 />
               </Pressable>
             </View>
@@ -731,7 +735,7 @@ export function BulkImportPreview<Row extends Record<string, string>>({
                         }))
                       }
                       placeholder={col.placeholder ?? `Isi ${col.label.toLowerCase()}`}
-                      placeholderTextColor={APP_COLORS.neutral400}
+                      placeholderTextColor={colors.neutral400}
                       keyboardType={keyboardType}
                       autoCapitalize={autoCapitalize}
                       style={[
@@ -799,416 +803,417 @@ export function BulkImportPreview<Row extends Record<string, string>>({
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
-  },
-  listContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-    gap: APP_SPACING.md,
-  },
-  headerBlock: {
-    gap: APP_SPACING.md,
-    marginBottom: APP_SPACING.xs,
-  },
-  summaryPanel: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.md,
-  },
-  summaryHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  fileInfoWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  fileTextCol: {
-    flex: 1,
-  },
-  summaryTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  summarySubtitle: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  clearDraftBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minHeight: 38,
-    paddingHorizontal: APP_SPACING.sm,
-    borderRadius: APP_RADIUS.sm,
-    backgroundColor: APP_COLORS.errorSoft,
-  },
-  clearDraftText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.dangerText,
-  },
-  batchReportBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.sm,
-    padding: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-  },
-  batchReportSuccess: {
-    backgroundColor: APP_COLORS.openedSoft,
-    borderColor: APP_COLORS.opened,
-  },
-  batchReportWarning: {
-    backgroundColor: APP_COLORS.warningBg,
-    borderColor: APP_COLORS.warning,
-  },
-  batchReportText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  batchReportTextSuccess: {
-    color: APP_COLORS.opened,
-  },
-  batchReportTextWarning: {
-    color: APP_COLORS.warning,
-  },
-  filterChipsRow: {
-    flexDirection: 'row',
-    gap: APP_SPACING.sm,
-    paddingVertical: 2,
-  },
-  filterChip: {
-    minHeight: 36,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: 6,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  filterChipText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  filterChipTextActive: {
-    color: APP_COLORS.white,
-  },
-  rowCard: {
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    padding: APP_SPACING.lg,
-    gap: APP_SPACING.sm,
-  },
-  rowCardInvalid: {
-    borderColor: APP_COLORS.danger,
-  },
-  rowCardCommitted: {
-    backgroundColor: APP_COLORS.neutral50,
-    borderColor: APP_COLORS.opened,
-  },
-  rowCardDenied: {
-    opacity: 0.82,
-    backgroundColor: APP_COLORS.neutral50,
-  },
-  rowHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  rowTitleWrap: {
-    flex: 1,
-  },
-  rowIndexLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginBottom: 2,
-  },
-  rowPrimaryTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    lineHeight: 21,
-    color: APP_COLORS.inkPrimary,
-  },
-  fieldsContainer: {
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    paddingTop: APP_SPACING.sm,
-    gap: 4,
-  },
-  fieldLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-  },
-  fieldLineLabel: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  fieldLineValue: {
-    flex: 1,
-    textAlign: 'right',
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  fieldLineValueError: {
-    color: APP_COLORS.dangerText,
-    fontFamily: APP_FONTS.semiBold,
-  },
-  messageBoxError: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: APP_SPACING.xs,
-    backgroundColor: APP_COLORS.errorSoft,
-    padding: APP_SPACING.sm,
-    borderRadius: APP_RADIUS.sm,
-  },
-  messageBoxSuccess: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.xs,
-    backgroundColor: APP_COLORS.openedSoft,
-    padding: APP_SPACING.sm,
-    borderRadius: APP_RADIUS.sm,
-  },
-  messageTextList: {
-    flex: 1,
-    gap: 2,
-  },
-  messageErrorText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.dangerText,
-  },
-  messageSuccessText: {
-    flex: 1,
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.opened,
-  },
-  rowActionsFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    paddingTop: APP_SPACING.sm,
-    marginTop: 2,
-  },
-  editRowBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.nordicBreeze,
-  },
-  editRowBtnText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  decisionGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-  },
-  decisionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    minHeight: 44,
-    paddingHorizontal: APP_SPACING.md,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    backgroundColor: APP_COLORS.white,
-  },
-  decisionBtnAcceptActive: {
-    backgroundColor: APP_COLORS.openedSoft,
-    borderColor: APP_COLORS.opened,
-  },
-  decisionBtnDenyActive: {
-    backgroundColor: APP_COLORS.errorSoft,
-    borderColor: APP_COLORS.danger,
-  },
-  decisionBtnDisabled: {
-    backgroundColor: APP_COLORS.neutral100,
-    borderColor: APP_COLORS.border,
-    opacity: 0.65,
-  },
-  decisionBtnText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  decisionBtnAcceptTextActive: {
-    color: APP_COLORS.opened,
-  },
-  decisionBtnDenyTextActive: {
-    color: APP_COLORS.dangerText,
-  },
-  decisionBtnTextDisabled: {
-    color: APP_COLORS.neutral400,
-  },
-  stickyFooter: {
-    backgroundColor: APP_COLORS.white,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.border,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.md,
-    paddingBottom: Platform.OS === 'ios' ? APP_SPACING.lg : APP_SPACING.md,
-    gap: APP_SPACING.xs,
-  },
-  disabledHintText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  disabledBtn: {
-    opacity: 0.5,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(23, 24, 75, 0.48)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: APP_COLORS.white,
-    borderTopLeftRadius: APP_RADIUS.modal,
-    borderTopRightRadius: APP_RADIUS.modal,
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.lg,
-    paddingBottom: Platform.OS === 'ios' ? APP_SPACING.xxl : APP_SPACING.lg,
-    maxHeight: '88%',
-    ...APP_SHADOWS.modal,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: APP_SPACING.md,
-    marginBottom: APP_SPACING.md,
-  },
-  modalTitleCol: {
-    flex: 1,
-  },
-  modalTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-    color: APP_COLORS.inkPrimary,
-  },
-  modalSubtitle: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  closeCircleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalScrollContent: {
-    paddingBottom: APP_SPACING.md,
-    gap: APP_SPACING.md,
-  },
-  modalFieldGroup: {
-    gap: 5,
-  },
-  modalFieldLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  modalInput: {
-    minHeight: 46,
-    borderRadius: APP_RADIUS.md,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    backgroundColor: APP_COLORS.white,
-    paddingHorizontal: APP_SPACING.md,
-    paddingVertical: 10,
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  modalInputError: {
-    borderWidth: 1.5,
-    borderColor: APP_COLORS.danger,
-    backgroundColor: APP_COLORS.inputErrorBg,
-  },
-  modalFieldErrorText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.dangerText,
-  },
-  modalFieldHelperText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  modalFooterActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: APP_SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: APP_COLORS.divider,
-    paddingTop: APP_SPACING.md,
-    marginTop: APP_SPACING.xs,
-  },
-  modalFooterBtn: {
-    minWidth: 96,
-  },
-  modalFooterBtnPrimary: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    wrapper: {
+      flex: 1,
+    },
+    listContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+      gap: APP_SPACING.md,
+    },
+    headerBlock: {
+      gap: APP_SPACING.md,
+      marginBottom: APP_SPACING.xs,
+    },
+    summaryPanel: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.md,
+    },
+    summaryHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    fileInfoWrap: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    fileTextCol: {
+      flex: 1,
+    },
+    summaryTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    summarySubtitle: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    clearDraftBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: 38,
+      paddingHorizontal: APP_SPACING.sm,
+      borderRadius: APP_RADIUS.sm,
+      backgroundColor: colors.errorSoft,
+    },
+    clearDraftText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.dangerText,
+    },
+    batchReportBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.sm,
+      padding: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+    },
+    batchReportSuccess: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.opened,
+    },
+    batchReportWarning: {
+      backgroundColor: colors.warningBg,
+      borderColor: colors.warning,
+    },
+    batchReportText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    batchReportTextSuccess: {
+      color: colors.opened,
+    },
+    batchReportTextWarning: {
+      color: colors.warning,
+    },
+    filterChipsRow: {
+      flexDirection: 'row',
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    filterChip: {
+      minHeight: 36,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: 6,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.surfaceSubtle,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    filterChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    filterChipTextActive: {
+      color: colors.white,
+    },
+    rowCard: {
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.sm,
+    },
+    rowCardInvalid: {
+      borderColor: colors.danger,
+    },
+    rowCardCommitted: {
+      backgroundColor: colors.neutral50,
+      borderColor: colors.opened,
+    },
+    rowCardDenied: {
+      opacity: 0.82,
+      backgroundColor: colors.neutral50,
+    },
+    rowHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    rowTitleWrap: {
+      flex: 1,
+    },
+    rowIndexLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginBottom: 2,
+    },
+    rowPrimaryTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      lineHeight: 21,
+      color: colors.inkPrimary,
+    },
+    fieldsContainer: {
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: APP_SPACING.sm,
+      gap: 4,
+    },
+    fieldLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    fieldLineLabel: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    fieldLineValue: {
+      flex: 1,
+      textAlign: 'right',
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    fieldLineValueError: {
+      color: colors.dangerText,
+      fontFamily: APP_FONTS.semiBold,
+    },
+    messageBoxError: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: APP_SPACING.xs,
+      backgroundColor: colors.errorSoft,
+      padding: APP_SPACING.sm,
+      borderRadius: APP_RADIUS.sm,
+    },
+    messageBoxSuccess: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.xs,
+      backgroundColor: colors.openedSoft,
+      padding: APP_SPACING.sm,
+      borderRadius: APP_RADIUS.sm,
+    },
+    messageTextList: {
+      flex: 1,
+      gap: 2,
+    },
+    messageErrorText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.dangerText,
+    },
+    messageSuccessText: {
+      flex: 1,
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.opened,
+    },
+    rowActionsFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: APP_SPACING.sm,
+      marginTop: 2,
+    },
+    editRowBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 44,
+      paddingHorizontal: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.nordicBreeze,
+    },
+    editRowBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    decisionGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    decisionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      minHeight: 44,
+      paddingHorizontal: APP_SPACING.md,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.white,
+    },
+    decisionBtnAcceptActive: {
+      backgroundColor: colors.openedSoft,
+      borderColor: colors.opened,
+    },
+    decisionBtnDenyActive: {
+      backgroundColor: colors.errorSoft,
+      borderColor: colors.danger,
+    },
+    decisionBtnDisabled: {
+      backgroundColor: colors.neutral100,
+      borderColor: colors.border,
+      opacity: 0.65,
+    },
+    decisionBtnText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    decisionBtnAcceptTextActive: {
+      color: colors.opened,
+    },
+    decisionBtnDenyTextActive: {
+      color: colors.dangerText,
+    },
+    decisionBtnTextDisabled: {
+      color: colors.neutral400,
+    },
+    stickyFooter: {
+      backgroundColor: colors.white,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: Platform.OS === 'ios' ? APP_SPACING.lg : APP_SPACING.md,
+      gap: APP_SPACING.xs,
+    },
+    disabledHintText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: 4,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    disabledBtn: {
+      opacity: 0.5,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: 'flex-end',
+    },
+    modalCard: {
+      backgroundColor: colors.white,
+      borderTopLeftRadius: APP_RADIUS.modal,
+      borderTopRightRadius: APP_RADIUS.modal,
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.lg,
+      paddingBottom: Platform.OS === 'ios' ? APP_SPACING.xxl : APP_SPACING.lg,
+      maxHeight: '88%',
+      ...APP_SHADOWS.modal,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.md,
+      marginBottom: APP_SPACING.md,
+    },
+    modalTitleCol: {
+      flex: 1,
+    },
+    modalTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 18,
+      color: colors.inkPrimary,
+    },
+    modalSubtitle: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    closeCircleBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.surfaceSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    modalScrollContent: {
+      paddingBottom: APP_SPACING.md,
+      gap: APP_SPACING.md,
+    },
+    modalFieldGroup: {
+      gap: 5,
+    },
+    modalFieldLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    modalInput: {
+      minHeight: 46,
+      borderRadius: APP_RADIUS.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.white,
+      paddingHorizontal: APP_SPACING.md,
+      paddingVertical: 10,
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+    },
+    modalInputError: {
+      borderWidth: 1.5,
+      borderColor: colors.danger,
+      backgroundColor: colors.inputErrorBg,
+    },
+    modalFieldErrorText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.dangerText,
+    },
+    modalFieldHelperText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    modalFooterActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      paddingTop: APP_SPACING.md,
+      marginTop: APP_SPACING.xs,
+    },
+    modalFooterBtn: {
+      minWidth: 96,
+    },
+    modalFooterBtnPrimary: {
+      flex: 1,
+    },
+  });
 
 export default BulkImportPreview;

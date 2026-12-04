@@ -13,7 +13,12 @@ import {
   TextStyle,
   View,
 } from 'react-native';
-import { APP_COLORS, APP_FONTS, APP_RADIUS, APP_SPACING } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import {
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SPACING,
+} from '@/constants/theme';
 
 export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'outline' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -47,16 +52,19 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
   textStyle,
   accessibilityLabel,
 }) => {
+  const { colors } = useAppTheme();
+
   const getVariantStyles = (): { container: ViewStyle; text: TextStyle } => {
     if (disabled) {
       return {
         container: {
-          backgroundColor: APP_COLORS.neutral100,
-          borderColor: APP_COLORS.border,
+          backgroundColor: colors.neutral100,
+          borderColor: colors.border,
           borderWidth: 1,
+          opacity: 0.45,
         },
         text: {
-          color: APP_COLORS.textMuted,
+          color: colors.textMuted,
         },
       };
     }
@@ -65,52 +73,56 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
       case 'accent':
         return {
           container: {
-            backgroundColor: APP_COLORS.durantaYellow,
-            borderColor: 'transparent',
+            backgroundColor: colors.accent,
+            borderColor: colors.accentInk,
+            borderWidth: 1.5,
           },
           text: {
-            color: APP_COLORS.tetsuKon,
+            color: colors.accentInk,
           },
         };
       case 'primary':
         return {
           container: {
-            backgroundColor: APP_COLORS.primary,
-            borderColor: 'transparent',
+            backgroundColor: colors.primary,
+            borderColor: colors.primary,
+            borderWidth: 1,
           },
           text: {
-            color: APP_COLORS.white,
+            color: colors.white,
           },
         };
       case 'secondary':
         return {
           container: {
-            backgroundColor: APP_COLORS.nordicBreeze,
-            borderColor: 'transparent',
+            backgroundColor: colors.surfaceSecondary,
+            borderColor: colors.border,
+            borderWidth: 1,
           },
           text: {
-            color: APP_COLORS.tetsuKon,
+            color: colors.inkPrimary,
           },
         };
       case 'danger':
         return {
           container: {
-            backgroundColor: APP_COLORS.danger,
-            borderColor: 'transparent',
+            backgroundColor: colors.danger,
+            borderColor: colors.dangerText,
+            borderWidth: 1,
           },
           text: {
-            color: APP_COLORS.white,
+            color: colors.white,
           },
         };
       case 'outline':
         return {
           container: {
-            backgroundColor: APP_COLORS.white,
-            borderColor: APP_COLORS.border,
+            backgroundColor: colors.white,
+            borderColor: colors.border,
             borderWidth: 1,
           },
           text: {
-            color: APP_COLORS.tetsuKon,
+            color: colors.inkPrimary,
           },
         };
       case 'ghost':
@@ -120,17 +132,18 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
             borderColor: 'transparent',
           },
           text: {
-            color: APP_COLORS.primary,
+            color: colors.primary,
           },
         };
       default:
         return {
           container: {
-            backgroundColor: APP_COLORS.primary,
-            borderColor: 'transparent',
+            backgroundColor: colors.primary,
+            borderColor: colors.inkPrimary,
+            borderWidth: 1.5,
           },
           text: {
-            color: APP_COLORS.white,
+            color: colors.white,
           },
         };
     }

@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useFirestoreSchedules } from '@/hooks/useFirestoreSchedules';
 import { useScheduleLeaveRequests } from '@/hooks/useRealtimeLeaveRequests';
 import { reviewLeaveRequest } from '@/services/leaveRequestService';
@@ -27,10 +28,10 @@ import { AppHeader } from '@/components/AppHeader';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { NavigationProp } from '@/navigation/navigationTypes';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface LeaveApprovalScreenProps {
@@ -42,6 +43,9 @@ type FilterStatus = 'ALL' | LeaveRequestStatus;
 export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
   navigation,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { activeUser, activeScheduleId, setActiveScheduleId } = useApp();
   const {
     schedules,
@@ -146,7 +150,7 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
         <Text style={styles.sectionTitle}>Pilih Sesi</Text>
         {schedulesLoading ? (
           <View style={styles.stateCard}>
-            <ActivityIndicator size="small" color={APP_COLORS.primary} />
+            <ActivityIndicator size="small" color={colors.primary} />
             <Text style={styles.loadingText}>Memuat jadwal...</Text>
           </View>
         ) : schedulesError ? (
@@ -204,7 +208,7 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
               styles.summaryCell,
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.statValue, { color: APP_COLORS.warning }]}>
+            <Text style={[styles.statValue, { color: colors.warning }]}>
               {pendingCount}
             </Text>
             <Text style={styles.statLabel}>Menunggu</Text>
@@ -216,7 +220,7 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
               styles.summaryCell,
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.statValue, { color: APP_COLORS.opened }]}>
+            <Text style={[styles.statValue, { color: colors.opened }]}>
               {approvedCount}
             </Text>
             <Text style={styles.statLabel}>Diterima</Text>
@@ -228,7 +232,7 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
               styles.summaryCell,
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.statValue, { color: APP_COLORS.dangerText }]}>
+            <Text style={[styles.statValue, { color: colors.dangerText }]}>
               {rejectedCount}
             </Text>
             <Text style={styles.statLabel}>Ditolak</Text>
@@ -266,15 +270,9 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
 
         <View style={styles.listHeaderRow}>
           <Text style={styles.sectionTitle}>Daftar Pengajuan</Text>
-          <View style={styles.headerRightGroup}>
-            {leavesLoading && (
-              <ActivityIndicator size="small" color={APP_COLORS.primary} />
-            )}
-            <View style={styles.aiBadgePill}>
-              <Ionicons name="sparkles" size={11} color={APP_COLORS.primary} />
-              <Text style={styles.aiBadgePillText}>AI Klasifikasi</Text>
-            </View>
-          </View>
+          {leavesLoading && (
+            <ActivityIndicator size="small" color={colors.primary} />
+          )}
         </View>
 
         {leavesError ? (
@@ -356,7 +354,7 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
                         <Ionicons
                           name="close-circle-outline"
                           size={16}
-                          color={APP_COLORS.dangerText}
+                          color={colors.dangerText}
                         />
                         <Text style={styles.rejectBtnText}>Tolak</Text>
                       </Pressable>
@@ -369,13 +367,13 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
                           pressed && styles.pressed,
                         ]}>
                         {isProcessing ? (
-                          <ActivityIndicator size="small" color={APP_COLORS.white} />
+                          <ActivityIndicator size="small" color={colors.white} />
                         ) : (
                           <>
                             <Ionicons
                               name="checkmark-circle-outline"
                               size={16}
-                              color={APP_COLORS.white}
+                              color={colors.white}
                             />
                             <Text style={styles.approveBtnText}>Terima</Text>
                           </>
@@ -436,279 +434,261 @@ export const LeaveApprovalScreen: React.FC<LeaveApprovalScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  scrollContent: {
-    paddingHorizontal: APP_SPACING.lg,
-    paddingTop: APP_SPACING.xs,
-    paddingBottom: APP_SPACING.xxl,
-  },
-  sectionTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 16,
-    color: APP_COLORS.inkPrimary,
-    marginBottom: APP_SPACING.sm,
-  },
-  stateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-    flex: 1,
-  },
-  scheduleTabsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: APP_SPACING.md,
-  },
-  scheduleChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    minWidth: 150,
-  },
-  scheduleChipActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  scheduleChipTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.inkPrimary,
-  },
-  scheduleChipTitleActive: {
-    color: APP_COLORS.white,
-  },
-  scheduleChipSub: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  scheduleChipSubActive: {
-    color: APP_COLORS.nordicBreeze,
-  },
-  summaryStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_COLORS.white,
-    borderRadius: APP_RADIUS.card,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    paddingVertical: APP_SPACING.md,
-    marginBottom: APP_SPACING.md,
-  },
-  summaryCell: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  summaryDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: APP_COLORS.divider,
-  },
-  statValue: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 18,
-  },
-  statLabel: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  filterPillsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingBottom: APP_SPACING.md,
-  },
-  filterPill: {
-    minHeight: 38,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: APP_RADIUS.pill,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  filterPillActive: {
-    backgroundColor: APP_COLORS.primary,
-    borderColor: APP_COLORS.primary,
-  },
-  filterPillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  filterPillTextActive: {
-    color: APP_COLORS.white,
-  },
-  listHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  listContainer: {
-    gap: APP_SPACING.md,
-  },
-  itemCard: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-  },
-  itemHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: APP_SPACING.md,
-  },
-  studentAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: APP_COLORS.nordicBreeze,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  studentAvatarText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-  },
-  studentInfoCol: {
-    flex: 1,
-    marginRight: 8,
-  },
-  studentName: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  studentMeta: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 1,
-  },
-  timestampText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-    marginTop: 2,
-  },
-  reasonBox: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    borderLeftWidth: 3,
-    borderLeftColor: APP_COLORS.primary,
-    marginBottom: APP_SPACING.sm,
-  },
-  reasonLabel: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.textSecondary,
-    marginBottom: 3,
-  },
-  reasonText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 20,
-  },
-  headerRightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  aiBadgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: APP_COLORS.softBlue,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: APP_RADIUS.pill,
-  },
-  aiBadgePillText: {
-    fontFamily: APP_FONTS.semiBold,
-    fontSize: 11,
-    color: APP_COLORS.primary,
-  },
-  aiClassificationBox: {
-    gap: 5,
-    marginBottom: APP_SPACING.xs,
-  },
-  aiSummaryText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: APP_COLORS.textSecondary,
-  },
-  reviewedByText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    marginTop: 2,
-  },
-  decisionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: APP_SPACING.sm,
-  },
-  rejectBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.dangerSoft,
-  },
-  rejectBtnText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.dangerText,
-  },
-  approveBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    borderRadius: APP_RADIUS.md,
-    backgroundColor: APP_COLORS.primary,
-  },
-  approveBtnText: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 13,
-    color: APP_COLORS.white,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.xs,
+      paddingBottom: APP_SPACING.xxl,
+    },
+    sectionTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+      marginBottom: APP_SPACING.sm,
+    },
+    stateCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.md,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+      flex: 1,
+    },
+    scheduleTabsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingBottom: APP_SPACING.md,
+    },
+    scheduleChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minWidth: 150,
+    },
+    scheduleChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    scheduleChipTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.inkPrimary,
+    },
+    scheduleChipTitleActive: {
+      color: colors.white,
+    },
+    scheduleChipSub: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    scheduleChipSubActive: {
+      color: colors.nordicBreeze,
+    },
+    summaryStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: APP_SPACING.md,
+      marginBottom: APP_SPACING.md,
+    },
+    summaryCell: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    summaryDivider: {
+      width: 1,
+      height: 28,
+      backgroundColor: colors.divider,
+    },
+    statValue: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 18,
+    },
+    statLabel: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    filterPillsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingBottom: APP_SPACING.md,
+    },
+    filterPill: {
+      minHeight: 38,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    filterPillActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    filterPillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    filterPillTextActive: {
+      color: colors.white,
+    },
+    listHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 4,
+    },
+    listContainer: {
+      gap: APP_SPACING.md,
+    },
+    itemCard: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    itemHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: APP_SPACING.md,
+    },
+    studentAvatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: colors.secondaryAccent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 10,
+    },
+    studentAvatarText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.secondaryAccentInk,
+    },
+    studentInfoCol: {
+      flex: 1,
+      marginRight: 8,
+    },
+    studentName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    studentMeta: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    timestampText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    reasonBox: {
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+      marginBottom: APP_SPACING.sm,
+    },
+    reasonLabel: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginBottom: 3,
+    },
+    reasonText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+    },
+    aiClassificationBox: {
+      gap: 5,
+      marginBottom: APP_SPACING.xs,
+    },
+    aiSummaryText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textSecondary,
+    },
+    reviewedByText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    decisionRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: APP_SPACING.sm,
+    },
+    rejectBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 44,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.dangerSoft,
+    },
+    rejectBtnText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.dangerText,
+    },
+    approveBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 44,
+      borderRadius: APP_RADIUS.md,
+      backgroundColor: colors.primary,
+    },
+    approveBtnText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 13,
+      color: colors.white,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+  });
 
 export default LeaveApprovalScreen;

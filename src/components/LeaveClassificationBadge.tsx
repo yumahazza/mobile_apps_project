@@ -5,7 +5,8 @@ import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { LeaveAIStatus, LeaveUrgencyLevel } from '@/types/leaveRequest';
-import { APP_COLORS, APP_FONTS, APP_RADIUS } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
+import { APP_FONTS, APP_RADIUS } from '@/constants/theme';
 
 interface LeaveClassificationBadgeProps {
   classification: string;
@@ -22,35 +23,36 @@ export const LeaveClassificationBadge: React.FC<LeaveClassificationBadgeProps> =
   size = 'md',
   style,
 }) => {
+  const { colors } = useAppTheme();
   const clean = (classification || '').toLowerCase();
 
-  let backgroundColor: string = APP_COLORS.softBlue;
-  let textColor: string = APP_COLORS.inkPrimary;
+  let backgroundColor: string = colors.softBlue;
+  let textColor: string = colors.inkPrimary;
   let iconName: React.ComponentProps<typeof Ionicons>['name'] = 'information-circle-outline';
 
   if (aiStatus === 'FALLBACK' || clean.includes('tidak merespon') || clean.includes('manual')) {
-    backgroundColor = APP_COLORS.notOpenedSoft;
-    textColor = APP_COLORS.notOpened;
+    backgroundColor = colors.notOpenedSoft;
+    textColor = colors.notOpened;
     iconName = 'warning-outline';
   } else if (clean.includes('sakit')) {
-    backgroundColor = APP_COLORS.pastelPinkSoft;
-    textColor = APP_COLORS.pastelPinkText;
+    backgroundColor = colors.pastelPinkSoft;
+    textColor = colors.pastelPinkText;
     iconName = 'medkit-outline';
   } else if (clean.includes('keluarga')) {
-    backgroundColor = APP_COLORS.pastelVioletSoft;
-    textColor = APP_COLORS.pastelVioletText;
+    backgroundColor = colors.pastelVioletSoft;
+    textColor = colors.pastelVioletText;
     iconName = 'people-outline';
   } else if (clean.includes('akademik') || clean.includes('lomba')) {
-    backgroundColor = APP_COLORS.nordicBreeze;
-    textColor = APP_COLORS.inkPrimary;
+    backgroundColor = colors.nordicBreeze;
+    textColor = colors.inkPrimary;
     iconName = 'school-outline';
   } else if (clean.includes('teknis')) {
-    backgroundColor = APP_COLORS.softBlue;
-    textColor = APP_COLORS.primary;
+    backgroundColor = colors.softBlue;
+    textColor = colors.primary;
     iconName = 'construct-outline';
   } else if (clean.includes('kurang kuat')) {
-    backgroundColor = APP_COLORS.dangerSoft;
-    textColor = APP_COLORS.dangerText;
+    backgroundColor = colors.dangerSoft;
+    textColor = colors.dangerText;
     iconName = 'alert-circle-outline';
   }
 
@@ -95,7 +97,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   text: {
-    fontFamily: APP_FONTS.semiBold,
+    fontFamily: APP_FONTS.monoBold,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
 });
 

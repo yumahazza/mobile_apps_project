@@ -1,5 +1,8 @@
-/** Yuma — Daftar tagihan Praktikan (Sprint 4: S4-Y03). */
-import React, { useEffect, useMemo, useState } from 'react';
+/**
+ * Yuma — FineListScreen (Sprint 4 — S4-Y03)
+ * Daftar tagihan denda keterlambatan presensi untuk Praktikan.
+ */
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,177 +11,505 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '@/context/AppContext';
 import { AppHeader } from '@/components/AppHeader';
-import { BottomNavigation } from '@/components/BottomNavigation';
 import { EmptyState } from '@/components/EmptyState';
+import { PaymentToneBadge } from '@/components/PaymentToneBadge';
+import { ResponsiveContainer } from '@/components/ResponsiveContainer';
+import { useApp } from '@/context/AppContext';
+import { useAppTheme } from '@/context/ThemeContext';
 import {
-  formatPaymentDate,
-  formatPaymentRupiah,
-  subscribeToStudentFines,
-} from '@/services/paymentClientService';
-import type { FineRecordContract } from '@/types/payment';
+  APP_FONTS,
+  APP_RADIUS,
+  APP_SHADOWS,
+  APP_SPACING,
+  type ThemeColors,
+} from '@/constants/theme';
+import { useStudentFines } from '@/hooks/useStudentFines';
 import type { NavigationProp } from '@/navigation/navigationTypes';
-import { APP_COLORS, APP_FONTS, APP_RADIUS, APP_SPACING } from '@/constants/theme';
+import {
+  filterFinesByStatus,
+  formatIdrCurrency,
+  getFineStatusMeta,
+  type FineFilterOption,
+  type StudentFineItem,
+} from '@/services/paymentUiCore';
 
-interface Props { navigation: NavigationProp; }
-type FineFilter = 'all' | 'unpaid' | 'paid' | 'waived';
+interface FineListScreenProps {
+  navigation: NavigationProp;
+}
 
-const STATUS: Record<FineRecordContract['status'], { label: string; color: string; bg: string }> = {
-  unpaid: { label: 'Belum dibayar', color: APP_COLORS.warning, bg: APP_COLORS.notOpenedSoft },
-  paid: { label: 'Lunas', color: APP_COLORS.opened, bg: APP_COLORS.openedSoft },
-  waived: { label: 'Dibebaskan', color: APP_COLORS.textSecondary, bg: APP_COLORS.softBlue },
-};
+const FILTER_OPTIONS: readonly { key: FineFilterOption; label: string }[] = [
+  { key: 'ALL', label: 'Semua' },
+  { key: 'unpaid', label: 'Belum Bayar' },
+  { key: 'paid', label: 'Lunas' },
+  { key: 'waived', label: 'Dibebaskan' },
+];
 
-export const FineListScreen: React.FC<Props> = ({ navigation }) => {
+export const FineListScreen: React.FC<FineListScreenProps> = ({
+  navigation,
+}) => {
   const { activeUser } = useApp();
-  const [fines, setFines] = useState<FineRecordContract[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FineFilter>('all');
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { fines, summary, loading, error } = useStudentFines(activeUser.id);
+  const [selectedFilter, setSelectedFilter] = useState<FineFilterOption>('ALL');
 
-  useEffect(() => {
-    let unsubscribe = () => {};
-
-    const timer = setTimeout(() => {
-      setLoading(true);
-
-      unsubscribe = subscribeToStudentFines(
-        activeUser.id,
-        (items) => {
-          setFines(items);
-          setLoading(false);
-          setError(null);
-        },
-        (message) => {
-          setError(message);
-          setLoading(false);
-        },
-      );
-    }, 0);
-
-    return () => {
-      clearTimeout(timer);
-      unsubscribe();
-    };
-  }, [activeUser.id]);
-
-  const filtered = useMemo(
-    () => fines.filter((item) => filter === 'all' || item.status === filter),
-    [fines, filter],
+  const filteredFines = useMemo(
+    () => filterFinesByStatus(fines, selectedFilter),
+    [fines, selectedFilter],
   );
-  const unpaidTotal = useMemo(
-    () => fines.filter((item) => item.status === 'unpaid').reduce((sum, item) => sum + item.amount, 0),
-    [fines],
+
+  const renderSummaryCard = () => (
+    <View style={[styles.summaryCard, APP_SHADOWS.card]}>
+      <View style={styles.summaryTopRow}>
+        <View style={styles.summaryLabelPill}>
+          <Text style={styles.summaryLabelText}>TAGIHAN AKTIF</Text>
+        </View>
+        <Pressable
+          onPress={() => navigation.navigate('PaymentHistory')}
+          accessibilityRole="button"
+          accessibilityLabel="Buka riwayat pembayaran"
+          style={({ pressed }) => [
+            styles.historyShortcut,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons
+            name="receipt-outline"
+            size={14}
+            color={colors.durantaYellow}
+          />
+          <Text style={styles.historyShortcutText}>Riwayat Bayar</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.summaryAmount}>
+        {formatIdrCurrency(summary.totalUnpaidAmount)}
+      </Text>
+      <Text style={styles.summarySub}>
+        {summary.unpaidCount > 0
+          ? `${summary.unpaidCount} tagihan menunggu pembayaran · ${summary.paidCount} lunas`
+          : summary.totalCount > 0
+            ? `Semua tagihan selesai (${summary.paidCount} lunas, ${summary.waivedCount} dibebaskan)`
+            : 'Tidak ada tagihan denda keterlambatan saat ini.'}
+      </Text>
+    </View>
   );
+
+  const renderFineCard = (item: StudentFineItem, index: number) => {
+    const statusMeta = getFineStatusMeta(item.status);
+    const hasPendingAttempt = Boolean(item.activePaymentId && item.status === 'unpaid');
+    const ctaLabel =
+      item.status === 'unpaid'
+        ? hasPendingAttempt
+          ? 'Lanjutkan Bayar'
+          : 'Bayar Sekarang'
+        : 'Lihat Detail';
+
+    return (
+      <Pressable
+        key={item.id}
+        onPress={() => navigation.navigate('FineDetail', { fineId: item.id })}
+        accessibilityRole="button"
+        accessibilityLabel={`Buka detail tagihan ${item.courseName || item.id}`}
+        style={({ pressed }) => [
+          styles.fineCard,
+          index % 2 === 1 && styles.fineCardTint,
+          APP_SHADOWS.card,
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.cardHeader}>
+          <View style={styles.cardTitleBlock}>
+            <Text style={styles.courseName} numberOfLines={2}>
+              {item.courseName || 'Praktikum Laboratorium'}
+            </Text>
+            <Text style={styles.metaText} numberOfLines={1}>
+              {[item.className, item.laboratoryName].filter(Boolean).join(' · ') ||
+                `Lab ${item.laboratoryId || '-'}`}
+            </Text>
+          </View>
+          <PaymentToneBadge label={statusMeta.label} tone={statusMeta.tone} />
+        </View>
+
+        <View style={styles.infoRow}>
+          <Ionicons
+            name="calendar-outline"
+            size={14}
+            color={colors.textSecondary}
+          />
+          <Text style={styles.infoText}>
+            {[item.sessionDate, item.sessionTime].filter(Boolean).join(' · ') ||
+              item.createdAtLabel ||
+              'Jadwal praktikum'}
+          </Text>
+        </View>
+
+        {item.lateMinutes !== null ? (
+          <View style={styles.infoRow}>
+            <Ionicons
+              name="time-outline"
+              size={14}
+              color={colors.notOpened}
+            />
+            <Text style={styles.lateInfoText}>
+              Terlambat {item.lateMinutes} menit
+              {item.gracePeriodMinutes !== null
+                ? ` (Toleransi ${item.gracePeriodMinutes} menit)`
+                : ''}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.cardFooter}>
+          <View>
+            <Text style={styles.amountCaption}>Nominal Denda</Text>
+            <Text style={styles.amountText}>
+              {formatIdrCurrency(item.amount)}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.ctaPill,
+              item.status === 'unpaid' ? styles.ctaPillPrimary : styles.ctaPillMuted,
+            ]}
+          >
+            <Text
+              style={[
+                styles.ctaPillText,
+                item.status === 'unpaid'
+                  ? styles.ctaPillTextPrimary
+                  : styles.ctaPillTextMuted,
+              ]}
+            >
+              {ctaLabel}
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={14}
+              color={
+                item.status === 'unpaid'
+                  ? colors.white
+                  : colors.inkPrimary
+              }
+            />
+          </View>
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <ResponsiveContainer>
       <AppHeader
-        title="Tagihan Praktikum"
-        subtitle="Tagihan yang terhubung ke akun Anda"
+        title="Tagihan Denda"
+        subtitle={`${activeUser.name} · NIM ${activeUser.nim || '-'}`}
         onBack={() => navigation.goBack()}
         onNotificationPress={() => navigation.navigate('Notifications')}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryIcon}><Ionicons name="wallet-outline" size={22} color={APP_COLORS.primary} /></View>
-          <Text style={styles.summaryLabel}>Total tagihan belum dibayar</Text>
-          <Text style={styles.summaryAmount}>{formatPaymentRupiah(unpaidTotal)}</Text>
-          <Text style={styles.summaryMeta}>{fines.filter((item) => item.status === 'unpaid').length} tagihan aktif</Text>
-        </View>
 
-        <Pressable
-          onPress={() => navigation.navigate('PaymentHistory')}
-          style={({ pressed }) => [styles.historyLink, pressed && styles.pressed]}
-          accessibilityRole="button"
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {renderSummaryCard()}
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
         >
-          <View style={styles.historyIcon}><Ionicons name="receipt-outline" size={18} color={APP_COLORS.primary} /></View>
-          <View style={styles.historyText}><Text style={styles.historyTitle}>Riwayat Pembayaran</Text><Text style={styles.historySub}>Lihat transaksi pending, berhasil, dan gagal</Text></View>
-          <Ionicons name="chevron-forward" size={18} color={APP_COLORS.textMuted} />
-        </Pressable>
-
-        <View style={styles.filterRow}>
-          {(['all', 'unpaid', 'paid', 'waived'] as const).map((value) => {
-            const selected = filter === value;
-            const label = value === 'all' ? 'Semua' : value === 'unpaid' ? 'Belum bayar' : value === 'paid' ? 'Lunas' : 'Dibebaskan';
+          {FILTER_OPTIONS.map((option) => {
+            const active = selectedFilter === option.key;
             return (
-              <Pressable key={value} onPress={() => setFilter(value)} style={[styles.filterChip, selected && styles.filterChipActive]}>
-                <Text style={[styles.filterText, selected && styles.filterTextActive]}>{label}</Text>
+              <Pressable
+                key={option.key}
+                onPress={() => setSelectedFilter(option.key)}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    active && styles.filterChipTextActive,
+                  ]}
+                >
+                  {option.label}
+                </Text>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         {loading ? (
-          <View style={styles.state}><ActivityIndicator size="large" color={APP_COLORS.primary} /><Text style={styles.stateText}>Memuat tagihan...</Text></View>
+          <View style={styles.stateBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.loadingText}>Memuat daftar tagihan...</Text>
+          </View>
         ) : error ? (
-          <EmptyState icon="alert-circle-outline" title="Tagihan Gagal Dimuat" description={error} />
-        ) : filtered.length === 0 ? (
-          <EmptyState icon="wallet-outline" title="Tidak Ada Tagihan" description={filter === 'all' ? 'Belum ada tagihan denda yang tercatat untuk akun Anda.' : 'Tidak ada tagihan dengan status ini.'} />
+          <View style={styles.errorCard}>
+            <View style={styles.errorHeader}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={20}
+                color={colors.dangerText}
+              />
+              <Text style={styles.errorTitle}>Tidak Dapat Memuat Tagihan</Text>
+            </View>
+            <Text style={styles.errorBody}>{error}</Text>
+          </View>
+        ) : filteredFines.length === 0 ? (
+          <View style={styles.stateBox}>
+            <EmptyState
+              icon="checkmark-circle-outline"
+              iconColor={colors.opened}
+              iconBgColor={colors.openedSoft}
+              title={
+                selectedFilter === 'ALL'
+                  ? 'Belum Ada Tagihan Denda'
+                  : 'Tidak Ada Tagihan pada Filter Ini'
+              }
+              description={
+                selectedFilter === 'ALL'
+                  ? 'Presensi tepat waktu membebaskan kamu dari denda keterlambatan.'
+                  : 'Coba pilih filter status lainnya atau cek riwayat pembayaran.'
+              }
+              actionTitle={
+                selectedFilter === 'ALL' ? 'Lihat Riwayat Pembayaran' : 'Tampilkan Semua'
+              }
+              onActionPress={() =>
+                selectedFilter === 'ALL'
+                  ? navigation.navigate('PaymentHistory')
+                  : setSelectedFilter('ALL')
+              }
+            />
+          </View>
         ) : (
-          <View style={styles.list}>
-            {filtered.map((fine) => {
-              const status = STATUS[fine.status];
-              return (
-                <Pressable
-                  key={fine.id}
-                  onPress={() => navigation.navigate('FineDetail', { fineId: fine.id })}
-                  style={({ pressed }) => [styles.fineCard, pressed && styles.pressed]}
-                >
-                  <View style={styles.cardTop}>
-                    <Text style={styles.courseName} numberOfLines={1}>{fine.courseName || 'Praktikum'}</Text>
-                    <View style={[styles.statusPill, { backgroundColor: status.bg }]}><Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text></View>
-                  </View>
-                  <Text style={styles.sessionName}>{fine.className || 'Sesi praktikum'} · {fine.laboratoryName || 'Laboratorium'}</Text>
-                  <View style={styles.cardBottom}>
-                    <View><Text style={styles.amount}>{formatPaymentRupiah(fine.amount)}</Text><Text style={styles.date}>{formatPaymentDate(fine.createdAt)}</Text></View>
-                    <Ionicons name="chevron-forward" size={19} color={APP_COLORS.textMuted} />
-                  </View>
-                </Pressable>
-              );
-            })}
+          <View style={styles.listColumn}>
+            {filteredFines.map((item, idx) => renderFineCard(item, idx))}
           </View>
         )}
       </ScrollView>
-      <BottomNavigation role="student" activeTab="StudentHome" onTabChange={(tab) => navigation.navigate(tab)} />
-    </SafeAreaView>
+    </ResponsiveContainer>
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: APP_COLORS.background },
-  content: { paddingHorizontal: APP_SPACING.lg, paddingTop: APP_SPACING.md, paddingBottom: APP_SPACING.xxl, gap: APP_SPACING.md },
-  summaryCard: { backgroundColor: APP_COLORS.primary, borderRadius: APP_RADIUS.card, padding: APP_SPACING.lg },
-  summaryIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: APP_COLORS.white, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  summaryLabel: { fontFamily: APP_FONTS.medium, fontSize: 12, color: APP_COLORS.white, opacity: 0.9 },
-  summaryAmount: { fontFamily: APP_FONTS.bold, fontSize: 25, color: APP_COLORS.white, marginTop: 5 },
-  summaryMeta: { fontFamily: APP_FONTS.regular, fontSize: 11, color: APP_COLORS.white, opacity: 0.85, marginTop: 4 },
-  historyLink: { backgroundColor: APP_COLORS.white, borderWidth: 1, borderColor: APP_COLORS.border, borderRadius: APP_RADIUS.md, padding: APP_SPACING.md, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  historyIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: APP_COLORS.softBlue, alignItems: 'center', justifyContent: 'center' },
-  historyText: { flex: 1 },
-  historyTitle: { fontFamily: APP_FONTS.bold, color: APP_COLORS.inkPrimary, fontSize: 13 },
-  historySub: { fontFamily: APP_FONTS.regular, color: APP_COLORS.textSecondary, fontSize: 11, marginTop: 3 },
-  filterRow: { flexDirection: 'row', gap: 7, flexWrap: 'wrap' },
-  filterChip: { borderRadius: APP_RADIUS.pill, borderWidth: 1, borderColor: APP_COLORS.border, backgroundColor: APP_COLORS.white, paddingHorizontal: 12, paddingVertical: 8 },
-  filterChipActive: { backgroundColor: APP_COLORS.primary, borderColor: APP_COLORS.primary },
-  filterText: { fontFamily: APP_FONTS.semiBold, color: APP_COLORS.textSecondary, fontSize: 11 },
-  filterTextActive: { color: APP_COLORS.white },
-  list: { gap: APP_SPACING.sm },
-  fineCard: { backgroundColor: APP_COLORS.white, borderRadius: APP_RADIUS.card, borderWidth: 1, borderColor: APP_COLORS.border, padding: APP_SPACING.md, gap: 8 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  courseName: { flex: 1, fontFamily: APP_FONTS.bold, fontSize: 14, color: APP_COLORS.inkPrimary },
-  statusPill: { borderRadius: APP_RADIUS.pill, paddingHorizontal: 9, paddingVertical: 5 },
-  statusText: { fontFamily: APP_FONTS.bold, fontSize: 10 },
-  sessionName: { fontFamily: APP_FONTS.regular, color: APP_COLORS.textSecondary, fontSize: 12 },
-  cardBottom: { borderTopWidth: 1, borderTopColor: APP_COLORS.border, paddingTop: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  amount: { fontFamily: APP_FONTS.bold, color: APP_COLORS.inkPrimary, fontSize: 16 },
-  date: { fontFamily: APP_FONTS.regular, color: APP_COLORS.textMuted, fontSize: 10, marginTop: 3 },
-  state: { paddingVertical: 36, alignItems: 'center', gap: 10 },
-  stateText: { fontFamily: APP_FONTS.medium, color: APP_COLORS.textSecondary, fontSize: 12 },
-  pressed: { opacity: 0.78 },
-});
-
-export default FineListScreen;
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    scrollContent: {
+      paddingHorizontal: APP_SPACING.lg,
+      paddingTop: APP_SPACING.md,
+      paddingBottom: APP_SPACING.xxxl,
+      gap: APP_SPACING.md,
+    },
+    summaryCard: {
+      backgroundColor: colors.heroBg,
+      borderRadius: APP_RADIUS.hero,
+      borderWidth: 1.5,
+      borderColor: colors.inkPrimary,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    summaryTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    summaryLabelPill: {
+      backgroundColor: colors.heroSurfaceSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: APP_RADIUS.pill,
+    },
+    summaryLabelText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      color: colors.durantaYellow,
+    },
+    historyShortcut: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: APP_RADIUS.pill,
+      borderWidth: 1,
+      borderColor: colors.heroBorderSoft,
+      backgroundColor: colors.heroSurfaceSoft,
+    },
+    historyShortcutText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 11,
+      color: colors.white,
+    },
+    summaryAmount: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 26,
+      color: colors.white,
+      marginTop: 4,
+    },
+    summarySub: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.heroTextMuted,
+    },
+    filterRow: {
+      gap: APP_SPACING.sm,
+      paddingVertical: 2,
+    },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    filterChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    filterChipText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    filterChipTextActive: {
+      color: colors.white,
+    },
+    listColumn: {
+      gap: APP_SPACING.md,
+    },
+    fineCard: {
+      backgroundColor: colors.surface,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.sm,
+    },
+    fineCardTint: {
+      backgroundColor: colors.surfaceSubtle,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    cardTitleBlock: {
+      flex: 1,
+      gap: 2,
+    },
+    courseName: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+    },
+    metaText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    infoText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    lateInfoText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.notOpened,
+    },
+    cardFooter: {
+      marginTop: 4,
+      paddingTop: APP_SPACING.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: APP_SPACING.sm,
+    },
+    amountCaption: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    amountText: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 16,
+      color: colors.inkPrimary,
+    },
+    ctaPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: APP_RADIUS.md,
+    },
+    ctaPillPrimary: {
+      backgroundColor: colors.primary,
+    },
+    ctaPillMuted: {
+      backgroundColor: colors.softBlue,
+    },
+    ctaPillText: {
+      fontFamily: APP_FONTS.semiBold,
+      fontSize: 12,
+    },
+    ctaPillTextPrimary: {
+      color: colors.white,
+    },
+    ctaPillTextMuted: {
+      color: colors.inkPrimary,
+    },
+    stateBox: {
+      paddingVertical: APP_SPACING.xl,
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    errorCard: {
+      backgroundColor: colors.dangerSoft,
+      borderRadius: APP_RADIUS.card,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      padding: APP_SPACING.lg,
+      gap: APP_SPACING.xs,
+    },
+    errorHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    errorTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 14,
+      color: colors.dangerText,
+    },
+    errorBody: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.dangerText,
+    },
+    pressed: {
+      opacity: 0.85,
+    },
+  });

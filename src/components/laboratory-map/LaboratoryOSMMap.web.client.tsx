@@ -75,6 +75,17 @@ function MapController({
     map.getContainer().style.cursor = pickMode ? 'crosshair' : '';
   }, [map, pickMode]);
 
+  // Pastikan ukuran kanvas Leaflet selalu sinkron saat container berubah (buka/tutup Detail Lab).
+  useEffect(() => {
+    const container = map.getContainer();
+    if (typeof ResizeObserver === 'undefined' || !container) return;
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map]);
+
   const fitAll = () => {
     const points: [number, number][] = laboratories.map(item => [item.latitude, item.longitude]);
     if (deviceLocation) points.push([deviceLocation.latitude, deviceLocation.longitude]);
@@ -142,7 +153,7 @@ const LaboratoryOSMMap: React.FC<LaboratoryOSMMapProps> = ({
   onPickLocation,
   onSelectLaboratory,
 }) => (
-  <div style={{ width: '100%', height: '100%', minHeight: 260, overflow: 'hidden', borderRadius: 12 }}>
+  <div style={{ width: '100%', height: '100%', minHeight: 170, overflow: 'hidden', borderRadius: 12 }}>
     <MapContainer center={initialCenter} zoom={14} scrollWheelZoom style={{ width: '100%', height: '100%' }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

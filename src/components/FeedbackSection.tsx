@@ -2,7 +2,7 @@
  * FeedbackSection Component
  * Form pesan & kesan praktikan setelah sesi selesai + hasil sentimen AI.
  */
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -16,14 +16,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card } from '@/components/Card';
 import { CustomButton } from '@/components/CustomButton';
 import { SentimentBadge } from '@/components/SentimentBadge';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useStudentFeedback } from '@/hooks/useRealtimeFeedback';
 import { submitPracticumFeedback } from '@/services/feedbackSentimentService';
 import {
-  APP_COLORS,
   APP_FONTS,
   APP_RADIUS,
   APP_SHADOWS,
   APP_SPACING,
+  type ThemeColors,
 } from '@/constants/theme';
 
 interface FeedbackSectionProps {
@@ -42,6 +43,9 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   studentName,
   onClose,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { feedback, loading: feedbackLoading } = useStudentFeedback(
     scheduleId,
     studentId,
@@ -66,7 +70,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
           styles.closeBtn,
           pressed && styles.closeBtnPressed,
         ]}>
-        <Ionicons name="close" size={18} color={APP_COLORS.inkPrimary} />
+        <Ionicons name="close" size={18} color={colors.inkPrimary} />
       </Pressable>
     ) : null;
 
@@ -115,7 +119,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
       <Card style={cardStyle}>
         <View style={styles.headerRow}>
           <View style={styles.iconBox}>
-            <Ionicons name="chatbubbles-outline" size={18} color={APP_COLORS.textSecondary} />
+            <Ionicons name="chatbubbles-outline" size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.titleCol}>
             <Text style={styles.cardTitle}>Pesan & Kesan</Text>
@@ -133,7 +137,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
     return (
       <Card style={cardStyle}>
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color={APP_COLORS.primary} />
+          <ActivityIndicator size="small" color={colors.primary} />
           <Text style={styles.loadingText}>Memuat ulasan...</Text>
           <View style={styles.spacer} />
           {renderCloseButton()}
@@ -147,7 +151,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
       <Card style={cardStyle}>
         <View style={styles.headerRow}>
           <View style={styles.iconBoxSuccess}>
-            <Ionicons name="checkmark-done" size={18} color={APP_COLORS.opened} />
+            <Ionicons name="checkmark-done" size={18} color={colors.opened} />
           </View>
           <View style={styles.titleCol}>
             <Text style={styles.cardTitle}>Ulasan Anda</Text>
@@ -164,7 +168,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
         </View>
 
         <View style={styles.infoRow}>
-          <Ionicons name="sparkles" size={14} color={APP_COLORS.primary} />
+          <Ionicons name="sparkles" size={14} color={colors.primary} />
           <Text style={styles.sentimentInfoText}>
             Sentimen AI: <Text style={styles.boldText}>{feedback.sentiment}</Text>
           </Text>
@@ -177,7 +181,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
     <Card style={cardStyle}>
       <View style={styles.headerRow}>
         <View style={styles.iconBoxPrimary}>
-          <Ionicons name="chatbubbles-outline" size={18} color={APP_COLORS.primary} />
+          <Ionicons name="chatbubbles-outline" size={18} color={colors.primary} />
         </View>
         <View style={styles.titleCol}>
           <Text style={styles.cardTitle}>Pesan & Kesan</Text>
@@ -188,7 +192,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
       <TextInput
         style={styles.textInput}
         placeholder="Tulis kesan atau saran..."
-        placeholderTextColor={APP_COLORS.neutral400}
+        placeholderTextColor={colors.neutral400}
         value={commentText}
         onChangeText={setCommentText}
         multiline
@@ -210,9 +214,9 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
           onPress={handleSubmit}
           leftIcon={
             submitting ? (
-              <ActivityIndicator size="small" color={APP_COLORS.white} />
+              <ActivityIndicator size="small" color={colors.white} />
             ) : (
-              <Ionicons name="send" size={13} color={APP_COLORS.white} />
+              <Ionicons name="send" size={13} color={colors.white} />
             )
           }
         />
@@ -221,146 +225,147 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    padding: APP_SPACING.lg,
-    borderRadius: APP_RADIUS.card,
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    marginBottom: APP_SPACING.md,
-  },
-  popupCard: {
-    marginBottom: 0,
-    borderRadius: APP_RADIUS.modal,
-    width: '100%',
-  },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeBtnPressed: {
-    opacity: 0.72,
-  },
-  spacer: {
-    flex: 1,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    marginBottom: APP_SPACING.sm,
-  },
-  iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.neutral100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBoxSuccess: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.openedSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBoxPrimary: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: APP_COLORS.softBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleCol: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontFamily: APP_FONTS.bold,
-    fontSize: 15,
-    color: APP_COLORS.inkPrimary,
-  },
-  cardSubtitle: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-    lineHeight: 16,
-    marginTop: 1,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: APP_SPACING.sm,
-    paddingVertical: APP_SPACING.xs,
-  },
-  loadingText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 13,
-    color: APP_COLORS.textSecondary,
-  },
-  textInput: {
-    fontFamily: APP_FONTS.regular,
-    borderWidth: 1,
-    borderColor: APP_COLORS.border,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    fontSize: 14,
-    lineHeight: 20,
-    color: APP_COLORS.inkPrimary,
-    minHeight: 84,
-    textAlignVertical: 'top',
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    marginTop: APP_SPACING.xs,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: APP_SPACING.sm,
-  },
-  charCountText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 11,
-    color: APP_COLORS.textMuted,
-  },
-  feedbackDisplayBox: {
-    backgroundColor: APP_COLORS.surfaceSubtle,
-    borderRadius: APP_RADIUS.md,
-    padding: APP_SPACING.md,
-    borderLeftWidth: 3,
-    borderLeftColor: APP_COLORS.primary,
-    marginVertical: APP_SPACING.xs,
-  },
-  feedbackDisplayText: {
-    fontFamily: APP_FONTS.regular,
-    fontSize: 14,
-    color: APP_COLORS.inkPrimary,
-    lineHeight: 20,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: APP_SPACING.xs,
-  },
-  sentimentInfoText: {
-    fontFamily: APP_FONTS.medium,
-    fontSize: 12,
-    color: APP_COLORS.textSecondary,
-  },
-  boldText: {
-    fontFamily: APP_FONTS.bold,
-    color: APP_COLORS.inkPrimary,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      padding: APP_SPACING.lg,
+      borderRadius: APP_RADIUS.card,
+      backgroundColor: colors.white,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: APP_SPACING.md,
+    },
+    popupCard: {
+      marginBottom: 0,
+      borderRadius: APP_RADIUS.modal,
+      width: '100%',
+    },
+    closeBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: colors.surfaceSubtle,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeBtnPressed: {
+      opacity: 0.72,
+    },
+    spacer: {
+      flex: 1,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      marginBottom: APP_SPACING.sm,
+    },
+    iconBox: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.neutral100,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconBoxSuccess: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.openedSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconBoxPrimary: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.softBlue,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    titleCol: {
+      flex: 1,
+    },
+    cardTitle: {
+      fontFamily: APP_FONTS.bold,
+      fontSize: 15,
+      color: colors.inkPrimary,
+    },
+    cardSubtitle: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      lineHeight: 16,
+      marginTop: 1,
+    },
+    loadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: APP_SPACING.sm,
+      paddingVertical: APP_SPACING.xs,
+    },
+    loadingText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    textInput: {
+      fontFamily: APP_FONTS.regular,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.inkPrimary,
+      minHeight: 84,
+      textAlignVertical: 'top',
+      backgroundColor: colors.surfaceSubtle,
+      marginTop: APP_SPACING.xs,
+    },
+    footerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: APP_SPACING.sm,
+    },
+    charCountText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    feedbackDisplayBox: {
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: APP_RADIUS.md,
+      padding: APP_SPACING.md,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+      marginVertical: APP_SPACING.xs,
+    },
+    feedbackDisplayText: {
+      fontFamily: APP_FONTS.regular,
+      fontSize: 14,
+      color: colors.inkPrimary,
+      lineHeight: 20,
+    },
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: APP_SPACING.xs,
+    },
+    sentimentInfoText: {
+      fontFamily: APP_FONTS.medium,
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    boldText: {
+      fontFamily: APP_FONTS.bold,
+      color: colors.inkPrimary,
+    },
+  });
 
 export default FeedbackSection;

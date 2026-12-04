@@ -1,35 +1,57 @@
 /**
- * Design tokens and theme definitions aligned with DESIGN_ANTI_AI_SLOP_GUIDELINES.md
- * Palette source: assets/palette/image 12.png (MP067) + WCAG AA semantic status tokens.
- * Font family: Sora (@expo-google-fonts/sora).
+ * Design tokens and theme definitions aligned with DSG.md (Default, Rose, Fence, Celtic).
+ * Typography: Bricolage Grotesque (display/CTA/angka) + Plus Jakarta Sans (body/UI) + Space Mono.
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
+import {
+  APP_THEME_IDS,
+  APP_THEME_OPTIONS,
+  DEFAULT_APP_THEME_ID,
+  getThemeColors,
+  isValidAppThemeId,
+  type AppThemeId,
+  type AppThemeOption,
+  type ThemeColors,
+} from '@/constants/themePalettes';
+
+export {
+  APP_THEME_IDS,
+  APP_THEME_OPTIONS,
+  DEFAULT_APP_THEME_ID,
+  getThemeColors,
+  isValidAppThemeId,
+  type AppThemeId,
+  type AppThemeOption,
+  type ThemeColors,
+};
 
 export const APP_FONTS = {
-  regular: 'Sora_400Regular',
-  medium: 'Sora_500Medium',
-  semiBold: 'Sora_600SemiBold',
-  bold: 'Sora_700Bold',
-  extraBold: 'Sora_800ExtraBold',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semiBold: 'PlusJakartaSans_600SemiBold',
+  bold: 'BricolageGrotesque_700Bold',
+  extraBold: 'BricolageGrotesque_800ExtraBold',
+  monoRegular: 'SpaceMono_400Regular',
+  monoBold: 'SpaceMono_700Bold',
 } as const;
 
 export const Colors = {
   light: {
-    text: '#17184B',
-    background: '#F0EEE9',
-    backgroundElement: '#FFFFFF',
-    backgroundSelected: '#D3DDE7',
-    textSecondary: '#4A5073',
+    text: '#110F12',
+    background: '#FAF6EC',
+    backgroundElement: '#FAF6EC',
+    backgroundSelected: '#FFC61E',
+    textSecondary: '#242359',
   },
   dark: {
-    text: '#F0EEE9',
-    background: '#17184B',
-    backgroundElement: '#273287',
-    backgroundSelected: '#3441A1',
-    textSecondary: '#D3DDE7',
+    text: '#FAF6EC',
+    background: '#110F12',
+    backgroundElement: '#242359',
+    backgroundSelected: '#FFC61E',
+    textSecondary: '#FAF6EC',
   },
 } as const;
 
@@ -49,9 +71,9 @@ export const Fonts = Platform.select({
     mono: 'monospace',
   },
   web: {
-    sans: 'Sora_400Regular, Sora, ui-sans-serif, system-ui, sans-serif',
+    sans: 'PlusJakartaSans_400Regular, "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
     serif: 'var(--font-serif)',
-    rounded: 'Sora_500Medium, Sora, sans-serif',
+    rounded: 'BricolageGrotesque_700Bold, "Bricolage Grotesque", sans-serif',
     mono: 'var(--font-mono)',
   },
 });
@@ -69,105 +91,23 @@ export const Spacing = {
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
 
-export const APP_COLORS = {
-  // Core Palette 
-  cloudDancer: '#F0EEE9',
-  tetsuKon: '#17184B',
-  intergalactic: '#273287',
-  durantaYellow: '#D8E63C',
-  nordicBreeze: '#D3DDE7',
-  lightViolet: '#D6B4FC',
+export const APP_COLORS: ThemeColors = getThemeColors(DEFAULT_APP_THEME_ID);
 
-  // Navbar Active Accent & Dock
-  navbarDock: '#17184B',
-  navbarDockBorder: 'rgba(255, 255, 255, 0.1)',
-  navbarActive: '#D8E63C',
-  navbarTosca: '#D8E63C',
-  navbarInactive: '#D3DDE7',
-
-  // Pastel Secondary Accents (harmonized with references/image1,2,16)
-  pastelMint: '#D6E8E4',
-  pastelPinkSoft: '#FCE7F3',
-  pastelPinkText: '#9D174D',
-  pastelVioletSoft: '#EDE9FE',
-  pastelVioletText: '#5B21B6',
-
-  // Hero & Overlay Surface Helpers
-  scrim: 'rgba(23, 24, 75, 0.5)',
-  heroSurfaceSoft: 'rgba(255, 255, 255, 0.14)',
-  heroBorderSoft: 'rgba(255, 255, 255, 0.22)',
-  heroTextMuted: 'rgba(255, 255, 255, 0.86)',
-  inputErrorBg: '#FFFBFB',
-
-  // Map Semantic Markers
-  mapLabPin: '#D97706',
-  mapLabSelected: '#F59E0B',
-  mapUserPin: '#2563EB',
-
-  // Brand & Primary Aliases
-  deepNavy: '#17184B',
-  accentBlue: '#273287',
-  lightBlue: '#C3CFDC',
-  softBlue: '#E8EDF3',
-
-  primary: '#273287',
-  primaryHover: '#1E266D',
-  deepBlue: '#17184B',
-  accent: '#D8E63C',
-  primary500: '#273287',
-  primary100: '#D3DDE7',
-  primary50: '#E8EDF3',
-
-  // Status (WCAG AA contrast >= 4.5:1)
-  opened: '#166534',
-  openedSoft: '#DCFCE7',
-  openedBorder: '#BBF7D0',
-  notOpened: '#92400E',
-  notOpenedSoft: '#FEF3C7',
-  warningBorder: '#FDE68A',
-  finished: '#4A5073',
-  finishedSoft: '#E2E8F0',
-  danger: '#DC2626',
-  dangerText: '#B91C1C',
-  dangerSoft: '#FEE2E2',
-  dangerBorder: '#FECACA',
-  error: '#DC2626',
-  errorSoft: '#FEE2E2',
-  info: '#273287',
-  infoSoft: '#E8EDF3',
-  infoBorder: '#C3CFDC',
-
-  // Neutrals & Surfaces
-  neutral950: '#17184B',
-  neutral700: '#353A63',
-  neutral500: '#4A5073',
-  neutral400: '#646B8F',
-  neutral300: '#CBD5E1',
-  neutral200: '#DCE2EA',
-  neutral100: '#EAE6DF',
-  neutral50: '#F7F5F0',
-  white: '#FFFFFF',
-
-  // Semantic Aliases
-  navyHeading: '#17184B',
-  inkPrimary: '#17184B',
-  background: '#F0EEE9',
-  surface: '#FFFFFF',
-  surfaceSubtle: '#F7F5F0',
-  surfaceSecondary: '#D3DDE7',
-  surfaceAlternate: '#D6B4FC',
-  border: '#CBD5E1',
-  divider: '#E2DFD9',
-  textPrimary: '#17184B',
-  textSecondary: '#4A5073',
-  textMuted: '#5C6384',
-  success: '#166534',
-  successBg: '#DCFCE7',
-  warning: '#92400E',
-  warningBg: '#FEF3C7',
-  completed: '#4A5073',
-  completedBg: '#E2E8F0',
-} as const;
+/**
+ * Mengubah warna hex (#RRGGBB) menjadi rgba dengan opasitas tertentu
+ * untuk permukaan kartu yang adaptif terhadap palet tema aktif.
+ */
+export function withHexAlpha(hex: string, alpha: number): string {
+  const normalized = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
+    return hex;
+  }
+  const r = Number.parseInt(normalized.slice(0, 2), 16);
+  const g = Number.parseInt(normalized.slice(2, 4), 16);
+  const b = Number.parseInt(normalized.slice(4, 6), 16);
+  const clampedAlpha = Math.max(0, Math.min(1, alpha));
+  return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+}
 
 export const APP_SPACING = {
   xs: 4,
@@ -187,6 +127,7 @@ export const APP_RADIUS = {
   hero: 20,
   xl: 20,
   modal: 20,
+  dock: 30,
   pill: 999,
 } as const;
 
@@ -263,7 +204,7 @@ export const APP_TYPOGRAPHY = {
 export const APP_SHADOWS = {
   card: Platform.select({
     ios: {
-      shadowColor: '#17184B',
+      shadowColor: '#110F12',
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
       shadowRadius: 4,
@@ -272,13 +213,13 @@ export const APP_SHADOWS = {
       elevation: 1,
     },
     web: {
-      boxShadow: '0 1px 3px rgba(23, 24, 75, 0.06)',
+      boxShadow: '0 1px 3px rgba(17, 15, 18, 0.06)',
     },
     default: {},
   }),
   modal: Platform.select({
     ios: {
-      shadowColor: '#17184B',
+      shadowColor: '#110F12',
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.14,
       shadowRadius: 18,
@@ -287,7 +228,7 @@ export const APP_SHADOWS = {
       elevation: 6,
     },
     web: {
-      boxShadow: '0 8px 24px rgba(23, 24, 75, 0.14)',
+      boxShadow: '0 8px 24px rgba(17, 15, 18, 0.14)',
     },
     default: {},
   }),
