@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -84,13 +85,31 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
     payingRef.current = true;
     setPaying(true);
     setMessage('Menyiapkan transaksi Sandbox yang aman...');
+
+    // Di Web Browser, window.open() harus dipanggil sinkron saat klik agar tidak diblokir popup blocker.
+    const preOpenedTab =
+      Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.open === 'function'
+        ? window.open('about:blank', '_blank')
+        : null;
+    if (preOpenedTab) {
+      try {
+        preOpenedTab.opener = null;
+      } catch {
+        // Ignore cross-origin / read-only opener restrictions
+      }
+    }
+
     try {
       const created = await createPaymentTransaction(
         fine.id,
         `mobile-${fine.id}-${Date.now()}`,
       );
       if (!created.redirectUrl) throw new Error('URL pembayaran tidak diterima dari server.');
-      await WebBrowser.openBrowserAsync(created.redirectUrl);
+      if (preOpenedTab && !preOpenedTab.closed) {
+        preOpenedTab.location.replace(created.redirectUrl);
+      } else {
+        await WebBrowser.openBrowserAsync(created.redirectUrl);
+      }
       if (!mountedRef.current) return;
       setMessage('Halaman pembayaran dibuka/ditutup. Status sedang diperiksa oleh server...');
       try {
@@ -113,6 +132,13 @@ export const FineDetailScreen: React.FC<Props> = ({ navigation }) => {
         );
       }
     } catch (e) {
+      if (preOpenedTab && !preOpenedTab.closed) {
+        try {
+          preOpenedTab.close();
+        } catch {
+          // Ignore close error
+        }
+      }
       if (mountedRef.current) {
         setMessage(e instanceof Error ? e.message : 'Pembayaran gagal diproses.');
       }

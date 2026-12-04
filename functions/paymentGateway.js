@@ -466,6 +466,7 @@ function createMidtransGatewayClient(options = {}) {
         fraudStatus: normalizeString(body && body.fraud_status) || null,
         settlementTime: normalizeString(body && body.settlement_time) || null,
         transactionTime: normalizeString(body && body.transaction_time) || null,
+        expiryTime: normalizeString(body && body.expiry_time) || null,
       };
     },
   };

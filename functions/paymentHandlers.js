@@ -83,6 +83,19 @@ function timestampToMillis(val) {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+function parseMidtransDateTimeMs(val) {
+  const raw = normalizeText(val);
+  if (!raw) return null;
+  // Format standar Midtrans: "YYYY-MM-DD HH:mm:ss" dalam zona waktu WIB (+07:00)
+  const wibMatch = raw.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})$/);
+  if (wibMatch) {
+    const parsed = Date.parse(`${wibMatch[1]}T${wibMatch[2]}+07:00`);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  const parsed = Date.parse(raw);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
 function sanitizePaymentResponse(paymentId, paymentData, fineStatus) {
   return {
     paymentId,
@@ -504,8 +517,19 @@ async function reconcilePendingAttempt(paymentId, orderId, deps) {
     return { gatewayReachable: true, found: false };
   }
 
+  let effectiveTx = verifiedTx;
+  if (String(verifiedTx.transactionStatus || '').toLowerCase() === 'pending') {
+    const expiryMs = parseMidtransDateTimeMs(verifiedTx.expiryTime);
+    if (expiryMs !== null && nowFn() >= expiryMs) {
+      effectiveTx = {
+        ...verifiedTx,
+        transactionStatus: 'expire',
+      };
+    }
+  }
+
   const applied = await applyVerifiedGatewayStatus(
-    { paymentId, verifiedTx, source: 'reconcile' },
+    { paymentId, verifiedTx: effectiveTx, source: 'reconcile' },
     deps,
   );
   return {
